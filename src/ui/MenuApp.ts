@@ -231,7 +231,7 @@ export class MenuApp {
       <div class="settings-panel">
         <label class="setting-row"><span><strong>Reduzir animações</strong><small>Minimiza movimentos e transições da interface.</small></span><input type="checkbox" name="reducedMotion" ${this.settings.reducedMotion ? 'checked' : ''}></label>
         <label class="setting-row"><span><strong>Tamanho da interface</strong><small>Amplia textos e controles.</small></span><select name="interfaceScale"><option value="normal" ${this.settings.interfaceScale === 'normal' ? 'selected' : ''}>Padrão</option><option value="large" ${this.settings.interfaceScale === 'large' ? 'selected' : ''}>Ampliado</option></select></label>
-      </div><p class="settings-note">As preferências são salvas neste navegador.</p></div>`;
+      </div><p class="settings-note" id="settings-note" role="status">As preferências são salvas neste navegador.</p></div>`;
   }
 
   private renderCredits(): string {
@@ -354,7 +354,23 @@ export class MenuApp {
     }
   }
 
-  private persistSettings(): void { this.saves.saveSettings(this.settings); this.applySettings(); }
+  private persistSettings(): void {
+    try {
+      this.saves.saveSettings(this.settings);
+      this.applySettings();
+      const note = this.root.querySelector<HTMLElement>('#settings-note');
+      if (note) note.textContent = 'Preferências salvas neste navegador.';
+    } catch (error) {
+      this.settings = this.saves.loadSettings();
+      this.applySettings();
+      const reducedMotion = this.root.querySelector<HTMLInputElement>('input[name="reducedMotion"]');
+      const interfaceScale = this.root.querySelector<HTMLSelectElement>('select[name="interfaceScale"]');
+      if (reducedMotion) reducedMotion.checked = this.settings.reducedMotion;
+      if (interfaceScale) interfaceScale.value = this.settings.interfaceScale;
+      const note = this.root.querySelector<HTMLElement>('#settings-note');
+      if (note) note.textContent = error instanceof Error ? error.message : 'Não foi possível salvar as preferências.';
+    }
+  }
   private applySettings(): void {
     document.documentElement.classList.toggle('reduced-motion', this.settings.reducedMotion);
     document.documentElement.classList.toggle('large-interface', this.settings.interfaceScale === 'large');
