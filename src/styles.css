@@ -498,3 +498,28 @@ button, select, input { touch-action: manipulation; }
   .day-one-portrait-wrap { min-height: 170px; }
 }
 .reduced-motion .app-shell::before { animation: none !important; }
+
+
+/* Final interface polish: typography resilience, keyboard focus and card feedback. */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--amber-light);
+  outline-offset: 3px;
+}
+.slot-card:focus-within {
+  border-color: rgba(224,170,117,.55);
+  box-shadow: 0 0 0 1px rgba(200,138,85,.12);
+}
+@media (hover: hover) and (pointer: fine) {
+  .portrait-option:hover .portrait-option-art {
+    border-color: rgba(224,170,117,.7);
+    transform: translateY(-2px);
+  }
+  .slot-empty:hover {
+    border-color: rgba(224,170,117,.38);
+    background: rgba(200,138,85,.045);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slot-card, .portrait-option-art, .button { transition: none !important; }
+}
