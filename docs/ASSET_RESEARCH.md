@@ -16,6 +16,7 @@ Assets com aparência pixel-art, fantasia medieval ou sci-fi não devem ser mist
 | [Kenney UI Audio](https://kenney.nl/assets/ui-audio) | 50 efeitos de interface | CC0 | Cliques, confirmação, navegação e toggles quando a camada de áudio for implementada. |
 | [Kenney Input Prompts](https://kenney.nl/assets/input-prompts) | Prompts de teclado, mouse e controles, PNG/SVG | CC0 | Controles e tutoriais quando suporte a gamepad for adicionado. |
 | [Kenney asset library](https://kenney.nl/assets) | Assets 2D, UI, áudio e outros | Verificar a licença em cada página; Kenney informa que seus assets são CC0 | Pesquisar props de instrumentos, equipamento, estúdios e venues. |
+| [Open Peeps](https://www.openpeeps.com/) | Pessoas vetoriais combináveis: rostos, cabelo, roupas e poses | CC0, conforme declaração oficial | Candidato para NPCs, retratos secundários e protótipos de elenco; avaliar compatibilidade estética antes de adotar. |
 | [OpenGameArt](https://opengameart.org/) | Sprites, fundos, áudio e efeitos | Varia por item | Usar somente após conferir licença, atribuição, uso comercial e restrições de redistribuição. |
 
 **Política de admissão:** registrar origem, autor, URL da página, licença, data de verificação, arquivos importados e hash. Não incorporar previews, imagens de catálogo ou arquivos cuja licença não esteja confirmada.
