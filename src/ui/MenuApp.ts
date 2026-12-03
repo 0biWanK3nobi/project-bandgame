@@ -275,6 +275,9 @@ export class MenuApp {
       case 'home': this.screen = 'home'; this.selectedSlot = null; break;
       case 'new-career': this.screen = 'new-career'; break;
       case 'load': this.screen = 'load'; break;
+      case 'enter-apartment':
+        if (this.activeSlot) window.dispatchEvent(new CustomEvent('bandgame:open-apartment', { detail: { slotId: this.activeSlot } }));
+        break;
       case 'career-map': this.selectedMapPlace = 'home'; this.mapFilter = 'all'; this.screen = 'map'; break;
       case 'map-back': this.screen = 'career'; break;
       case 'map-place': this.selectedMapPlace = target.dataset.place ?? 'home'; break;
@@ -305,6 +308,11 @@ export class MenuApp {
     this.selectedSlot = slot;
     this.selectedPortrait = 'peep-84';
     this.screen = 'character';
+  }
+
+  showCareerAfterApartment(): void {
+    this.screen = 'career';
+    this.render();
   }
 
   private openCareer(slot: SlotId): void {

@@ -23,6 +23,26 @@ export type Instrument =
 
 export type Difficulty = 'Relaxada' | 'Clássica' | 'Implacável';
 
+export interface ApartmentState {
+  energy: number;
+  hunger: number;
+  mood: number;
+  bandChemistry: number;
+  fridgeStock: number;
+  clockMinutes: number;
+  practiceSessions: number;
+}
+
+export const DEFAULT_APARTMENT_STATE: ApartmentState = {
+  energy: 82,
+  hunger: 72,
+  mood: 68,
+  bandChemistry: 12,
+  fridgeStock: 5,
+  clockMinutes: 9 * 60,
+  practiceSessions: 0
+};
+
 export interface OpenPeepsAppearance {
   seed: string; headVariant: string; expressionVariant: string; facialHairVariant: string;
   facialHairProbability: number; accessoriesVariant: string; accessoriesProbability: number;
@@ -51,6 +71,7 @@ export interface CareerSave {
   reputation: number;
   careerStage: string;
   playTimeSeconds: number;
+  apartment?: ApartmentState;
 }
 
 export interface SlotSummary {

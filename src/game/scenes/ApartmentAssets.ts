@@ -1,0 +1,20 @@
+export const APARTMENT_FURNITURE_FRAMES: Record<string, { x: number; y: number; w: number; h: number; foot: [number, number]; elev: number }> = {
+  sofa2_S: { x: 8, y: 16, w: 32, h: 32, foot: [2, 1], elev: 0 },
+  armchair_S: { x: 64, y: 16, w: 16, h: 32, foot: [1, 1], elev: 0 },
+  chair_S: { x: 112, y: 16, w: 16, h: 32, foot: [1, 1], elev: 0 },
+  table_sq_S: { x: 152, y: 0, w: 32, h: 48, foot: [2, 2], elev: 0 },
+  table_round_S: { x: 16, y: 64, w: 16, h: 32, foot: [1, 1], elev: 0 },
+  fridge_steel_S: { x: 64, y: 48, w: 16, h: 48, foot: [1, 1], elev: 0 },
+  stove_S: { x: 112, y: 64, w: 16, h: 32, foot: [1, 1], elev: 0 },
+  bookshelf_S: { x: 160, y: 48, w: 16, h: 48, foot: [1, 1], elev: 0 },
+  plant_tall_S: { x: 16, y: 96, w: 16, h: 48, foot: [1, 1], elev: 0 },
+  plant_small_S: { x: 64, y: 112, w: 16, h: 32, foot: [1, 1], elev: 0 },
+  rug_S: { x: 96, y: 112, w: 48, h: 32, foot: [3, 2], elev: 0 },
+  lamp_floor_S: { x: 160, y: 96, w: 16, h: 48, foot: [1, 1], elev: 0 },
+  toilet_S: { x: 16, y: 144, w: 16, h: 48, foot: [1, 1], elev: 0 },
+  washbasin_S: { x: 64, y: 144, w: 16, h: 48, foot: [1, 1], elev: 0 },
+  sink_double_S: { x: 104, y: 144, w: 32, h: 48, foot: [2, 1], elev: 0 },
+  side_table_S: { x: 160, y: 160, w: 16, h: 32, foot: [1, 1], elev: 0 },
+  table_rect_S: { x: 8, y: 208, w: 32, h: 32, foot: [2, 1], elev: 0 },
+  counter_S: { x: 64, y: 208, w: 16, h: 32, foot: [1, 1], elev: 0 }
+};

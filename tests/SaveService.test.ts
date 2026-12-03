@@ -36,6 +36,30 @@ describe('SaveService', () => {
     expect(new SaveService(storage).getSlot('A')).toBeNull();
   });
 
+  it('initializes and persists apartment simulation state with the career', () => {
+    const storage = new MemoryStorage();
+    const service = new SaveService(storage);
+    const created = service.createCareer('A', character);
+
+    expect(created.apartment).toMatchObject({ energy: 82, hunger: 72, mood: 68, fridgeStock: 5 });
+    service.updateCareer({
+      ...created,
+      apartment: { ...created.apartment!, energy: 54, bandChemistry: 26, practiceSessions: 2 }
+    });
+    expect(new SaveService(storage).getSlot('A')?.apartment).toMatchObject({
+      energy: 54, bandChemistry: 26, practiceSessions: 2
+    });
+  });
+
+  it('rejects invalid apartment simulation state', () => {
+    const service = new SaveService(new MemoryStorage());
+    const created = service.createCareer('A', character);
+    expect(() => service.updateCareer({
+      ...created,
+      apartment: { ...created.apartment!, energy: 101 }
+    })).toThrow('Dados de carreira inválidos');
+  });
+
   it('rejects invalid character profiles at the persistence boundary', () => {
     const service = new SaveService(new MemoryStorage());
     expect(() => service.createCareer('A', { ...character, age: 12 })).toThrow('dados do músico');
