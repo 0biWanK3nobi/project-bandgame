@@ -12,6 +12,8 @@ import { createBrowserSaveService, type SaveService } from '../services/SaveServ
 import { renderPortrait } from './Portrait';
 import { renderCareerMap } from './CareerMap';
 import { GAME_EVENTS } from '../game/SceneKeys';
+import Phaser from 'phaser';
+import { createCareerMapConfig } from '../game/CareerMapConfig';
 
 type Screen = 'home' | 'new-career' | 'load' | 'character' | 'career' | 'map' | 'settings' | 'credits';
 
@@ -34,6 +36,7 @@ export class MenuApp {
   private selectedPortrait = 'ember';
   private settings: GameSettings;
   private mounted = false;
+  private cityMapGame: Phaser.Game | null = null;
   private readonly clickHandler = (event: Event): void => this.handleClick(event);
   private readonly submitHandler = (event: Event): void => this.handleSubmit(event);
   private readonly changeHandler = (event: Event): void => this.handleChange(event);
@@ -61,6 +64,8 @@ export class MenuApp {
     this.root.removeEventListener('submit', this.submitHandler);
     this.root.removeEventListener('change', this.changeHandler);
     this.root.removeEventListener('input', this.inputHandler);
+    this.cityMapGame?.destroy(true);
+    this.cityMapGame = null;
     this.mounted = false;
   }
 
@@ -76,6 +81,12 @@ export class MenuApp {
         <section class="screen screen-${this.screen}">${this.renderScreen()}</section>
         <footer class="footer"><span>UMA VIDA. UMA BANDA. MILHARES DE HISTÓRIAS.</span><span>VERSÃO 0.3.0</span></footer>
       </div>`;
+    this.cityMapGame?.destroy(true);
+    this.cityMapGame = null;
+    if (this.screen === 'map') {
+      const mapHost = this.root.querySelector<HTMLElement>('#career-map-phaser');
+      if (mapHost) this.cityMapGame = new Phaser.Game(createCareerMapConfig(mapHost));
+    }
   }
 
   private renderScreen(): string {
