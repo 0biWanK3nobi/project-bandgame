@@ -15,8 +15,8 @@ describe('renderPortrait', () => {
   it('uses unique SVG gradient identifiers for repeated portraits', () => {
     const first = renderPortrait('ember');
     const second = renderPortrait('ember');
-    const firstId = first.match(/id="(portrait-ember-\\d+-bg)"/)?.[1];
-    const secondId = second.match(/id="(portrait-ember-\\d+-bg)"/)?.[1];
+    const firstId = first.match(/id="(portrait-ember-\d+-bg)"/)?.[1];
+    const secondId = second.match(/id="(portrait-ember-\d+-bg)"/)?.[1];
     expect(firstId).toBeTruthy();
     expect(secondId).toBeTruthy();
     expect(firstId).not.toBe(secondId);
