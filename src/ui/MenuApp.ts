@@ -209,7 +209,7 @@ export class MenuApp {
         <div class="day-one-heading"><p class="eyebrow"><span></span> INÍCIO DA CARREIRA · SLOT ${save.slotId}</p><div class="day-marker"><small>DIA</small><strong>01</strong></div></div>
         <div class="day-one-layout">
           <section class="day-one-hero">
-            <div class="day-one-portrait-wrap">${renderPortrait(portrait.id, 'day-one-portrait', `Retrato de ${escapeHtml(save.character.stageName)}`)}<span class="portrait-rim"></span></div>
+            <div class="day-one-portrait-wrap">${renderPortrait(portrait.id, 'day-one-portrait', `Retrato de ${save.character.stageName}`)}<span class="portrait-rim"></span></div>
             <div class="day-one-copy"><p class="eyebrow">PRIMEIRO DIA · ${createdDate.toUpperCase()}</p>
               <h1>O começo<br><span>de tudo.</span></h1>
               <h2>${escapeHtml(save.character.stageName)}</h2>
