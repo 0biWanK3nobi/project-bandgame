@@ -114,11 +114,6 @@ Após criar ou carregar uma carreira, a interface apresenta o primeiro dia com r
 
 Os slots são armazenados no `localStorage` do navegador atual, sob a chave `bandgame:save-slots:v1`. Isso é adequado para a primeira versão offline/local, mas não é backup nem sincronização na nuvem. Limpar os dados do navegador pode apagar as carreiras. Uma futura camada de backend deverá preservar o contrato de dados e introduzir contas, sincronização e resolução de conflitos.
 
-## Referências técnicas consultadas
+## Pesquisa de assets e referências
 
-- [Phaser documentation](https://docs.phaser.io/)
-- [vite-phaser-ts-starter](https://github.com/ubershmekel/vite-phaser-ts-starter) — referência de estrutura e fluxo de desenvolvimento; licença MIT.
-- [Phasercraft](https://github.com/chriskinch/phasercraft) — referência de UX para seleção de personagem e múltiplos slots.
-- [Phaser 4 GameDev save/load patterns](https://github.com/Yakoub-ai/phaser4-gamedev) — referência conceitual para persistência versionada.
-
-O código de aplicação do BandGame foi escrito para este projeto. Os repositórios acima foram consultados como referências; não foram copiados arquivos de implementação desses projetos.
+A curadoria de pacotes gratuitos, licenças, exemplos Phaser 4 e critérios de incorporação está em [docs/ASSET_RESEARCH.md](docs/ASSET_RESEARCH.md). Nenhum pacote externo é considerado incorporado apenas por estar listado nesse documento.
