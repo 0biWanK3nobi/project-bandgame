@@ -23,14 +23,14 @@ const openApartment = (event: Event): void => {
   const save = createBrowserSaveService().getSlot(detail.slotId as import('./data/types').SlotId);
   if (!save) return;
   document.body.classList.add('apartment-active');
-  game.scene.launch(SCENE_KEYS.APARTMENT, { save });
+  game.scene.run(SCENE_KEYS.APARTMENT, { save });
 };
 window.addEventListener('bandgame:open-apartment', openApartment);
 game.events.on(GAME_EVENTS.APARTMENT_EXIT, () => {
   game.scene.stop(SCENE_KEYS.APARTMENT);
   document.body.classList.remove('apartment-active');
   menu.showCareerAfterApartment();
-  game.scene.launch(SCENE_KEYS.ATMOSPHERE);
+  game.scene.run(SCENE_KEYS.ATMOSPHERE);
 });
 
 game.events.once(GAME_EVENTS.READY, () => {
