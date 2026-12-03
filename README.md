@@ -124,7 +124,6 @@ Os slots são armazenados no `localStorage` do navegador atual, sob a chave `ban
 
 Uma seleção dos pacotes Kenney UI Pack 2.0 e Input Prompts 1.5A (CC0) está incorporada em `src/ui/KenneyAssets.ts` e já é usada nos controles da interface. Os PNGs selecionados são embutidos no bundle, sem dependência de CDN. A curadoria, as licenças e os critérios para novos pacotes estão em [docs/ASSET_RESEARCH.md](docs/ASSET_RESEARCH.md). Seis retratos Open Peeps também estão incorporados como um atlas PNG local em `src/assets/open-peeps-bust-atlas.png`; o editor modular usa `@dicebear/core` e a definição local `@dicebear/styles/open-peeps.json`, sem chamadas de rede durante a geração.
 
-
 ## Publicação Cloudflare
 
 Topologia de produção atual:
@@ -140,12 +139,14 @@ Para publicar diretamente os assets no Worker com Wrangler 4 (substitui o proxy 
 npx wrangler deploy
 ```
 
-
 ## Publicação Cloudflare
 
 O build de produção é gerado a partir da branch `main`. O Worker independente `bandgame` é o ponto de entrada público; a configuração de assets está em `wrangler.jsonc`.
 
-
 ## Apartamento da banda
 
 O primeiro hub jogável da carreira está em desenvolvimento na cena Phaser 4 ApartmentScene. Inclui sala, cozinha, quartos, banheiro e espaço musical, movimentação WASD/setas, caminhada por toque/clique, interações contextuais e estado doméstico salvo junto à carreira. Consulte [docs/APARTMENT_HUB.md](docs/APARTMENT_HUB.md) para controles, interações e limitações atuais.
+
+### Pacote musical do apartamento
+
+O estúdio caseiro usa um atlas otimizado derivado do pacote Music & Instruments enviado pelo usuário: piano, guitarra elétrica, bateria, microfone, mixer e alto-falante. As estações permitem compor, praticar, ensaiar, gravar demos e mixar. A licença de distribuição comercial do pacote original ainda precisa ser confirmada antes de uma publicação comercial.
