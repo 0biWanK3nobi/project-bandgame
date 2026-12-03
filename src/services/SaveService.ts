@@ -1,10 +1,12 @@
 import { isOpenPeepsAppearance } from '../data/appearance';
 import {
   DEFAULT_SETTINGS,
+  DEFAULT_APARTMENT_STATE,
   GENRES,
   INSTRUMENTS,
   PORTRAITS,
   SLOT_IDS,
+  type ApartmentState,
   type CareerSave,
   type CharacterProfile,
   type GameSettings,
@@ -50,6 +52,18 @@ function isCharacterProfile(value: unknown): value is CharacterProfile {
     && ['Relaxada', 'Clássica', 'Implacável'].includes(character.difficulty ?? '');
 }
 
+function isApartmentState(value: unknown): value is ApartmentState {
+  if (!value || typeof value !== 'object') return false;
+  const state = value as Partial<ApartmentState>;
+  return Number.isInteger(state.energy) && state.energy! >= 0 && state.energy! <= 100
+    && Number.isInteger(state.hunger) && state.hunger! >= 0 && state.hunger! <= 100
+    && Number.isInteger(state.mood) && state.mood! >= 0 && state.mood! <= 100
+    && Number.isInteger(state.bandChemistry) && state.bandChemistry! >= 0 && state.bandChemistry! <= 100
+    && Number.isInteger(state.fridgeStock) && state.fridgeStock! >= 0
+    && Number.isInteger(state.clockMinutes) && state.clockMinutes! >= 0 && state.clockMinutes! < 1440
+    && Number.isInteger(state.practiceSessions) && state.practiceSessions! >= 0;
+}
+
 function isCareerSave(value: unknown): value is CareerSave {
   if (!value || typeof value !== 'object') return false;
   const save = value as Partial<CareerSave>;
@@ -70,7 +84,8 @@ function isCareerSave(value: unknown): value is CareerSave {
     && save.reputation! <= 100
     && typeof save.careerStage === 'string'
     && Number.isFinite(save.playTimeSeconds)
-    && save.playTimeSeconds! >= 0;
+    && save.playTimeSeconds! >= 0
+    && (save.apartment === undefined || isApartmentState(save.apartment));
 }
 
 function emptyEnvelope(): SaveEnvelope {
@@ -110,7 +125,8 @@ export class SaveService {
       cash: 250,
       reputation: 0,
       careerStage: 'Desconhecido',
-      playTimeSeconds: 0
+      playTimeSeconds: 0,
+      apartment: { ...DEFAULT_APARTMENT_STATE }
     };
 
     envelope.slots[slotId] = save;

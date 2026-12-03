@@ -144,3 +144,8 @@ npx wrangler deploy
 ## Publicação Cloudflare
 
 O build de produção é gerado a partir da branch `main`. O Worker independente `bandgame` é o ponto de entrada público; a configuração de assets está em `wrangler.jsonc`.
+
+
+## Apartamento da banda
+
+O primeiro hub jogável da carreira está em desenvolvimento na cena Phaser 4 ApartmentScene. Inclui sala, cozinha, quartos, banheiro e espaço musical, movimentação WASD/setas, caminhada por toque/clique, interações contextuais e estado doméstico salvo junto à carreira. Consulte [docs/APARTMENT_HUB.md](docs/APARTMENT_HUB.md) para controles, interações e limitações atuais.
