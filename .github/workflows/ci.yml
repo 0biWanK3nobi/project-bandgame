@@ -27,6 +27,13 @@ jobs:
         run: npm test
       - name: Build production bundle
         run: npm run build
+      - name: Upload production bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: bandgame-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload production bundle for release
         uses: actions/upload-artifact@v4
         with:
