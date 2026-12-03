@@ -11,7 +11,7 @@ const DESIGNS = [
 
 export function renderPortrait(id: string, className = '', label = 'Retrato do músico'): string {
   const index = Math.max(0, PORTRAITS.findIndex((portrait) => portrait.id === id));
-  const design = DESIGNS[index];
+  const portraitId = PORTRAITS[index].id;\n  const design = DESIGNS[index];
   const hair = design.style === 'shaved'
     ? '<path d="M34 48 Q34 15 64 14 Q94 15 94 48 L91 39 Q83 26 64 27 Q45 26 37 40Z"/>'
     : design.style === 'curl'
@@ -24,10 +24,10 @@ export function renderPortrait(id: string, className = '', label = 'Retrato do m
 
   return `<svg class="portrait-art ${className}" viewBox="0 0 128 144" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <linearGradient id="portrait-bg-${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${PORTRAITS[index].color}"/><stop offset="1" stop-color="#171b22"/></linearGradient>
-      <linearGradient id="portrait-light-${id}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="portrait-bg-${portraitId}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${PORTRAITS[index].color}"/><stop offset="1" stop-color="#171b22"/></linearGradient>
+      <linearGradient id="portrait-light-${portraitId}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
     </defs>
-    <rect width="128" height="144" fill="url(#portrait-bg-${id})"/>
+    <rect width="128" height="144" fill="url(#portrait-bg-${portraitId})"/>
     <circle cx="101" cy="25" r="35" fill="${design.accent}" opacity=".22"/>
     <path d="M0 120 L128 85 L128 144 L0 144Z" fill="#080b10" opacity=".35"/>
     <path d="M17 144 Q21 103 49 98 L79 98 Q108 105 112 144Z" fill="${design.jacket}"/>
@@ -40,7 +40,7 @@ export function renderPortrait(id: string, className = '', label = 'Retrato do m
     <circle cx="55" cy="65" r="2" fill="#211b1a"/><circle cx="74" cy="65" r="2" fill="#211b1a"/>
     <path d="M64 67 L61 78 L66 79 M57 87 Q64 91 72 86" fill="none" stroke="#754d42" stroke-width="1.7" stroke-linecap="round"/>
     <path d="M18 144 Q22 117 41 108 L53 144 M110 144 Q105 117 87 108 L76 144" fill="none" stroke="${design.accent}" stroke-opacity=".45" stroke-width="2"/>
-    <path d="M0 0 H128 V144 H0Z" fill="url(#portrait-light-${id})"/>
+    <path d="M0 0 H128 V144 H0Z" fill="url(#portrait-light-${portraitId})"/>
     <path d="M7 7 H121 V137 H7Z" fill="none" stroke="#fff" stroke-opacity=".16"/>
   </svg>`;
 }
