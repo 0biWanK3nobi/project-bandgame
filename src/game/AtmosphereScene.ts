@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 
-/**
- * Procedural title-screen atmosphere.
- * All visuals are generated at runtime; no third-party artwork is bundled.
- */
+type DustMote = { sprite: Phaser.GameObjects.Arc; originY: number; drift: number };
+
+/** Procedural venue atmosphere for the title and career shell. */
 export class AtmosphereScene extends Phaser.Scene {
   private artwork?: Phaser.GameObjects.Graphics;
+  private beams?: Phaser.GameObjects.Graphics;
+  private dust: DustMote[] = [];
   private resizeHandler?: () => void;
 
   constructor() {
@@ -13,58 +14,126 @@ export class AtmosphereScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.artwork = this.add.graphics();
+    this.artwork = this.add.graphics().setDepth(-10);
+    this.beams = this.add.graphics().setDepth(-9);
     this.drawAtmosphere();
-    this.resizeHandler = () => this.drawAtmosphere();
+    this.createDust();
+    this.resizeHandler = () => {
+      this.drawAtmosphere();
+      this.repositionDust();
+    };
     this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeHandler);
   }
 
   shutdown(): void {
-    if (this.resizeHandler) {
-      this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeHandler);
-    }
+    if (this.resizeHandler) this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeHandler);
+    this.tweens.killTweensOf(this.beams);
+    this.dust.forEach(({ sprite }) => sprite.destroy());
+    this.dust = [];
   }
 
   private drawAtmosphere(): void {
-    if (!this.artwork) return;
-
-    const graphics = this.artwork;
+    if (!this.artwork || !this.beams) return;
+    const g = this.artwork;
     const width = Math.max(1, this.scale.width);
     const height = Math.max(1, this.scale.height);
-    graphics.clear();
+    const min = Math.min(width, height);
+    g.clear();
 
-    // Distant stage glow.
-    graphics.fillStyle(0x7b4b2a, 0.11);
-    graphics.fillCircle(width * 0.76, height * 0.39, Math.min(width, height) * 0.36);
-    graphics.fillStyle(0x3d5960, 0.10);
-    graphics.fillCircle(width * 0.18, height * 0.72, Math.min(width, height) * 0.30);
+    // Deep venue haze and a low, warm stage glow.
+    g.fillStyle(0x8b4e2e, 0.12);
+    g.fillCircle(width * 0.74, height * 0.40, min * 0.43);
+    g.fillStyle(0x3d5960, 0.10);
+    g.fillCircle(width * 0.16, height * 0.72, min * 0.34);
 
-    // Horizon and layered city silhouettes.
-    graphics.fillStyle(0x171b20, 0.72);
-    graphics.fillRect(0, height * 0.76, width, height * 0.24);
-    this.drawBuildingLine(graphics, width, height, height * 0.79, 0x1c2228, 0.78, 1);
-    this.drawBuildingLine(graphics, width, height, height * 0.85, 0x151a20, 0.92, 2);
-
-    // A subtle amber stage beam.
-    graphics.lineStyle(1, 0xc58b55, 0.13);
-    graphics.lineBetween(width * 0.73, height * 0.10, width * 0.57, height * 0.80);
-    graphics.lineBetween(width * 0.78, height * 0.10, width * 0.91, height * 0.80);
-
-    // Small distant lights, deterministic so resize does not flicker.
-    for (let i = 0; i < 42; i += 1) {
-      const x = ((i * 137.5) % 997) / 997 * width;
-      const y = height * (0.18 + ((i * 53) % 59) / 100);
-      const alpha = 0.12 + ((i * 17) % 35) / 100;
-      graphics.fillStyle(i % 5 === 0 ? 0xd59a62 : 0x9ba8a8, alpha);
-      graphics.fillCircle(x, y, i % 7 === 0 ? 2 : 1);
+    // Overhead lighting truss.
+    g.fillStyle(0x090c10, 0.7);
+    g.fillRect(width * 0.04, height * 0.075, width * 0.92, Math.max(3, height * 0.008));
+    g.lineStyle(1, 0xb2a18a, 0.16);
+    g.lineBetween(width * 0.08, height * 0.08, width * 0.08, height * 0.13);
+    g.lineBetween(width * 0.92, height * 0.08, width * 0.92, height * 0.13);
+    for (let i = 0; i < 7; i += 1) {
+      const x = width * (0.12 + i * 0.127);
+      g.fillStyle(i % 3 === 0 ? 0xd59a62 : 0xa9b8ba, 0.8);
+      g.fillCircle(x, height * 0.09, Math.max(2, min * 0.004));
     }
 
-    // Thin floor lines suggest a venue without competing with the UI.
-    graphics.lineStyle(1, 0xc58b55, 0.07);
+    // Layered venue silhouettes and distant audience line.
+    g.fillStyle(0x11161c, 0.78);
+    g.fillRect(0, height * 0.76, width, height * 0.24);
+    this.drawBuildingLine(g, width, height, height * 0.79, 0x20262d, 0.78, 1);
+    this.drawBuildingLine(g, width, height, height * 0.85, 0x151a20, 0.94, 2);
+    g.fillStyle(0x090c10, 0.86);
+    for (let i = 0; i < Math.ceil(width / 20); i += 1) {
+      const x = i * 20 + ((i * 17) % 9);
+      const radius = 3 + ((i * 7) % 4);
+      g.fillCircle(x, height * (0.79 + ((i * 13) % 5) * 0.012), radius);
+    }
+
+    // Stage deck perspective.
+    g.fillStyle(0x17191c, 0.45);
+    g.fillPoints([
+      new Phaser.Geom.Point(width * 0.28, height),
+      new Phaser.Geom.Point(width * 0.72, height),
+      new Phaser.Geom.Point(width * 0.57, height * 0.78),
+      new Phaser.Geom.Point(width * 0.43, height * 0.78)
+    ], true);
+    g.lineStyle(1, 0xc58b55, 0.09);
     for (let i = 0; i < 7; i += 1) {
       const y = height * (0.86 + i * 0.022);
-      graphics.lineBetween(0, y, width, y);
+      g.lineBetween(0, y, width, y);
     }
+
+    // Animated spotlights are drawn on a separate layer.
+    const beams = this.beams;
+    beams.clear();
+    beams.fillStyle(0xd49a65, 0.085);
+    beams.fillPoints([
+      new Phaser.Geom.Point(width * 0.19, height * 0.10),
+      new Phaser.Geom.Point(width * 0.25, height * 0.10),
+      new Phaser.Geom.Point(width * 0.49, height * 0.82),
+      new Phaser.Geom.Point(width * 0.31, height * 0.82)
+    ], true);
+    beams.fillStyle(0x86a4b0, 0.065);
+    beams.fillPoints([
+      new Phaser.Geom.Point(width * 0.79, height * 0.10),
+      new Phaser.Geom.Point(width * 0.84, height * 0.10),
+      new Phaser.Geom.Point(width * 0.68, height * 0.82),
+      new Phaser.Geom.Point(width * 0.53, height * 0.82)
+    ], true);
+    beams.setAlpha(0.72);
+    this.tweens.killTweensOf(beams);
+    this.tweens.add({ targets: beams, alpha: 1, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
+  private createDust(): void {
+    const width = Math.max(1, this.scale.width);
+    const height = Math.max(1, this.scale.height);
+    for (let i = 0; i < 24; i += 1) {
+      const x = ((i * 137.5) % 997) / 997 * width;
+      const y = height * (0.25 + ((i * 53) % 58) / 100);
+      const mote = this.add.circle(x, y, i % 5 === 0 ? 1.8 : 1.1, i % 4 === 0 ? 0xd8a16d : 0xb9c1bd, 0.28);
+      mote.setDepth(-8);
+      this.dust.push({ sprite: mote, originY: y, drift: 10 + (i % 6) * 4 });
+      this.tweens.add({
+        targets: mote,
+        y: y - (12 + (i % 5) * 5),
+        alpha: { from: 0.08, to: 0.38 },
+        duration: 3600 + (i % 7) * 430,
+        delay: i * 95,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut'
+      });
+    }
+  }
+
+  private repositionDust(): void {
+    const width = Math.max(1, this.scale.width);
+    const height = Math.max(1, this.scale.height);
+    this.dust.forEach(({ sprite }, index) => {
+      sprite.setPosition(((index * 137.5) % 997) / 997 * width, height * (0.25 + ((index * 53) % 58) / 100));
+    });
   }
 
   private drawBuildingLine(
@@ -79,7 +148,6 @@ export class AtmosphereScene extends Phaser.Scene {
     graphics.fillStyle(color, alpha);
     let x = -12;
     let index = 0;
-
     while (x < width + 20) {
       const buildingWidth = 28 + ((index * 19 + offset * 11) % 54);
       const buildingHeight = height * (0.035 + ((index * 23 + offset * 7) % 17) / 100);
