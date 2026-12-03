@@ -125,7 +125,7 @@ export class MenuApp {
     const portrait = PORTRAITS.find((item) => item.id === save.character.portrait) ?? PORTRAITS[0];
     const action = context === 'new' ? 'choose-slot' : 'open-slot';
     return `<article class="slot-card slot-filled">
-      <div class="slot-avatar-frame">${renderPortrait(portrait.id, 'slot-avatar', `Retrato de ${escapeHtml(save.character.stageName)}`)}</div>
+      <div class="slot-avatar-frame">${renderPortrait(portrait.id, 'slot-avatar', `Retrato de ${save.character.stageName}`)}</div>
       <div class="slot-info"><strong>${escapeHtml(save.character.stageName)}</strong><span>${escapeHtml(save.character.genre)} · Dia ${save.day}</span><small>Slot ${slot.slotId} · ${formatDate(save.updatedAt)}</small><span class="slot-progress"><i style="--progress:${Math.min(100, save.reputation)}%"></i></span></div>
       <button class="slot-action" data-action="${action}" data-slot="${slot.slotId}" aria-label="${context === 'new' ? 'Substituir' : 'Abrir'} slot ${slot.slotId}">→</button>
     </article>`;
