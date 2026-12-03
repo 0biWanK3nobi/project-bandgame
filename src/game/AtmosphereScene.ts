@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 
-type DustMote = { sprite: Phaser.GameObjects.Arc; originY: number; drift: number };
+type DustMote = { sprite: Phaser.GameObjects.Arc; index: number };
 
 /** Procedural venue atmosphere for the title and career shell. */
 export class AtmosphereScene extends Phaser.Scene {
