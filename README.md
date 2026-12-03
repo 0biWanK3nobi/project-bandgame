@@ -19,10 +19,16 @@ Implementado:
 - Carregar, substituir e excluir carreiras com confirmação.
 - Salvamento local versionado, validação básica e tolerância a dados corrompidos.
 - Preferências de acessibilidade: reduzir animações e ampliar interface.
-- Tela de carregamento inicial com estado acessível.\n- Seis retratos vetoriais originais com variações de rosto, cabelo, pele e vestuário.\n- Prévia do músico atualizada durante a personalização.\n- Slots com retratos, hierarquia visual e indicadores de progresso.\n- Atmosfera de palco com refletores, partículas e iluminação animada.\n- Primeira tela de carreira estruturada como Dia 01, com identidade e estado inicial.
+- Tela de carregamento inicial com estado acessível.
+- Seis retratos vetoriais originais com variações de rosto, cabelo, pele e vestuário.
+- Prévia do músico atualizada durante a personalização.
+- Slots com retratos, hierarquia visual e indicadores de progresso.
+- Atmosfera de palco com refletores, partículas e iluminação animada.
+- Primeira tela de carreira estruturada como Dia 01, com identidade e estado inicial.
 
 Ainda não implementado:
-- Loop de gameplay, calendário funcional e atividades da carreira.\n- Ações e eventos jogáveis do primeiro dia; a tela atual é uma apresentação inicial, não um loop de gameplay.
+- Loop de gameplay, calendário funcional e atividades da carreira.
+- Ações e eventos jogáveis do primeiro dia; a tela atual é uma apresentação inicial, não um loop de gameplay.
 - Sistema de banda, ensaios, composição, gravação e shows.
 - Economia, relações, saúde, reputação e progressão.
 - Salvamento em nuvem ou sincronização entre dispositivos.
@@ -100,7 +106,11 @@ O `SystemRegistry` controla registro, inicialização e encerramento dos sistema
 
 O Phaser usa `Phaser.Scale.RESIZE`, acompanhando a área disponível. A interface HTML usa CSS Grid/Flexbox e breakpoints para reorganizar conteúdo em telas estreitas. A viewport declara `viewport-fit=cover` para dispositivos com áreas seguras.
 
-### Apresentação do Dia 01\n\nApós criar ou carregar uma carreira, a interface apresenta o primeiro dia com retrato, identidade musical, data de criação e estado inicial salvo. A agenda aparece como espaço reservado. Não há ainda atividades, decisões narrativas, avanço de calendário ou simulação de rotina; esses sistemas serão implementados posteriormente sob direção do autor do jogo.\n\n## Persistência
+### Apresentação do Dia 01
+
+Após criar ou carregar uma carreira, a interface apresenta o primeiro dia com retrato, identidade musical, data de criação e estado inicial salvo. A agenda aparece como espaço reservado. Não há ainda atividades, decisões narrativas, avanço de calendário ou simulação de rotina; esses sistemas serão implementados posteriormente sob direção do autor do jogo.
+
+## Persistência
 
 Os slots são armazenados no `localStorage` do navegador atual, sob a chave `bandgame:save-slots:v1`. Isso é adequado para a primeira versão offline/local, mas não é backup nem sincronização na nuvem. Limpar os dados do navegador pode apagar as carreiras. Uma futura camada de backend deverá preservar o contrato de dados e introduzir contas, sincronização e resolução de conflitos.
 
