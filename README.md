@@ -123,3 +123,14 @@ Os slots são armazenados no `localStorage` do navegador atual, sob a chave `ban
 ## Assets e licenças
 
 Uma seleção dos pacotes Kenney UI Pack 2.0 e Input Prompts 1.5A (CC0) está incorporada em `src/ui/KenneyAssets.ts` e já é usada nos controles da interface. Os PNGs selecionados são embutidos no bundle, sem dependência de CDN. A curadoria, as licenças e os critérios para novos pacotes estão em [docs/ASSET_RESEARCH.md](docs/ASSET_RESEARCH.md). Seis retratos Open Peeps também estão incorporados como um atlas PNG local em `src/assets/open-peeps-bust-atlas.png`; o editor modular usa `@dicebear/core` e a definição local `@dicebear/styles/open-peeps.json`, sem chamadas de rede durante a geração.
+
+
+## Cloudflare Workers
+
+A publicação de produção usa um Worker independente chamado `bandgame`, com os arquivos estáticos gerados pelo Vite em `dist/`. A configuração está em `wrangler.jsonc`; o fallback SPA permite recarregar rotas do cliente sem retornar 404.
+
+Para publicar manualmente com Wrangler 4:
+
+```bash
+npx wrangler deploy
+```
