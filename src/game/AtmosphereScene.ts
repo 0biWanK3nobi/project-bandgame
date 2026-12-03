@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GAME_EVENTS } from './SceneKeys';
 
 type DustMote = { sprite: Phaser.GameObjects.Arc; index: number };
 
@@ -8,12 +9,21 @@ export class AtmosphereScene extends Phaser.Scene {
   private beams?: Phaser.GameObjects.Graphics;
   private dust: DustMote[] = [];
   private resizeHandler?: () => void;
+  private motionPreferenceHandler?: (event: Event) => void;
+  private reducedMotion = false;
 
   constructor() {
     super({ key: 'AtmosphereScene' });
   }
 
   create(): void {
+    this.reducedMotion = document.documentElement.classList.contains('reduced-motion')
+      || (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+    this.motionPreferenceHandler = (event: Event) => {
+      const preference = event as CustomEvent<boolean>;
+      this.setReducedMotion(preference.detail === true);
+    };
+    window.addEventListener(GAME_EVENTS.MOTION_PREFERENCE_CHANGED, this.motionPreferenceHandler);
     this.artwork = this.add.graphics().setDepth(-10);
     this.beams = this.add.graphics().setDepth(-9);
     this.drawAtmosphere();
@@ -101,9 +111,7 @@ export class AtmosphereScene extends Phaser.Scene {
       new Phaser.Geom.Point(width * 0.68, height * 0.82),
       new Phaser.Geom.Point(width * 0.53, height * 0.82)
     ], true);
-    beams.setAlpha(0.72);
-    this.tweens.killTweensOf(beams);
-    this.tweens.add({ targets: beams, alpha: 1, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.animateSpotlights();
   }
 
   private createDust(): void {
@@ -131,7 +139,40 @@ export class AtmosphereScene extends Phaser.Scene {
     });
   }
 
+  private animateSpotlights(): void {
+    if (!this.beams) return;
+    this.tweens.killTweensOf(this.beams);
+    this.beams.setAlpha(0.72);
+    if (this.reducedMotion) return;
+    this.tweens.add({
+      targets: this.beams,
+      alpha: 1,
+      duration: 2600,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut'
+    });
+  }
+
+  private setReducedMotion(reducedMotion: boolean): void {
+    if (this.reducedMotion === reducedMotion) return;
+    this.reducedMotion = reducedMotion;
+    this.animateSpotlights();
+    this.dust.forEach(({ sprite, index }) => {
+      this.tweens.killTweensOf(sprite);
+      if (this.reducedMotion) {
+        sprite.setAlpha(0.2);
+      } else {
+        this.animateDust(sprite, index);
+      }
+    });
+  }
+
   private animateDust(sprite: Phaser.GameObjects.Arc, index: number): void {
+    if (this.reducedMotion) {
+      sprite.setAlpha(0.2);
+      return;
+    }
     this.tweens.add({
       targets: sprite,
       y: sprite.y - (12 + (index % 5) * 5),
