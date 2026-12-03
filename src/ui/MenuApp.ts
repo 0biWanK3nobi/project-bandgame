@@ -29,7 +29,7 @@ export class MenuApp {
   private selectedSlot: SlotId | null = null;
   private replacing = false;
   private activeSlot: SlotId | null = null;
-  private selectedPortrait = 'ember';
+  private selectedPortrait = 'peep-84';
   private settings: GameSettings;
   private mounted = false;
   private readonly clickHandler = (event: Event): void => this.handleClick(event);
@@ -275,7 +275,7 @@ export class MenuApp {
     this.replacing = !!existing;
     if (existing && !window.confirm(`O slot ${slot} já contém "${existing.character.stageName}". Substituir esta carreira?`)) return;
     this.selectedSlot = slot;
-    this.selectedPortrait = 'ember';
+    this.selectedPortrait = 'peep-84';
     this.screen = 'character';
   }
 
