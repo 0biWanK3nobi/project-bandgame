@@ -20,8 +20,8 @@ Implementado:
 - Salvamento local versionado, validação básica e tolerância a dados corrompidos.
 - Preferências de acessibilidade: reduzir animações e ampliar interface.
 - Tela de carregamento inicial com estado acessível.
-- Seis retratos vetoriais originais com variações de rosto, cabelo, pele e vestuário.
-- Prévia do músico atualizada durante a personalização.
+- Seis retratos vetoriais originais e seis retratos Open Peeps incorporados localmente.
+- Prévia do músico atualizada durante a personalização, com seleção entre 12 aparências.
 - Slots com retratos, hierarquia visual e indicadores de progresso.
 - Atmosfera de palco com refletores, partículas e iluminação animada.
 - Primeira tela de carreira estruturada como Dia 01, com identidade e estado inicial.
@@ -120,4 +120,4 @@ Os slots são armazenados no `localStorage` do navegador atual, sob a chave `ban
 
 ## Assets e licenças
 
-Uma seleção dos pacotes Kenney UI Pack 2.0 e Input Prompts 1.5A (CC0) está incorporada em `src/ui/KenneyAssets.ts` e já é usada nos controles da interface. Os PNGs selecionados são embutidos no bundle, sem dependência de CDN. A curadoria, as licenças e os critérios para novos pacotes estão em [docs/ASSET_RESEARCH.md](docs/ASSET_RESEARCH.md).
+Uma seleção dos pacotes Kenney UI Pack 2.0 e Input Prompts 1.5A (CC0) está incorporada em `src/ui/KenneyAssets.ts` e já é usada nos controles da interface. Os PNGs selecionados são embutidos no bundle, sem dependência de CDN. A curadoria, as licenças e os critérios para novos pacotes estão em [docs/ASSET_RESEARCH.md](docs/ASSET_RESEARCH.md). Seis retratos Open Peeps também estão incorporados como um atlas PNG local em `src/assets/open-peeps-bust-atlas.png`; a implementação atual oferece presets de busto, não um editor de peças modulares.
