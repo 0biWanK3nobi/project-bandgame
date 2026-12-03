@@ -51,6 +51,14 @@ Uma seleção pequena foi incorporada em `src/ui/KenneyAssets.ts` como PNGs embu
 
 O restante dos pacotes permanece como material de origem, não foi copiado integralmente para o repositório. A seleção pode ser ampliada quando novas telas precisarem desses elementos.
 
+## Open Peeps recebidos e incorporados
+
+O arquivo `Flat Assets.zip` foi inspecionado. Ele contém templates completos de busto e peças vetoriais separadas. O pacote compactado não inclui um `License.txt`; a licença CC0 é indicada pela declaração do site oficial Open Peeps, registrada na curadoria acima.
+
+Esta etapa incorpora seis templates de busto como um atlas PNG local em `src/assets/open-peeps-bust-atlas.png` (peep-84, peep-86, peep-101, peep-105, peep-53 e peep-29). O atlas evita requisições externas e é usado no seletor de aparência, na prévia, nos slots e na apresentação do Dia 01.
+
+A biblioteca agora oferece 12 presets no total: seis retratos SVG originais do projeto e seis variações Open Peeps. As peças modulares (cabeça, rosto, cabelo, corpo e acessórios) ainda não foram conectadas a um editor de composição; isso permanece como uma etapa posterior para evitar combinações desalinhadas ou inconsistentes.
+
 ## Estado desta pesquisa
 
 Os dois pacotes recebidos foram inspecionados e a seleção acima foi incorporada ao branch de trabalho. A licença CC0 foi confirmada nos arquivos `License.txt` dos próprios ZIPs. Não há dependência de download em tempo de execução nem necessidade do CLI `game-dev`.
