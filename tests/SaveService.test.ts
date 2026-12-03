@@ -52,6 +52,36 @@ describe('SaveService', () => {
     expect(service.getSlot('C')?.character.stageName).toBe('Echo');
   });
 
+  it('rejects malformed career records instead of rendering invalid save data', () => {
+    const storage = new MemoryStorage();
+    storage.setItem('bandgame:save-slots:v1', JSON.stringify({
+      schemaVersion: 1,
+      slots: {
+        A: {
+          schemaVersion: 1,
+          slotId: 'A',
+          character: {
+            realName: 'A',
+            stageName: 'Invalid',
+            age: 12,
+            genre: 'Unknown Genre',
+            instrument: 'Guitarra',
+            portrait: 'not-a-portrait',
+            difficulty: 'Clássica'
+          },
+          createdAt: 'not-a-date',
+          updatedAt: 'not-a-date',
+          day: -4,
+          cash: -100,
+          reputation: 200,
+          careerStage: 'Desconhecido',
+          playTimeSeconds: -1
+        }
+      }
+    }));
+    expect(new SaveService(storage).getSlot('A')).toBeNull();
+  });
+
   it('falls back safely when stored JSON is corrupted', () => {
     const storage = new MemoryStorage();
     storage.setItem('bandgame:save-slots:v1', '{broken');
