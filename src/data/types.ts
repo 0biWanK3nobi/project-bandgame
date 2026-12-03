@@ -1,34 +1,104 @@
 export const SLOT_IDS = ['A', 'B', 'C'] as const;
+
 export type SlotId = (typeof SLOT_IDS)[number];
-export type MusicGenre = 'Rock' | 'Heavy Metal' | 'Punk' | 'Alternative' | 'Indie' | 'Pop' | 'Hip-hop' | 'MPB' | 'Electronic';
-export type Instrument = 'Vocalista' | 'Guitarra' | 'Baixo' | 'Bateria' | 'Teclado' | 'DJ / Produtor' | 'Multi-instrumentista';
+export type MusicGenre =
+  | 'Rock'
+  | 'Heavy Metal'
+  | 'Punk'
+  | 'Alternative'
+  | 'Indie'
+  | 'Pop'
+  | 'Hip-hop'
+  | 'MPB'
+  | 'Electronic';
+
+export type Instrument =
+  | 'Vocalista'
+  | 'Guitarra'
+  | 'Baixo'
+  | 'Bateria'
+  | 'Teclado'
+  | 'DJ / Produtor'
+  | 'Multi-instrumentista';
+
 export type Difficulty = 'Relaxada' | 'Clássica' | 'Implacável';
+
+export interface ApartmentState {
+  energy: number;
+  hunger: number;
+  mood: number;
+  bandChemistry: number;
+  fridgeStock: number;
+  clockMinutes: number;
+  practiceSessions: number;
+}
+
+export const DEFAULT_APARTMENT_STATE: ApartmentState = {
+  energy: 82,
+  hunger: 72,
+  mood: 68,
+  bandChemistry: 12,
+  fridgeStock: 5,
+  clockMinutes: 9 * 60,
+  practiceSessions: 0
+};
+
 export interface OpenPeepsAppearance {
   seed: string; headVariant: string; expressionVariant: string; facialHairVariant: string;
   facialHairProbability: number; accessoriesVariant: string; accessoriesProbability: number;
   skinColor: string; clothingColor: string; backgroundColor: string;
 }
+
 export interface CharacterProfile {
-  realName: string; stageName: string; age: number; genre: MusicGenre;
-  instrument: Instrument; portrait: string; appearance?: OpenPeepsAppearance; difficulty: Difficulty;
+  realName: string;
+  stageName: string;
+  age: number;
+  genre: MusicGenre;
+  instrument: Instrument;
+  portrait: string;
+  appearance?: OpenPeepsAppearance;
+  difficulty: Difficulty;
 }
-export interface ApartmentState {
-  energy: number; hunger: number; mood: number; bandChemistry: number;
-  fridgeStock: number; clockMinutes: number; practiceSessions: number;
-}
-export const DEFAULT_APARTMENT_STATE: ApartmentState = {
-  energy: 82, hunger: 72, mood: 68, bandChemistry: 12, fridgeStock: 5, clockMinutes: 9 * 60, practiceSessions: 0
-};
+
 export interface CareerSave {
-  schemaVersion: 1; slotId: SlotId; character: CharacterProfile; createdAt: string; updatedAt: string;
-  day: number; cash: number; reputation: number; careerStage: string; playTimeSeconds: number;
+  schemaVersion: 1;
+  slotId: SlotId;
+  character: CharacterProfile;
+  createdAt: string;
+  updatedAt: string;
+  day: number;
+  cash: number;
+  reputation: number;
+  careerStage: string;
+  playTimeSeconds: number;
   apartment?: ApartmentState;
 }
-export interface SlotSummary { slotId: SlotId; save: CareerSave | null; }
-export interface GameSettings { reducedMotion: boolean; interfaceScale: 'normal' | 'large'; }
-export const DEFAULT_SETTINGS: GameSettings = { reducedMotion: false, interfaceScale: 'normal' };
-export const GENRES: MusicGenre[] = ['Rock', 'Heavy Metal', 'Punk', 'Alternative', 'Indie', 'Pop', 'Hip-hop', 'MPB', 'Electronic'];
-export const INSTRUMENTS: Instrument[] = ['Vocalista', 'Guitarra', 'Baixo', 'Bateria', 'Teclado', 'DJ / Produtor', 'Multi-instrumentista'];
+
+export interface SlotSummary {
+  slotId: SlotId;
+  save: CareerSave | null;
+}
+
+export interface GameSettings {
+  reducedMotion: boolean;
+  interfaceScale: 'normal' | 'large';
+}
+
+export const DEFAULT_SETTINGS: GameSettings = {
+  reducedMotion: false,
+  interfaceScale: 'normal'
+};
+
+export const GENRES: MusicGenre[] = [
+  'Rock', 'Heavy Metal', 'Punk', 'Alternative', 'Indie',
+  'Pop', 'Hip-hop', 'MPB', 'Electronic'
+];
+
+export const INSTRUMENTS: Instrument[] = [
+  'Vocalista', 'Guitarra', 'Baixo', 'Bateria',
+  'Teclado', 'DJ / Produtor', 'Multi-instrumentista'
+];
+
 export const PORTRAITS = [
   { id: 'ember', label: 'Brasa', color: '#b96f48', initials: 'B' },
   { id: 'midnight', label: 'Meia-noite', color: '#526b83', initials: 'B' },
