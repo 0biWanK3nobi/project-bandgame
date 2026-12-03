@@ -9,6 +9,7 @@ import {
   type SlotSummary
 } from '../data/types';
 import { createBrowserSaveService, type SaveService } from '../services/SaveService';
+import { renderPortrait } from './Portrait';
 
 type Screen = 'home' | 'new-career' | 'load' | 'character' | 'career' | 'settings' | 'credits';
 
@@ -17,8 +18,7 @@ const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (charact
 })[character] ?? character);
 
 const formatDate = (value: string): string => new Intl.DateTimeFormat('pt-BR', {
-  dateStyle: 'short',
-  timeStyle: 'short'
+  dateStyle: 'short', timeStyle: 'short'
 }).format(new Date(value));
 
 export class MenuApp {
@@ -27,11 +27,13 @@ export class MenuApp {
   private selectedSlot: SlotId | null = null;
   private replacing = false;
   private activeSlot: SlotId | null = null;
+  private selectedPortrait = 'ember';
   private settings: GameSettings;
   private mounted = false;
   private readonly clickHandler = (event: Event): void => this.handleClick(event);
   private readonly submitHandler = (event: Event): void => this.handleSubmit(event);
   private readonly changeHandler = (event: Event): void => this.handleChange(event);
+  private readonly inputHandler = (event: Event): void => this.handlePreviewInput(event);
 
   constructor(private readonly root: HTMLElement, saves?: SaveService) {
     this.saves = saves ?? createBrowserSaveService();
@@ -44,6 +46,7 @@ export class MenuApp {
     this.root.addEventListener('click', this.clickHandler);
     this.root.addEventListener('submit', this.submitHandler);
     this.root.addEventListener('change', this.changeHandler);
+    this.root.addEventListener('input', this.inputHandler);
     this.applySettings();
     this.render();
   }
@@ -53,6 +56,7 @@ export class MenuApp {
     this.root.removeEventListener('click', this.clickHandler);
     this.root.removeEventListener('submit', this.submitHandler);
     this.root.removeEventListener('change', this.changeHandler);
+    this.root.removeEventListener('input', this.inputHandler);
     this.mounted = false;
   }
 
@@ -61,23 +65,13 @@ export class MenuApp {
       <div class="app-shell">
         <header class="topbar">
           <button class="brand" data-action="home" aria-label="Voltar ao menu principal">
-            <span class="brand-mark">B<span>.</span></span>
-            <span class="brand-name">BANDGAME</span>
+            <span class="brand-mark">B<span>.</span></span><span class="brand-name">BANDGAME</span>
           </button>
-          <div class="topbar-right">
-            <span class="build-label">EARLY DEVELOPMENT</span>
-            <span class="status-dot" aria-label="Interface carregada"></span>
-          </div>
+          <div class="topbar-right"><span class="build-label">EARLY DEVELOPMENT</span><span class="status-dot" aria-label="Interface carregada"></span></div>
         </header>
-        <section class="screen screen-${this.screen}">
-          ${this.renderScreen()}
-        </section>
-        <footer class="footer">
-          <span>UMA VIDA. UMA BANDA. MILHARES DE HISTÓRIAS.</span>
-          <span>VERSÃO 0.1.0</span>
-        </footer>
-      </div>
-    `;
+        <section class="screen screen-${this.screen}">${this.renderScreen()}</section>
+        <footer class="footer"><span>UMA VIDA. UMA BANDA. MILHARES DE HISTÓRIAS.</span><span>VERSÃO 0.3.0</span></footer>
+      </div>`;
   }
 
   private renderScreen(): string {
@@ -94,10 +88,8 @@ export class MenuApp {
 
   private renderHome(): string {
     const slots = this.saves.listSlots();
-    const mostRecent = [...slots]
-      .filter((item) => item.save)
+    const mostRecent = [...slots].filter((item) => item.save)
       .sort((a, b) => new Date(b.save!.updatedAt).getTime() - new Date(a.save!.updatedAt).getTime())[0];
-
     return `
       <div class="home-layout">
         <div class="hero-copy">
@@ -105,91 +97,62 @@ export class MenuApp {
           <h1>O palco não<br>vai esperar<span>.</span></h1>
           <p class="hero-description">Comece pequeno. Encontre sua sonoridade. Construa uma banda. E descubra até onde sua música pode chegar.</p>
           <div class="main-actions">
-            <button class="button button-primary button-wide" data-action="continue" ${mostRecent ? '' : 'disabled'}>
-              <span>${mostRecent ? 'CONTINUAR CARREIRA' : 'NENHUMA CARREIRA ATIVA'}</span><b>↗</b>
-            </button>
-            <button class="button button-secondary button-wide" data-action="new-career">
-              <span>NOVA CARREIRA</span><b>＋</b>
-            </button>
+            <button class="button button-primary button-wide" data-action="continue" ${mostRecent ? '' : 'disabled'}><span>${mostRecent ? 'CONTINUAR CARREIRA' : 'NENHUMA CARREIRA ATIVA'}</span><b>↗</b></button>
+            <button class="button button-secondary button-wide" data-action="new-career"><span>NOVA CARREIRA</span><b>＋</b></button>
             <button class="text-button" data-action="load">CARREGAR UM JOGO EXISTENTE <span>→</span></button>
           </div>
           <div class="hero-note"><span class="note-line"></span><span>O primeiro show começa com uma decisão.</span></div>
         </div>
         <aside class="save-panel">
-          <div class="panel-heading">
-            <div><p class="eyebrow">SEU ARQUIVO</p><h2>Carreiras</h2></div>
-            <span class="slot-count">${slots.filter((slot) => slot.save).length}/3</span>
-          </div>
+          <div class="panel-heading"><div><p class="eyebrow">SEU ARQUIVO</p><h2>Carreiras</h2></div><span class="slot-count">${slots.filter((slot) => slot.save).length}/3</span></div>
           <div class="slot-list">${slots.map((slot) => this.renderSlotCard(slot, 'home')).join('')}</div>
           <div class="panel-footnote"><span class="tiny-lock">▣</span> Salvamentos armazenados neste navegador</div>
         </aside>
       </div>
-      <nav class="bottom-nav" aria-label="Menu principal">
-        <button data-action="settings">CONFIGURAÇÕES</button>
-        <span>·</span>
-        <button data-action="credits">CRÉDITOS</button>
-      </nav>
-    `;
+      <nav class="bottom-nav" aria-label="Menu principal"><button data-action="settings">CONFIGURAÇÕES</button><span>·</span><button data-action="credits">CRÉDITOS</button></nav>`;
   }
 
   private renderSlotCard(slot: SlotSummary, context: 'home' | 'new' | 'load'): string {
     const save = slot.save;
     if (!save) {
       const action = context === 'load' ? '' : 'choose-slot';
-      return `
-        <article class="slot-card slot-empty">
-          <div class="slot-letter">${slot.slotId}</div>
-          <div class="slot-info"><strong>Slot ${slot.slotId}</strong><span>Espaço disponível</span></div>
-          ${action ? `<button class="slot-action" data-action="${action}" data-slot="${slot.slotId}" aria-label="Criar carreira no slot ${slot.slotId}">＋</button>` : '<span class="slot-empty-label">VAZIO</span>'}
-        </article>`;
+      return `<article class="slot-card slot-empty">
+        <div class="slot-empty-art"><span>${slot.slotId}</span><i>+</i></div>
+        <div class="slot-info"><strong>Slot ${slot.slotId}</strong><span>Espaço disponível</span><small>Uma nova carreira começa aqui</small></div>
+        ${action ? `<button class="slot-action" data-action="${action}" data-slot="${slot.slotId}" aria-label="Criar carreira no slot ${slot.slotId}">＋</button>` : '<span class="slot-empty-label">VAZIO</span>'}
+      </article>`;
     }
-
     const portrait = PORTRAITS.find((item) => item.id === save.character.portrait) ?? PORTRAITS[0];
     const action = context === 'new' ? 'choose-slot' : 'open-slot';
-    return `
-      <article class="slot-card">
-        <div class="slot-avatar" style="--avatar-color:${portrait.color}">${escapeHtml(save.character.stageName.slice(0, 1).toUpperCase())}</div>
-        <div class="slot-info">
-          <strong>${escapeHtml(save.character.stageName)}</strong>
-          <span>${escapeHtml(save.character.genre)} · Dia ${save.day}</span>
-          <small>Slot ${slot.slotId} · ${formatDate(save.updatedAt)}</small>
-        </div>
-        <button class="slot-action" data-action="${action}" data-slot="${slot.slotId}" aria-label="${context === 'new' ? 'Substituir' : 'Abrir'} slot ${slot.slotId}">→</button>
-      </article>`;
+    return `<article class="slot-card slot-filled">
+      <div class="slot-avatar-frame">${renderPortrait(portrait.id, 'slot-avatar', `Retrato de ${escapeHtml(save.character.stageName)}`)}</div>
+      <div class="slot-info"><strong>${escapeHtml(save.character.stageName)}</strong><span>${escapeHtml(save.character.genre)} · Dia ${save.day}</span><small>Slot ${slot.slotId} · ${formatDate(save.updatedAt)}</small><span class="slot-progress"><i style="--progress:${Math.min(100, save.reputation)}%"></i></span></div>
+      <button class="slot-action" data-action="${action}" data-slot="${slot.slotId}" aria-label="${context === 'new' ? 'Substituir' : 'Abrir'} slot ${slot.slotId}">→</button>
+    </article>`;
   }
 
   private renderNewCareer(): string {
     const slots = this.saves.listSlots();
-    return `
-      <div class="subscreen">
-        <button class="back-button" data-action="home">← VOLTAR</button>
-        <p class="eyebrow">NOVA JORNADA / 01</p>
-        <h1>Escolha seu<br><span>espaço.</span></h1>
-        <p class="subscreen-copy">Cada slot guarda uma carreira independente. Se escolher um slot ocupado, será necessário confirmar a substituição.</p>
-        <div class="slot-grid">${slots.map((slot) => this.renderSlotCard(slot, 'new')).join('')}</div>
-      </div>`;
+    return `<div class="subscreen"><button class="back-button" data-action="home">← VOLTAR</button>
+      <p class="eyebrow">NOVA JORNADA / 01</p><h1>Escolha seu<br><span>espaço.</span></h1>
+      <p class="subscreen-copy">Cada slot guarda uma carreira independente. Se escolher um slot ocupado, será necessário confirmar a substituição.</p>
+      <div class="slot-grid">${slots.map((slot) => this.renderSlotCard(slot, 'new')).join('')}</div></div>`;
   }
 
   private renderLoad(): string {
     const slots = this.saves.listSlots();
-    return `
-      <div class="subscreen">
-        <button class="back-button" data-action="home">← VOLTAR</button>
-        <p class="eyebrow">ARQUIVO / CARREGAR</p>
-        <h1>Retome de<br><span>onde parou.</span></h1>
-        <p class="subscreen-copy">Selecione uma carreira salva neste navegador.</p>
-        <div class="slot-grid">${slots.map((slot) => this.renderSlotCard(slot, 'load')).join('')}</div>
-      </div>`;
+    return `<div class="subscreen"><button class="back-button" data-action="home">← VOLTAR</button>
+      <p class="eyebrow">ARQUIVO / CARREGAR</p><h1>Retome de<br><span>onde parou.</span></h1>
+      <p class="subscreen-copy">Selecione uma carreira salva neste navegador.</p>
+      <div class="slot-grid">${slots.map((slot) => this.renderSlotCard(slot, 'load')).join('')}</div></div>`;
   }
 
   private renderCharacter(): string {
-    const portraits = PORTRAITS.map((portrait) => `
-      <label class="portrait-option">
-        <input type="radio" name="portrait" value="${portrait.id}" ${portrait.id === 'ember' ? 'checked' : ''}>
-        <span class="portrait-swatch" style="--avatar-color:${portrait.color}">B</span>
-        <small>${portrait.label}</small>
-      </label>`).join('');
-
+    const selected = PORTRAITS.find((portrait) => portrait.id === this.selectedPortrait) ?? PORTRAITS[0];
+    const portraits = PORTRAITS.map((portrait) => `<label class="portrait-option">
+      <input type="radio" name="portrait" value="${portrait.id}" ${portrait.id === this.selectedPortrait ? 'checked' : ''}>
+      <span class="portrait-option-art">${renderPortrait(portrait.id, '', portrait.label)}</span><small>${portrait.label}</small>
+    </label>`).join('');
     return `
       <div class="subscreen character-screen">
         <button class="back-button" data-action="new-career">← TROCAR SLOT</button>
@@ -197,24 +160,30 @@ export class MenuApp {
         <h1>Quem vai subir<br><span>ao palco?</span></h1>
         <p class="subscreen-copy">Crie seu músico. A identidade escolhida acompanhará toda a sua trajetória.</p>
         <form id="character-form" class="character-form">
-          <div class="form-section">
-            <div class="form-section-title"><span>01</span><strong>IDENTIDADE</strong></div>
-            <div class="form-grid">
-              <label class="field"><span>Nome</span><input name="realName" maxlength="32" minlength="2" placeholder="Seu nome" required autocomplete="given-name"></label>
-              <label class="field"><span>Nome artístico</span><input name="stageName" maxlength="24" minlength="2" placeholder="Como o mundo vai te conhecer" required></label>
-              <label class="field field-small"><span>Idade</span><input name="age" type="number" min="18" max="65" value="21" required></label>
+          <div class="character-creation-layout">
+            <div class="character-preview" aria-live="polite">
+              <div class="preview-stage"><div class="preview-light"></div><div class="preview-portrait" data-preview-portrait>${renderPortrait(selected.id, 'preview-portrait-art', 'Prévia do músico')}</div></div>
+              <div class="preview-caption"><span>PRÉVIA DO MÚSICO</span><strong data-preview-name>Seu nome artístico</strong><small data-preview-role>Rock · Vocalista</small></div>
+              <div class="preview-tag">IDENTIDADE EM CONSTRUÇÃO</div>
             </div>
-          </div>
-          <div class="form-section">
-            <div class="form-section-title"><span>02</span><strong>SUA SONORIDADE</strong></div>
-            <div class="form-grid">
-              <label class="field"><span>Gênero musical</span><select name="genre">${GENRES.map((genre) => `<option value="${genre}">${genre}</option>`).join('')}</select></label>
-              <label class="field"><span>Instrumento / função</span><select name="instrument">${INSTRUMENTS.map((instrument) => `<option value="${instrument}">${instrument}</option>`).join('')}</select></label>
+            <div class="character-fields">
+              <div class="form-section">
+                <div class="form-section-title"><span>01</span><strong>IDENTIDADE</strong></div>
+                <div class="form-grid">
+                  <label class="field"><span>Nome</span><input name="realName" maxlength="32" minlength="2" placeholder="Seu nome" required autocomplete="given-name"></label>
+                  <label class="field"><span>Nome artístico</span><input name="stageName" maxlength="24" minlength="2" placeholder="Como o mundo vai te conhecer" required></label>
+                  <label class="field field-small"><span>Idade</span><input name="age" type="number" min="18" max="65" value="21" required></label>
+                </div>
+              </div>
+              <div class="form-section">
+                <div class="form-section-title"><span>02</span><strong>SUA SONORIDADE</strong></div>
+                <div class="form-grid">
+                  <label class="field"><span>Gênero musical</span><select name="genre">${GENRES.map((genre) => `<option value="${genre}">${genre}</option>`).join('')}</select></label>
+                  <label class="field"><span>Instrumento / função</span><select name="instrument">${INSTRUMENTS.map((instrument) => `<option value="${instrument}">${instrument}</option>`).join('')}</select></label>
+                </div>
+              </div>
+              <div class="form-section"><div class="form-section-title"><span>03</span><strong>APARÊNCIA</strong></div><div class="portrait-picker">${portraits}</div></div>
             </div>
-          </div>
-          <div class="form-section">
-            <div class="form-section-title"><span>03</span><strong>APARÊNCIA</strong></div>
-            <div class="portrait-picker">${portraits}</div>
           </div>
           <div class="form-section">
             <div class="form-section-title"><span>04</span><strong>DIFICULDADE DA CARREIRA</strong></div>
@@ -225,112 +194,73 @@ export class MenuApp {
             </div>
           </div>
           <p class="form-error" id="form-error" role="alert"></p>
-          <div class="form-actions">
-            <span>Slot selecionado: <strong>${this.selectedSlot}</strong></span>
-            <button class="button button-primary" type="submit"><span>CRIAR PERSONAGEM</span><b>↗</b></button>
-          </div>
+          <div class="form-actions"><span>Slot selecionado: <strong>${this.selectedSlot}</strong></span><button class="button button-primary" type="submit"><span>COMEÇAR CARREIRA</span><b>↗</b></button></div>
         </form>
       </div>`;
   }
 
   private renderCareer(): string {
     const save = this.activeSlot ? this.saves.getSlot(this.activeSlot) : null;
-    if (!save) {
-      this.screen = 'home';
-      return this.renderHome();
-    }
+    if (!save) { this.screen = 'home'; return this.renderHome(); }
     const portrait = PORTRAITS.find((item) => item.id === save.character.portrait) ?? PORTRAITS[0];
+    const createdDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date(save.createdAt));
     return `
-      <div class="subscreen career-created">
-        <p class="eyebrow">CARREIRA SALVA · SLOT ${save.slotId}</p>
-        <div class="created-avatar" style="--avatar-color:${portrait.color}">${escapeHtml(save.character.stageName.slice(0, 1).toUpperCase())}</div>
-        <h1>${escapeHtml(save.character.stageName)}<span>.</span></h1>
-        <p class="subscreen-copy">Sua história está registrada. O primeiro capítulo da carreira será construído na próxima etapa de desenvolvimento.</p>
-        <div class="career-facts">
-          <div><small>GÊNERO</small><strong>${escapeHtml(save.character.genre)}</strong></div>
-          <div><small>FUNÇÃO</small><strong>${escapeHtml(save.character.instrument)}</strong></div>
-          <div><small>IDADE</small><strong>${save.character.age} anos</strong></div>
-          <div><small>DIFICULDADE</small><strong>${escapeHtml(save.character.difficulty)}</strong></div>
+      <div class="day-one-screen">
+        <div class="day-one-heading"><p class="eyebrow"><span></span> INÍCIO DA CARREIRA · SLOT ${save.slotId}</p><div class="day-marker"><small>DIA</small><strong>01</strong></div></div>
+        <div class="day-one-layout">
+          <section class="day-one-hero">
+            <div class="day-one-portrait-wrap">${renderPortrait(portrait.id, 'day-one-portrait', `Retrato de ${escapeHtml(save.character.stageName)}`)}<span class="portrait-rim"></span></div>
+            <div class="day-one-copy"><p class="eyebrow">PRIMEIRO DIA · ${createdDate.toUpperCase()}</p>
+              <h1>O começo<br><span>de tudo.</span></h1>
+              <h2>${escapeHtml(save.character.stageName)}</h2>
+              <p class="day-one-description">Hoje é o primeiro dia da sua carreira. Você ainda não tem reconhecimento. O que existe, por enquanto, é um músico, uma direção sonora e um caminho aberto.</p>
+              <div class="day-one-identity"><span>${escapeHtml(save.character.genre)}</span><i></i><span>${escapeHtml(save.character.instrument)}</span><i></i><span>${save.character.age} anos</span></div>
+            </div>
+          </section>
+          <aside class="day-one-sidebar">
+            <div class="day-one-panel"><p class="eyebrow">PONTO DE PARTIDA</p><div class="starting-stat"><small>DINHEIRO DISPONÍVEL</small><strong>R$ ${save.cash.toLocaleString('pt-BR')}</strong></div><div class="starting-stat"><small>REPUTAÇÃO</small><strong>${save.reputation}</strong></div><div class="starting-stat"><small>STATUS</small><strong>Desconhecido</strong></div></div>
+            <div class="day-one-panel day-one-agenda"><p class="eyebrow">AGENDA · DIA 01</p><div class="agenda-empty"><span>＋</span><strong>Seu primeiro compromisso ainda não foi definido.</strong><small>Esta tela marca o início da carreira. As atividades serão adicionadas nas próximas etapas.</small></div></div>
+          </aside>
         </div>
-        <div class="career-status"><span class="status-dot"></span> PERSONAGEM CRIADO E SALVO LOCALMENTE</div>
-        <div class="career-actions">
-          <button class="button button-primary" data-action="home"><span>VOLTAR AO MENU</span><b>↗</b></button>
-          <button class="text-button" data-action="delete-active">EXCLUIR ESTA CARREIRA</button>
-        </div>
+        <div class="day-one-footer"><span><b>01</b> / SUA CARREIRA COMEÇA AQUI</span><div><button class="button button-secondary" data-action="home"><span>VOLTAR AO MENU</span><b>↗</b></button><button class="text-button" data-action="delete-active">EXCLUIR CARREIRA</button></div></div>
       </div>`;
   }
 
   private renderSettings(): string {
-    return `
-      <div class="subscreen">
-        <button class="back-button" data-action="home">← VOLTAR</button>
-        <p class="eyebrow">PREFERÊNCIAS</p>
-        <h1>Do seu<br><span>jeito.</span></h1>
-        <div class="settings-panel">
-          <label class="setting-row"><span><strong>Reduzir animações</strong><small>Minimiza movimentos e transições da interface.</small></span><input type="checkbox" name="reducedMotion" ${this.settings.reducedMotion ? 'checked' : ''}></label>
-          <label class="setting-row"><span><strong>Tamanho da interface</strong><small>Amplia textos e controles.</small></span><select name="interfaceScale"><option value="normal" ${this.settings.interfaceScale === 'normal' ? 'selected' : ''}>Padrão</option><option value="large" ${this.settings.interfaceScale === 'large' ? 'selected' : ''}>Ampliado</option></select></label>
-        </div>
-        <p class="settings-note">As preferências são salvas neste navegador.</p>
-      </div>`;
+    return `<div class="subscreen"><button class="back-button" data-action="home">← VOLTAR</button><p class="eyebrow">PREFERÊNCIAS</p><h1>Do seu<br><span>jeito.</span></h1>
+      <div class="settings-panel">
+        <label class="setting-row"><span><strong>Reduzir animações</strong><small>Minimiza movimentos e transições da interface.</small></span><input type="checkbox" name="reducedMotion" ${this.settings.reducedMotion ? 'checked' : ''}></label>
+        <label class="setting-row"><span><strong>Tamanho da interface</strong><small>Amplia textos e controles.</small></span><select name="interfaceScale"><option value="normal" ${this.settings.interfaceScale === 'normal' ? 'selected' : ''}>Padrão</option><option value="large" ${this.settings.interfaceScale === 'large' ? 'selected' : ''}>Ampliado</option></select></label>
+      </div><p class="settings-note">As preferências são salvas neste navegador.</p></div>`;
   }
 
   private renderCredits(): string {
-    return `
-      <div class="subscreen">
-        <button class="back-button" data-action="home">← VOLTAR</button>
-        <p class="eyebrow">BANDGAME / INFORMAÇÕES</p>
-        <h1>Feito para<br><span>quem vive música.</span></h1>
-        <div class="credits-panel">
-          <p><strong>BandGame</strong><br>Simulador de carreira musical em desenvolvimento.</p>
-          <p><strong>Engine</strong><br>Phaser · TypeScript · Vite</p>
-          <p><strong>Arte da tela inicial</strong><br>Elementos geométricos gerados proceduralmente.</p>
-          <p><strong>Referências técnicas</strong><br>Documentação oficial do Phaser e projetos open-source consultados durante a implementação.</p>
-        </div>
-      </div>`;
+    return `<div class="subscreen"><button class="back-button" data-action="home">← VOLTAR</button><p class="eyebrow">BANDGAME / INFORMAÇÕES</p><h1>Feito para<br><span>quem vive música.</span></h1>
+      <div class="credits-panel"><p><strong>BandGame</strong><br>Simulador de carreira musical em desenvolvimento.</p><p><strong>Engine</strong><br>Phaser · TypeScript · Vite</p><p><strong>Arte da tela inicial</strong><br>Retratos vetoriais originais e atmosfera procedural.</p><p><strong>Referências técnicas</strong><br>Documentação oficial do Phaser.</p></div></div>`;
   }
 
   private handleClick(event: Event): void {
     const target = (event.target as HTMLElement).closest<HTMLElement>('[data-action]');
     if (!target || target.hasAttribute('disabled')) return;
-
     const action = target.dataset.action;
     const slot = target.dataset.slot as SlotId | undefined;
-
     switch (action) {
-      case 'home':
-        this.screen = 'home';
-        this.selectedSlot = null;
-        break;
-      case 'new-career':
-        this.screen = 'new-career';
-        break;
-      case 'load':
-        this.screen = 'load';
-        break;
-      case 'settings':
-        this.screen = 'settings';
-        break;
-      case 'credits':
-        this.screen = 'credits';
-        break;
+      case 'home': this.screen = 'home'; this.selectedSlot = null; break;
+      case 'new-career': this.screen = 'new-career'; break;
+      case 'load': this.screen = 'load'; break;
+      case 'settings': this.screen = 'settings'; break;
+      case 'credits': this.screen = 'credits'; break;
       case 'continue': {
-        const latest = this.saves.listSlots()
-          .filter((item) => item.save)
+        const latest = this.saves.listSlots().filter((item) => item.save)
           .sort((a, b) => new Date(b.save!.updatedAt).getTime() - new Date(a.save!.updatedAt).getTime())[0];
         if (latest?.save) this.openCareer(latest.slotId);
         break;
       }
-      case 'choose-slot':
-        if (slot) this.chooseSlot(slot);
-        break;
-      case 'open-slot':
-        if (slot) this.openCareer(slot);
-        break;
+      case 'choose-slot': if (slot) this.chooseSlot(slot); break;
+      case 'open-slot': if (slot) this.openCareer(slot); break;
       case 'delete-active':
         if (this.activeSlot && window.confirm('Excluir permanentemente esta carreira deste navegador?')) {
-          this.saves.deleteCareer(this.activeSlot);
-          this.activeSlot = null;
-          this.screen = 'home';
+          this.saves.deleteCareer(this.activeSlot); this.activeSlot = null; this.screen = 'home';
         }
         break;
     }
@@ -340,17 +270,14 @@ export class MenuApp {
   private chooseSlot(slot: SlotId): void {
     const existing = this.saves.getSlot(slot);
     this.replacing = !!existing;
-    if (existing) {
-      const accepted = window.confirm(`O slot ${slot} já contém "${existing.character.stageName}". Substituir esta carreira?`);
-      if (!accepted) return;
-    }
+    if (existing && !window.confirm(`O slot ${slot} já contém "${existing.character.stageName}". Substituir esta carreira?`)) return;
     this.selectedSlot = slot;
+    this.selectedPortrait = 'ember';
     this.screen = 'character';
   }
 
   private openCareer(slot: SlotId): void {
-    const save = this.saves.getSlot(slot);
-    if (!save) return;
+    if (!this.saves.getSlot(slot)) return;
     this.activeSlot = slot;
     this.screen = 'career';
   }
@@ -360,7 +287,6 @@ export class MenuApp {
     if (!(form instanceof HTMLFormElement) || form.id !== 'character-form') return;
     event.preventDefault();
     if (!this.selectedSlot) return;
-
     const formData = new FormData(form);
     const character: CharacterProfile = {
       realName: String(formData.get('realName') ?? '').trim(),
@@ -368,24 +294,18 @@ export class MenuApp {
       age: Number(formData.get('age')),
       genre: String(formData.get('genre')) as CharacterProfile['genre'],
       instrument: String(formData.get('instrument')) as CharacterProfile['instrument'],
-      portrait: String(formData.get('portrait') ?? 'ember'),
+      portrait: String(formData.get('portrait') ?? this.selectedPortrait),
       difficulty: String(formData.get('difficulty') ?? 'Clássica') as Difficulty
     };
-
     const error = this.validateCharacter(character);
     if (error) {
       const errorElement = this.root.querySelector<HTMLElement>('#form-error');
       if (errorElement) errorElement.textContent = error;
       return;
     }
-
     try {
       this.saves.createCareer(this.selectedSlot, character, this.replacing);
-      this.activeSlot = this.selectedSlot;
-      this.selectedSlot = null;
-      this.replacing = false;
-      this.screen = 'career';
-      this.render();
+      this.activeSlot = this.selectedSlot; this.selectedSlot = null; this.replacing = false; this.screen = 'career'; this.render();
     } catch (saveError) {
       const errorElement = this.root.querySelector<HTMLElement>('#form-error');
       if (errorElement) errorElement.textContent = saveError instanceof Error ? saveError.message : 'Falha ao salvar a carreira.';
@@ -393,39 +313,48 @@ export class MenuApp {
   }
 
   private validateCharacter(character: CharacterProfile): string | null {
-    if (character.realName.length < 2 || character.stageName.length < 2) {
-      return 'Preencha os nomes com pelo menos 2 caracteres.';
-    }
-    if (!Number.isInteger(character.age) || character.age < 18 || character.age > 65) {
-      return 'A idade deve estar entre 18 e 65 anos.';
-    }
-    if (!GENRES.includes(character.genre) || !INSTRUMENTS.includes(character.instrument)) {
-      return 'Selecione um gênero musical e uma função válidos.';
-    }
-    if (!PORTRAITS.some((portrait) => portrait.id === character.portrait)) {
-      return 'Selecione uma aparência válida.';
-    }
+    if (character.realName.length < 2 || character.stageName.length < 2) return 'Preencha os nomes com pelo menos 2 caracteres.';
+    if (!Number.isInteger(character.age) || character.age < 18 || character.age > 65) return 'A idade deve estar entre 18 e 65 anos.';
+    if (!GENRES.includes(character.genre) || !INSTRUMENTS.includes(character.instrument)) return 'Selecione um gênero musical e uma função válidos.';
+    if (!PORTRAITS.some((portrait) => portrait.id === character.portrait)) return 'Selecione uma aparência válida.';
     return null;
+  }
+
+  private handlePreviewInput(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
+    if (target.name === 'stageName') {
+      const preview = this.root.querySelector<HTMLElement>('[data-preview-name]');
+      if (preview) preview.textContent = target.value.trim() || 'Seu nome artístico';
+    }
+    if (target.name === 'genre' || target.name === 'instrument') this.updatePreviewRole();
+  }
+
+  private updatePreviewRole(): void {
+    const genre = this.root.querySelector<HTMLSelectElement>('select[name="genre"]')?.value ?? 'Rock';
+    const instrument = this.root.querySelector<HTMLSelectElement>('select[name="instrument"]')?.value ?? 'Vocalista';
+    const preview = this.root.querySelector<HTMLElement>('[data-preview-role]');
+    if (preview) preview.textContent = `${genre} · ${instrument}`;
   }
 
   private handleChange(event: Event): void {
     const target = event.target;
     if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
-
-    if (target.name === 'reducedMotion') {
-      this.settings = { ...this.settings, reducedMotion: (target as HTMLInputElement).checked };
-      this.persistSettings();
+    if (target.name === 'portrait') {
+      this.selectedPortrait = target.value;
+      const preview = this.root.querySelector<HTMLElement>('[data-preview-portrait]');
+      const selected = PORTRAITS.find((portrait) => portrait.id === this.selectedPortrait) ?? PORTRAITS[0];
+      if (preview) preview.innerHTML = renderPortrait(selected.id, 'preview-portrait-art', 'Prévia do músico');
+    } else if (target.name === 'genre' || target.name === 'instrument') {
+      this.updatePreviewRole();
+    } else if (target.name === 'reducedMotion') {
+      this.settings = { ...this.settings, reducedMotion: (target as HTMLInputElement).checked }; this.persistSettings();
     } else if (target.name === 'interfaceScale') {
-      this.settings = { ...this.settings, interfaceScale: target.value === 'large' ? 'large' : 'normal' };
-      this.persistSettings();
+      this.settings = { ...this.settings, interfaceScale: target.value === 'large' ? 'large' : 'normal' }; this.persistSettings();
     }
   }
 
-  private persistSettings(): void {
-    this.saves.saveSettings(this.settings);
-    this.applySettings();
-  }
-
+  private persistSettings(): void { this.saves.saveSettings(this.settings); this.applySettings(); }
   private applySettings(): void {
     document.documentElement.classList.toggle('reduced-motion', this.settings.reducedMotion);
     document.documentElement.classList.toggle('large-interface', this.settings.interfaceScale === 'large');
