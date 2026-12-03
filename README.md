@@ -4,7 +4,7 @@ Simulador de carreira musical 2D para navegador. O jogador cria um músico, come
 
 ## Estado atual
 
-**Versão 0.2.0 — fundação técnica e interface inicial**
+**Versão 0.3.0 — identidade visual e apresentação do primeiro dia**
 
 Implementado:
 - Inicialização do Phaser 4 por uma configuração central.
@@ -19,10 +19,10 @@ Implementado:
 - Carregar, substituir e excluir carreiras com confirmação.
 - Salvamento local versionado, validação básica e tolerância a dados corrompidos.
 - Preferências de acessibilidade: reduzir animações e ampliar interface.
-- Tela de carregamento inicial com estado acessível.
+- Tela de carregamento inicial com estado acessível.\n- Seis retratos vetoriais originais com variações de rosto, cabelo, pele e vestuário.\n- Prévia do músico atualizada durante a personalização.\n- Slots com retratos, hierarquia visual e indicadores de progresso.\n- Atmosfera de palco com refletores, partículas e iluminação animada.\n- Primeira tela de carreira estruturada como Dia 01, com identidade e estado inicial.
 
 Ainda não implementado:
-- Loop de gameplay e calendário da carreira.
+- Loop de gameplay, calendário funcional e atividades da carreira.\n- Ações e eventos jogáveis do primeiro dia; a tela atual é uma apresentação inicial, não um loop de gameplay.
 - Sistema de banda, ensaios, composição, gravação e shows.
 - Economia, relações, saúde, reputação e progressão.
 - Salvamento em nuvem ou sincronização entre dispositivos.
@@ -79,7 +79,7 @@ src/
 │   └── AtmosphereScene.ts
 ├── services/         # Persistência e serviços externos
 ├── styles.css        # Interface DOM responsiva
-├── ui/               # Menu e telas HTML acessíveis
+├── ui/               # Menu, retratos vetoriais e telas HTML acessíveis
 └── main.ts           # Ponto de entrada do navegador
 ```
 
@@ -90,7 +90,7 @@ src/
 3. **MainMenuScene** inicializa os sistemas de runtime e sinaliza que a interface pode ser montada.
 4. **AtmosphereScene** executa o cenário de fundo procedural em uma camada independente.
 
-O menu é uma interface DOM sobre o canvas do Phaser. Essa separação mantém formulários, acessibilidade e navegação HTML independentes da renderização e das futuras cenas de gameplay.
+O menu é uma interface DOM sobre o canvas do Phaser. Essa separação mantém formulários, acessibilidade e navegação HTML independentes da renderização e das futuras cenas de gameplay. Os retratos atuais são ilustrações vetoriais originais renderizadas em SVG pelo módulo `src/ui/Portrait.ts`; não dependem de downloads externos.
 
 ### Sistemas
 
@@ -100,7 +100,7 @@ O `SystemRegistry` controla registro, inicialização e encerramento dos sistema
 
 O Phaser usa `Phaser.Scale.RESIZE`, acompanhando a área disponível. A interface HTML usa CSS Grid/Flexbox e breakpoints para reorganizar conteúdo em telas estreitas. A viewport declara `viewport-fit=cover` para dispositivos com áreas seguras.
 
-## Persistência
+### Apresentação do Dia 01\n\nApós criar ou carregar uma carreira, a interface apresenta o primeiro dia com retrato, identidade musical, data de criação e estado inicial salvo. A agenda aparece como espaço reservado. Não há ainda atividades, decisões narrativas, avanço de calendário ou simulação de rotina; esses sistemas serão implementados posteriormente sob direção do autor do jogo.\n\n## Persistência
 
 Os slots são armazenados no `localStorage` do navegador atual, sob a chave `bandgame:save-slots:v1`. Isso é adequado para a primeira versão offline/local, mas não é backup nem sincronização na nuvem. Limpar os dados do navegador pode apagar as carreiras. Uma futura camada de backend deverá preservar o contrato de dados e introduzir contas, sincronização e resolução de conflitos.
 
