@@ -125,11 +125,16 @@ Os slots são armazenados no `localStorage` do navegador atual, sob a chave `ban
 Uma seleção dos pacotes Kenney UI Pack 2.0 e Input Prompts 1.5A (CC0) está incorporada em `src/ui/KenneyAssets.ts` e já é usada nos controles da interface. Os PNGs selecionados são embutidos no bundle, sem dependência de CDN. A curadoria, as licenças e os critérios para novos pacotes estão em [docs/ASSET_RESEARCH.md](docs/ASSET_RESEARCH.md). Seis retratos Open Peeps também estão incorporados como um atlas PNG local em `src/assets/open-peeps-bust-atlas.png`; o editor modular usa `@dicebear/core` e a definição local `@dicebear/styles/open-peeps.json`, sem chamadas de rede durante a geração.
 
 
-## Cloudflare Workers
+## Publicação Cloudflare
 
-A publicação de produção usa um Worker independente chamado `bandgame`, com os arquivos estáticos gerados pelo Vite em `dist/`. A configuração está em `wrangler.jsonc`; o fallback SPA permite recarregar rotas do cliente sem retornar 404.
+Topologia de produção atual:
 
-Para publicar manualmente com Wrangler 4:
+- O projeto Cloudflare Pages `bandgame` acompanha a branch `main`, executa `npm run build` e publica `dist/` em `bandgame.pages.dev`.
+- O Worker independente `bandgame` está habilitado em `bandgame.mesh-social-media.workers.dev` e encaminha as requisições para a origem Pages.
+- O Worker não compartilha nome, código ou configuração com o Worker `mesh-social-media`.
+- `wrangler.jsonc` mantém a configuração para uma futura publicação direta dos assets estáticos no Worker, com fallback SPA. Essa configuração não é o pipeline de publicação atualmente ativo.
+
+Para publicar diretamente os assets no Worker com Wrangler 4 (substitui o proxy atual):
 
 ```bash
 npx wrangler deploy
