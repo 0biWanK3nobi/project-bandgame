@@ -4,16 +4,22 @@ Simulador de carreira musical 2D para navegador. O jogador cria um músico, come
 
 ## Estado atual
 
-**Versão 0.1.0 — fundação de interface**
+**Versão 0.2.0 — fundação técnica e interface inicial**
 
-Implementado nesta etapa:
-- Menu principal responsivo.
+Implementado:
+- Inicialização do Phaser 4 por uma configuração central.
+- Pipeline inicial de cenas: Boot → Loading → Main Menu.
+- Cena atmosférica independente, com fundo procedural e redimensionamento.
+- Menu principal responsivo, integrado à inicialização do jogo.
+- Layout adaptável a desktop, tablets e dispositivos móveis.
+- Sistema modular de ciclo de vida para sistemas do jogo.
+- Sistema de viewport que publica mudanças de tamanho e orientação.
 - Três slots locais independentes (A, B e C).
 - Criação de personagem com identidade, gênero musical, instrumento, aparência e dificuldade.
 - Carregar, substituir e excluir carreiras com confirmação.
 - Salvamento local versionado, validação básica e tolerância a dados corrompidos.
 - Preferências de acessibilidade: reduzir animações e ampliar interface.
-- Cenário atmosférico procedural em Phaser, sem dependência de arte externa.
+- Tela de carregamento inicial com estado acessível.
 
 Ainda não implementado:
 - Loop de gameplay e calendário da carreira.
@@ -22,7 +28,7 @@ Ainda não implementado:
 - Salvamento em nuvem ou sincronização entre dispositivos.
 - Áudio e assets artísticos finais.
 
-## Tecnologias
+## Stack
 
 - Phaser 4
 - TypeScript
@@ -31,21 +37,68 @@ Ainda não implementado:
 
 ## Requisitos
 
-Node.js 22.12+ recomendado e npm.
+- Node.js 22.12 ou superior
+- npm
 
-## Executar localmente
+## Instalação e desenvolvimento
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Verificações
+O Vite inicia o servidor em `http://localhost:5173`. Para expor o servidor na rede local:
 
 ```bash
-npm test
-npm run build
+npm run dev:host
 ```
+
+## Scripts
+
+| Script | Função |
+| --- | --- |
+| `npm run dev` | Servidor local de desenvolvimento |
+| `npm run dev:host` | Servidor acessível na rede local |
+| `npm run typecheck` | Verificação estática TypeScript |
+| `npm test` | Executa a suíte Vitest uma vez |
+| `npm run test:watch` | Vitest em modo de observação |
+| `npm run build` | Typecheck e build de produção |
+| `npm run preview` | Pré-visualiza o build de produção |
+| `npm run check` | Executa testes e build |
+
+## Arquitetura inicial
+
+```text
+src/
+├── data/             # Tipos e dados de domínio
+├── game/
+│   ├── scenes/       # Cenas e fluxo de inicialização
+│   ├── systems/      # Sistemas com ciclo de vida modular
+│   ├── GameConfig.ts # Configuração central do Phaser
+│   ├── SceneKeys.ts  # Identificadores de cenas e eventos
+│   └── AtmosphereScene.ts
+├── services/         # Persistência e serviços externos
+├── styles.css        # Interface DOM responsiva
+├── ui/               # Menu e telas HTML acessíveis
+└── main.ts           # Ponto de entrada do navegador
+```
+
+### Fluxo de cenas
+
+1. **BootScene** inicializa a sequência de cenas.
+2. **LoadingScene** representa a etapa de preparação dos recursos.
+3. **MainMenuScene** inicializa os sistemas de runtime e sinaliza que a interface pode ser montada.
+4. **AtmosphereScene** executa o cenário de fundo procedural em uma camada independente.
+
+O menu é uma interface DOM sobre o canvas do Phaser. Essa separação mantém formulários, acessibilidade e navegação HTML independentes da renderização e das futuras cenas de gameplay.
+
+### Sistemas
+
+O `SystemRegistry` controla registro, inicialização e encerramento dos sistemas. O `ViewportSystem` acompanha dimensões e orientação e publica o evento `viewport:changed`. Novos sistemas devem implementar o contrato `GameSystem` e ser registrados no ciclo de inicialização, evitando dependências globais e inicialização duplicada.
+
+### Responsividade
+
+O Phaser usa `Phaser.Scale.RESIZE`, acompanhando a área disponível. A interface HTML usa CSS Grid/Flexbox e breakpoints para reorganizar conteúdo em telas estreitas. A viewport declara `viewport-fit=cover` para dispositivos com áreas seguras.
 
 ## Persistência
 
@@ -53,7 +106,7 @@ Os slots são armazenados no `localStorage` do navegador atual, sob a chave `ban
 
 ## Referências técnicas consultadas
 
-- [Phaser documentation](https://www.phaser.io/oss/docs)
+- [Phaser documentation](https://docs.phaser.io/)
 - [vite-phaser-ts-starter](https://github.com/ubershmekel/vite-phaser-ts-starter) — referência de estrutura e fluxo de desenvolvimento; licença MIT.
 - [Phasercraft](https://github.com/chriskinch/phasercraft) — referência de UX para seleção de personagem e múltiplos slots.
 - [Phaser 4 GameDev save/load patterns](https://github.com/Yakoub-ai/phaser4-gamedev) — referência conceitual para persistência versionada.
