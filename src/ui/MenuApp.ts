@@ -10,6 +10,7 @@ import {
 } from '../data/types';
 import { createBrowserSaveService, type SaveService } from '../services/SaveService';
 import { renderPortrait } from './Portrait';
+import { KENNEY_ASSET_URLS, renderKenneyPrompt } from './KenneyAssets';
 import { GAME_EVENTS } from '../game/SceneKeys';
 
 type Screen = 'home' | 'new-career' | 'load' | 'character' | 'career' | 'settings' | 'credits';
@@ -48,6 +49,7 @@ export class MenuApp {
     this.root.addEventListener('submit', this.submitHandler);
     this.root.addEventListener('change', this.changeHandler);
     this.root.addEventListener('input', this.inputHandler);
+    this.root.style.setProperty('--kenney-square', `url("${KENNEY_ASSET_URLS.buttonSquare}")`);
     this.applySettings();
     this.render();
   }
@@ -195,7 +197,7 @@ export class MenuApp {
             </div>
           </div>
           <p class="form-error" id="form-error" role="alert"></p>
-          <div class="form-actions"><span>Slot selecionado: <strong>${this.selectedSlot}</strong></span><button class="button button-primary" type="submit"><span>COMEÇAR CARREIRA</span><b>↗</b></button></div>
+          <div class="form-actions"><span>Slot selecionado: <strong>${this.selectedSlot}</strong></span><div class="form-submit-group">${renderKenneyPrompt("enter", "ATALHO")}<button class="button button-primary" type="submit"><span>COMEÇAR CARREIRA</span><b>↗</b></button></div></div>
         </form>
       </div>`;
   }
