@@ -30,17 +30,10 @@ function isSlotId(value: unknown): value is SlotId {
   return SLOT_IDS.includes(value as SlotId);
 }
 
-function isCareerSave(value: unknown): value is CareerSave {
+function isCharacterProfile(value: unknown): value is CharacterProfile {
   if (!value || typeof value !== 'object') return false;
-  const save = value as Partial<CareerSave>;
-  const character = save.character as Partial<CharacterProfile> | undefined;
-  const validTimestamp = (timestamp: unknown): timestamp is string =>
-    typeof timestamp === 'string' && Number.isFinite(Date.parse(timestamp));
-
-  return save.schemaVersion === SAVE_SCHEMA_VERSION
-    && isSlotId(save.slotId)
-    && !!character
-    && typeof character.realName === 'string'
+  const character = value as Partial<CharacterProfile>;
+  return typeof character.realName === 'string'
     && character.realName.trim().length >= 2
     && character.realName.length <= 32
     && typeof character.stageName === 'string'
@@ -52,7 +45,18 @@ function isCareerSave(value: unknown): value is CareerSave {
     && GENRES.includes(character.genre as (typeof GENRES)[number])
     && INSTRUMENTS.includes(character.instrument as (typeof INSTRUMENTS)[number])
     && PORTRAITS.some((portrait) => portrait.id === character.portrait)
-    && ['Relaxada', 'Clássica', 'Implacável'].includes(character.difficulty ?? '')
+    && ['Relaxada', 'Clássica', 'Implacável'].includes(character.difficulty ?? '');
+}
+
+function isCareerSave(value: unknown): value is CareerSave {
+  if (!value || typeof value !== 'object') return false;
+  const save = value as Partial<CareerSave>;
+  const validTimestamp = (timestamp: unknown): timestamp is string =>
+    typeof timestamp === 'string' && Number.isFinite(Date.parse(timestamp));
+
+  return save.schemaVersion === SAVE_SCHEMA_VERSION
+    && isSlotId(save.slotId)
+    && isCharacterProfile(save.character)
     && validTimestamp(save.createdAt)
     && validTimestamp(save.updatedAt)
     && Number.isInteger(save.day)
@@ -87,6 +91,7 @@ export class SaveService {
   }
 
   createCareer(slotId: SlotId, character: CharacterProfile, overwrite = false): CareerSave {
+    if (!isCharacterProfile(character)) throw new Error('Os dados do músico são inválidos.');
     const envelope = this.readEnvelope();
     if (envelope.slots[slotId] && !overwrite) {
       throw new Error('Este slot já possui uma carreira.');
@@ -147,7 +152,11 @@ export class SaveService {
   }
 
   saveSettings(settings: GameSettings): void {
-    this.storage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    try {
+      this.storage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch {
+      throw new Error('Não foi possível salvar as preferências neste navegador.');
+    }
   }
 
   private readEnvelope(): SaveEnvelope {
