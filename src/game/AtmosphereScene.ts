@@ -28,7 +28,7 @@ export class AtmosphereScene extends Phaser.Scene {
   shutdown(): void {
     if (this.resizeHandler) this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeHandler);
     if (this.beams) this.tweens.killTweensOf(this.beams);
-    this.dust.forEach(({ sprite }) => sprite.destroy());
+    this.dust.forEach(({ sprite }) => { this.tweens.killTweensOf(sprite); sprite.destroy(); });
     this.dust = [];
   }
 
@@ -114,25 +114,33 @@ export class AtmosphereScene extends Phaser.Scene {
       const y = height * (0.25 + ((i * 53) % 58) / 100);
       const mote = this.add.circle(x, y, i % 5 === 0 ? 1.8 : 1.1, i % 4 === 0 ? 0xd8a16d : 0xb9c1bd, 0.28);
       mote.setDepth(-8);
-      this.dust.push({ sprite: mote, originY: y, drift: 10 + (i % 6) * 4 });
-      this.tweens.add({
-        targets: mote,
-        y: y - (12 + (i % 5) * 5),
-        alpha: { from: 0.08, to: 0.38 },
-        duration: 3600 + (i % 7) * 430,
-        delay: i * 95,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut'
-      });
+      this.dust.push({ sprite: mote, index: i });
+      this.animateDust(mote, i);
     }
   }
 
   private repositionDust(): void {
     const width = Math.max(1, this.scale.width);
     const height = Math.max(1, this.scale.height);
-    this.dust.forEach(({ sprite }, index) => {
-      sprite.setPosition(((index * 137.5) % 997) / 997 * width, height * (0.25 + ((index * 53) % 58) / 100));
+    this.dust.forEach(({ sprite, index }) => {
+      this.tweens.killTweensOf(sprite);
+      const x = ((index * 137.5) % 997) / 997 * width;
+      const y = height * (0.25 + ((index * 53) % 58) / 100);
+      sprite.setPosition(x, y);
+      this.animateDust(sprite, index);
+    });
+  }
+
+  private animateDust(sprite: Phaser.GameObjects.Arc, index: number): void {
+    this.tweens.add({
+      targets: sprite,
+      y: sprite.y - (12 + (index % 5) * 5),
+      alpha: { from: 0.08, to: 0.38 },
+      duration: 3600 + (index % 7) * 430,
+      delay: index * 95,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut'
     });
   }
 
