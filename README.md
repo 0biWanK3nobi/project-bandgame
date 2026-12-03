@@ -22,7 +22,7 @@ Implementado:
 - Tela de carregamento inicial com estado acessível.
 - Seis retratos vetoriais originais e seis retratos Open Peeps incorporados localmente.
 - Editor Open Peeps com variantes de cabelo/cabeça, expressões, pelos faciais, acessórios e cores de pele, roupa e fundo.
-- Prévia SVG local atualizada em tempo real e aparência modular persistida junto da carreira.
+- Prévia SVG local atualizada em tempo real e aparência modular persistida junto da carreira; opções de barba e acessórios permanecem desativadas quando nenhuma variante é escolhida.
 - Compatibilidade retroativa com salvamentos que contêm apenas um ID de retrato.
 - Slots com retratos, hierarquia visual e indicadores de progresso.
 - Atmosfera de palco com refletores, partículas e iluminação animada.
