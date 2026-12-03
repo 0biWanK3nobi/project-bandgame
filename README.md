@@ -72,7 +72,11 @@ npm run dev:host
 | `npm run preview` | Pré-visualiza o build de produção |
 | `npm run check` | Executa testes e build |
 
-## Integração contínua\n\nO GitHub Actions executa instalação de dependências, auditoria de vulnerabilidades altas/críticas (`npm audit --audit-level=high`), testes, verificação TypeScript e build de produção.\n\n## Arquitetura inicial
+## Integração contínua
+
+O GitHub Actions executa instalação de dependências, auditoria de vulnerabilidades altas/críticas (`npm audit --audit-level=high`), testes, verificação TypeScript e build de produção.
+
+## Arquitetura inicial
 
 ```text
 src/
