@@ -10,8 +10,9 @@ import {
 } from '../data/types';
 import { createBrowserSaveService, type SaveService } from '../services/SaveService';
 import { renderPortrait } from './Portrait';
+import { renderCareerMap } from './CareerMap';
 
-type Screen = 'home' | 'new-career' | 'load' | 'character' | 'career' | 'settings' | 'credits';
+type Screen = 'home' | 'new-career' | 'load' | 'character' | 'career' | 'map' | 'settings' | 'credits';
 
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -27,6 +28,7 @@ export class MenuApp {
   private selectedSlot: SlotId | null = null;
   private replacing = false;
   private activeSlot: SlotId | null = null;
+  private selectedMapPlace = 'home';
   private selectedPortrait = 'ember';
   private settings: GameSettings;
   private mounted = false;
@@ -81,6 +83,7 @@ export class MenuApp {
       case 'load': return this.renderLoad();
       case 'character': return this.renderCharacter();
       case 'career': return this.renderCareer();
+      case 'map': return this.renderMap();
       case 'settings': return this.renderSettings();
       case 'credits': return this.renderCredits();
     }
@@ -222,8 +225,14 @@ export class MenuApp {
             <div class="day-one-panel day-one-agenda"><p class="eyebrow">AGENDA · DIA 01</p><div class="agenda-empty"><span>＋</span><strong>Seu primeiro compromisso ainda não foi definido.</strong><small>Esta tela marca o início da carreira. As atividades serão adicionadas nas próximas etapas.</small></div></div>
           </aside>
         </div>
-        <div class="day-one-footer"><span><b>01</b> / SUA CARREIRA COMEÇA AQUI</span><div><button class="button button-secondary" data-action="home"><span>VOLTAR AO MENU</span><b>↗</b></button><button class="text-button" data-action="delete-active">EXCLUIR CARREIRA</button></div></div>
+        <div class="day-one-footer"><span><b>01</b> / SUA CARREIRA COMEÇA AQUI</span><div><button class="button button-primary" data-action="career-map"><span>EXPLORAR A CIDADE</span><b>⌖</b></button><button class="button button-secondary" data-action="home"><span>VOLTAR AO MENU</span><b>↗</b></button><button class="text-button" data-action="delete-active">EXCLUIR CARREIRA</button></div></div>
       </div>`;
+  }
+
+  private renderMap(): string {
+    const save = this.activeSlot ? this.saves.getSlot(this.activeSlot) : null;
+    if (!save) { this.screen = 'home'; return this.renderHome(); }
+    return renderCareerMap(save, this.selectedMapPlace);
   }
 
   private renderSettings(): string {
@@ -248,6 +257,9 @@ export class MenuApp {
       case 'home': this.screen = 'home'; this.selectedSlot = null; break;
       case 'new-career': this.screen = 'new-career'; break;
       case 'load': this.screen = 'load'; break;
+      case 'career-map': this.selectedMapPlace = 'home'; this.screen = 'map'; break;
+      case 'map-back': this.screen = 'career'; break;
+      case 'map-place': this.selectedMapPlace = target.dataset.place ?? 'home'; break;
       case 'settings': this.screen = 'settings'; break;
       case 'credits': this.screen = 'credits'; break;
       case 'continue': {
