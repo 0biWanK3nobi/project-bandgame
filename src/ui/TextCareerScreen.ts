@@ -1,0 +1,47 @@
+import type { CareerSave } from '../data/types';
+import { getSimulation } from '../gameplay/Simulation';
+import { renderPortrait } from './Portrait';
+import { PORTRAITS } from '../data/types';
+
+const safe = (value: string): string => value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ?? character);
+const clock = (minutes: number): string => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+export function renderTextCareer(save: CareerSave): string {
+  const state = getSimulation(save);
+  const portrait = PORTRAITS.find((item) => item.id === save.character.portrait) ?? PORTRAITS[0];
+  const challenge = state.challenge;
+  const challengePanel = !challenge ? '' : challenge.type === 'composition'
+    ? `<section class="sim-challenge"><p class="sim-kicker">OFICINA DE COMPOSIÇÃO</p><h3>Qual ideia vai guiar a música?</h3><p>Escolha um tema. O resultado será influenciado pelo seu estado atual e pela habilidade de composição.</p><div class="sim-choice-grid">${['Cidade','Liberdade','Memórias','Conflito'].map((theme) => `<button class="sim-choice" data-action="sim-theme" data-value="${theme}">${theme}</button>`).join('')}</div></section>`
+    : challenge.type === 'mixing'
+      ? `<section class="sim-challenge"><p class="sim-kicker">ESTÚDIO / MIXAGEM</p><h3>Defina a identidade sonora</h3><p>Escolha o balanço da gravação. Uma mixagem equilibrada oferece o melhor ganho geral.</p><div class="sim-choice-grid"><button class="sim-choice" data-action="sim-mix" data-value="Equilibrada">Som equilibrado</button><button class="sim-choice" data-action="sim-mix" data-value="Voz em destaque">Voz em destaque</button><button class="sim-choice" data-action="sim-mix" data-value="Guitarras à frente">Guitarras à frente</button></div></section>`
+      : `<section class="sim-challenge"><p class="sim-kicker">${challenge.type === 'performance' ? 'SHOW AO VIVO' : 'MINIGAME DE RITMO'}</p><h3>${challenge.type === 'performance' ? 'Conquiste o público' : 'Siga a sequência musical'}</h3><p>Toque as notas na ordem indicada. A precisão afeta o resultado da atividade.</p><div class="sim-pattern">${challenge.pattern?.map((note, index) => `<span class="${index < challenge.step ? 'is-done' : index === challenge.step ? 'is-current' : ''}">${note}</span>`).join('')}</div><div class="sim-choice-grid sim-notes">${['E','A','D','G'].map((note) => `<button class="sim-choice" data-action="sim-note" data-value="${note}">${note}</button>`).join('')}</div><small>Etapa ${challenge.step + 1} de ${challenge.pattern?.length ?? 0} · Acertos: ${challenge.score}</small></section>`;
+  const songs = state.songs.length ? state.songs.map((song) => `<article class="sim-song"><div><strong>${safe(song.title)}</strong><small>${safe(song.theme)} · ${song.recorded ? 'Gravada' : 'Demo não gravada'}</small></div><b>${song.quality}%</b></article>`).join('') : '<p class="sim-empty">Você ainda não compôs nenhuma música.</p>';
+  return `
+    <div class="text-career-screen">
+      <header class="sim-header"><button class="back-button" data-action="home">← MENU</button><div><p class="sim-kicker">CARREIRA MUSICAL · SLOT ${save.slotId}</p><h1>Seu próximo <span>capítulo.</span></h1></div><div class="sim-day"><small>DIA</small><strong>${save.day}</strong><span>${clock(save.apartment?.clockMinutes ?? 540)}</span></div></header>
+      <section class="sim-overview">
+        <div class="sim-player"> ${renderPortrait(portrait.id, 'sim-avatar', `Retrato de ${save.character.stageName}`, save.character.appearance)}<div><small>ARTISTA</small><strong>${safe(save.character.stageName)}</strong><span>${safe(save.character.genre)} · ${safe(save.character.instrument)}</span></div></div>
+        <div class="sim-resource"><small>DINHEIRO</small><strong>R$ ${save.cash.toLocaleString('pt-BR')}</strong></div>
+        <div class="sim-resource"><small>REPUTAÇÃO</small><strong>${save.reputation}</strong></div>
+      </section>
+      <section class="sim-vitals">
+        ${[['ENERGIA',state.energy],['HUMOR',state.mood],['SINTONIA',state.chemistry],['TÉCNICA',state.musicianship]].map(([label,value]) => `<div class="sim-vital"><div><small>${label}</small><b>${value}%</b></div><span><i style="width:${value}%"></i></span></div>`).join('')}
+      </section>
+      ${challengePanel}
+      <div class="sim-main-grid">
+        <section class="sim-panel sim-activities"><div class="sim-panel-heading"><div><p class="sim-kicker">ROTINA DA BANDA</p><h2>O que fazer agora?</h2></div><span>ESCOLHA UMA ATIVIDADE</span></div>
+          <div class="sim-activity-grid">
+            <button data-action="sim-activity" data-value="rehearse"><span class="sim-activity-icon">♫</span><strong>Ensaiar</strong><small>Pratique ritmo e técnica</small></button>
+            <button data-action="sim-activity" data-value="compose"><span class="sim-activity-icon">✎</span><strong>Compor</strong><small>Crie uma nova música</small></button>
+            <button data-action="sim-activity" data-value="record"><span class="sim-activity-icon">◉</span><strong>Gravar demo</strong><small>Produza uma composição</small></button>
+            <button data-action="sim-activity" data-value="show"><span class="sim-activity-icon">▣</span><strong>Tocar ao vivo</strong><small>Ganhe dinheiro e reputação</small></button>
+            <button data-action="sim-activity" data-value="socialize"><span class="sim-activity-icon">☏</span><strong>Socializar</strong><small>Cuide do humor e da sintonia</small></button>
+            <button data-action="sim-activity" data-value="rest"><span class="sim-activity-icon">☾</span><strong>Descansar</strong><small>Recupere energia</small></button>
+          </div>
+        </section>
+        <section class="sim-panel sim-songs"><div class="sim-panel-heading"><div><p class="sim-kicker">REPERTÓRIO</p><h2>Suas músicas</h2></div><b>${state.songs.length}</b></div><div class="sim-song-list">${songs}</div></section>
+      </div>
+      <section class="sim-panel sim-journal"><div class="sim-panel-heading"><div><p class="sim-kicker">REGISTRO DA CARREIRA</p><h2>Últimos acontecimentos</h2></div></div><ol>${state.log.slice().reverse().map((entry) => `<li>${safe(entry)}</li>`).join('')}</ol></section>
+      <footer class="sim-footer"><span>SEU PROGRESSO É SALVO AUTOMATICAMENTE NESTE NAVEGADOR.</span><button class="text-button" data-action="career-map">MAPA DA CIDADE <span>→</span></button></footer>
+    </div>`;
+}
