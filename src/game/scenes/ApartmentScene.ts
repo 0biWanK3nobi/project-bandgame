@@ -213,17 +213,16 @@ export class ApartmentScene extends Phaser.Scene {
   }
 
   private makePerson(x: number, y: number, skin: number, clothes: number, label: string): Phaser.GameObjects.Container {
-    const parts = [
+    const parts: Phaser.GameObjects.GameObject[] = [
       this.add.rectangle(0, 7, 12, 12, clothes), this.add.rectangle(0, 17, 10, 5, 0x292522),
       this.add.rectangle(0, -2, 10, 10, skin), this.add.rectangle(-3, -6, 4, 3, 0x342a25),
-      this.add.rectangle(3, -6, 4, 3, 0x342a25)
+      this.add.rectangle(3, -6, 4, 3, 0x342a25),
+      this.add.text(0, 23, label, {
+        fontFamily: 'monospace', fontSize: '5px', color: '#e8decc',
+        backgroundColor: '#202629', padding: { x: 3, y: 2 }
+      }).setOrigin(.5).setAlpha(.75)
     ];
-    const person = this.add.container(x, y, parts).setDepth(y + 30);
-    this.add.text(x, y + 23, label, {
-      fontFamily: 'monospace', fontSize: '5px', color: '#e8decc',
-      backgroundColor: '#202629', padding: { x: 3, y: 2 }
-    }).setOrigin(.5).setDepth(y + 31).setAlpha(.75);
-    return person;
+    return this.add.container(x, y, parts).setDepth(y + 30);
   }
 
   private addHotspots(): void {
@@ -250,12 +249,12 @@ export class ApartmentScene extends Phaser.Scene {
   }
 
   private createHud(): void {
-    this.add.rectangle(12, 12, 205, 54, 0x14191c, .92).setOrigin(0).setScrollFactor(0).setDepth(1000).setStrokeStyle(1, 0x6e6250, .8);
+    this.add.rectangle(12, 12, 225, 66, 0x14191c, .92).setOrigin(0).setScrollFactor(0).setDepth(1000).setStrokeStyle(1, 0x6e6250, .8);
     this.add.text(22, 19, 'APARTAMENTO DA BANDA', {
       fontFamily: 'monospace', fontSize: '9px', color: '#e2b27a', fontStyle: 'bold'
     }).setScrollFactor(0).setDepth(1001);
     this.clock = this.add.text(22, 36, '', { fontFamily: 'monospace', fontSize: '8px', color: '#d7d0c4' }).setScrollFactor(0).setDepth(1001);
-    this.status = this.add.text(22, 53, '', { fontFamily: 'monospace', fontSize: '7px', color: '#aeb7b0' }).setScrollFactor(0).setDepth(1001);
+    this.status = this.add.text(22, 53, '', { fontFamily: 'monospace', fontSize: '6px', color: '#aeb7b0' }).setScrollFactor(0).setDepth(1001);
     this.exitLabel = this.add.text(this.scale.width - 16, 18, 'SAIR  [ESC]', {
       fontFamily: 'monospace', fontSize: '9px', color: '#f0d8ba',
       backgroundColor: '#242a2d', padding: { x: 10, y: 8 }
@@ -402,7 +401,7 @@ export class ApartmentScene extends Phaser.Scene {
     const hh = String(Math.floor(this.state.clockMinutes / 60)).padStart(2, '0');
     const mm = String(this.state.clockMinutes % 60).padStart(2, '0');
     this.clock.setText('DIA ' + String(this.save.day).padStart(2, '0') + '  ·  ' + hh + ':' + mm);
-    this.status.setText('ENERGIA ' + this.state.energy + '  FOME ' + this.state.hunger + '  HUMOR ' + this.state.mood);
+    this.status.setText('ENERGIA ' + this.state.energy + '  FOME ' + this.state.hunger + '  HUMOR ' + this.state.mood + '\\nSINTONIA ' + this.state.bandChemistry + '  GELADEIRA ' + this.state.fridgeStock);
   }
   private showMessage(message: string): void {
     if (!this.message) return;
