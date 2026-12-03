@@ -1,26 +1,7 @@
-import type { CareerSave } from '../data/types';
+import type { BandSimulationState, CareerSave } from '../data/types';
 
 export type ChallengeType = 'rhythm' | 'composition' | 'mixing' | 'performance';
 export type Activity = 'rehearse' | 'compose' | 'record' | 'show' | 'rest' | 'socialize';
-
-export interface BandSimulationState {
-  version: 1;
-  energy: number;
-  mood: number;
-  chemistry: number;
-  musicianship: number;
-  songwriting: number;
-  production: number;
-  songs: Array<{ id: string; title: string; theme: string; quality: number; recorded: boolean }>;
-  log: string[];
-  challenge: null | {
-    type: ChallengeType;
-    step: number;
-    score: number;
-    pattern?: string[];
-    theme?: string;
-  };
-}
 
 export const createInitialSimulation = (): BandSimulationState => ({
   version: 1,
