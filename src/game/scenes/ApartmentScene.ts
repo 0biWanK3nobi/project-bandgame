@@ -187,9 +187,13 @@ export class ApartmentScene extends Phaser.Scene {
     this.placeMusicAsset('microphone', 28 * TILE + 3, 14 * TILE + 6, 26);
     this.placeMusicAsset('mixer', 24 * TILE + 6, 19 * TILE + 2, 28);
     this.placeMusicAsset('speaker', 28 * TILE + 5, 19 * TILE + 2, 28);
-    this.blocked.push(new Phaser.Geom.Rectangle(24 * TILE, 13 * TILE, 2 * TILE, 2 * TILE));
-    this.blocked.push(new Phaser.Geom.Rectangle(26 * TILE, 14 * TILE, 2 * TILE, 2 * TILE));
-    this.blocked.push(new Phaser.Geom.Rectangle(25 * TILE, 17 * TILE, 3 * TILE, 2 * TILE));
+    // Collision footprints follow the equipment rather than its decorative sprite bounds.
+    this.blocked.push(new Phaser.Geom.Rectangle(24 * TILE, 13 * TILE, 2 * TILE, 2 * TILE)); // piano
+    this.blocked.push(new Phaser.Geom.Rectangle(26 * TILE, 14 * TILE, 2 * TILE, 2 * TILE)); // guitar
+    this.blocked.push(new Phaser.Geom.Rectangle(25 * TILE, 17 * TILE, 3 * TILE, 2 * TILE)); // drums
+    this.blocked.push(new Phaser.Geom.Rectangle(27 * TILE + 4, 13 * TILE, TILE, 2 * TILE)); // microphone
+    this.blocked.push(new Phaser.Geom.Rectangle(23 * TILE + 8, 18 * TILE, 2 * TILE, TILE)); // mixer
+    this.blocked.push(new Phaser.Geom.Rectangle(27 * TILE + 4, 18 * TILE, 2 * TILE, TILE)); // speaker
   }
 
   private drawBed(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number): void {

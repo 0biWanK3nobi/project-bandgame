@@ -35,7 +35,6 @@ A primeira versão utiliza o pacote Downtown Eats & Nights – 16x16 Top-Down In
 - As ações de agenda, aparência e desenvolvimento de habilidades aguardam os sistemas correspondentes da carreira.
 - A persistência continua local no navegador, conforme a arquitetura atual de salvamento.
 
-
 ## Equipamentos musicais
 
 O estúdio caseiro utiliza sprites do pacote Music & Instruments fornecido pelo usuário: piano, guitarra elétrica, bateria, microfone, mixer e alto-falante. As estações possuem ações próprias de composição, prática, ensaio, gravação de demo e mixagem. Os efeitos de energia, humor, horário e sintonia são persistidos no save.
