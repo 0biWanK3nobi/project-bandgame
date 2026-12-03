@@ -37,7 +37,7 @@ describe('renderCareerMap', () => {
     expect(html).toContain('Porão 84');
     expect(html).toContain('Discos &amp; Ruído');
     expect(html).not.toContain('Garagem 27');
-    expect(html).toContain('selected-route');
+    expect(html).toContain('career-map-phaser');
   });
 
   it('falls back to the first visible destination when the selected item is filtered out', () => {
