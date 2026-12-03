@@ -1,39 +1,25 @@
 import Phaser from 'phaser';
-import { AtmosphereScene } from './game/AtmosphereScene';
+import { createGameConfig } from './game/GameConfig';
+import { GAME_EVENTS } from './game/SceneKeys';
 import { MenuApp } from './ui/MenuApp';
 import './styles.css';
 
-const game = new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: 'game-background',
-  backgroundColor: '#101216',
-  transparent: false,
-  scene: [AtmosphereScene],
-  scale: {
-    mode: Phaser.Scale.RESIZE,
-    width: window.innerWidth,
-    height: window.innerHeight
-  },
-  render: {
-    antialias: true,
-    pixelArt: false,
-    roundPixels: true
-  },
-  input: {
-    activePointers: 2
-  }
-});
-
 const appRoot = document.querySelector<HTMLElement>('#app');
+const loadingScreen = document.querySelector<HTMLElement>('#loading-screen');
 
 if (!appRoot) {
   throw new Error('The application root element #app was not found.');
 }
 
+const game = new Phaser.Game(createGameConfig('game-background'));
 const menu = new MenuApp(appRoot);
-menu.mount();
+
+game.events.once(GAME_EVENTS.READY, () => {
+  loadingScreen?.remove();
+  menu.mount();
+});
 
 window.addEventListener('beforeunload', () => {
   menu.destroy();
   game.destroy(true);
-});
+}, { once: true });
