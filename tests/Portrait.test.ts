@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { renderPortrait } from '../src/ui/Portrait';
+import { renderOpenPeepsPortrait, renderPortrait } from '../src/ui/Portrait';
+import { DEFAULT_OPEN_PEEPS_APPEARANCE, isOpenPeepsAppearance } from '../src/data/appearance';
 
 describe('renderPortrait', () => {
   it('renders a complete accessible SVG portrait for every preset', () => {
@@ -20,6 +21,20 @@ describe('renderPortrait', () => {
       expect(markup).toContain('aria-label="Open Peeps musician"');
       expect(markup).toContain('background-image:url(');
     }
+  });
+
+  it('generates deterministic local Open Peeps SVG from modular options', () => {
+    const first = renderOpenPeepsPortrait(DEFAULT_OPEN_PEEPS_APPEARANCE, 'Preview musician');
+    const second = renderOpenPeepsPortrait(DEFAULT_OPEN_PEEPS_APPEARANCE, 'Preview musician');
+    expect(first).toContain('<svg');
+    expect(first).toContain('Preview musician');
+    expect(first).toBe(second);
+  });
+
+  it('validates appearance options and rejects unsupported variants', () => {
+    expect(isOpenPeepsAppearance(DEFAULT_OPEN_PEEPS_APPEARANCE)).toBe(true);
+    expect(isOpenPeepsAppearance({ ...DEFAULT_OPEN_PEEPS_APPEARANCE, headVariant: 'unknown' })).toBe(false);
+    expect(isOpenPeepsAppearance({ ...DEFAULT_OPEN_PEEPS_APPEARANCE, skinColor: 'red' })).toBe(false);
   });
 
   it('uses unique SVG gradient identifiers for repeated portraits', () => {
