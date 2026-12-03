@@ -1,3 +1,4 @@
+import { isOpenPeepsAppearance } from '../data/appearance';
 import {
   DEFAULT_SETTINGS,
   GENRES,
@@ -45,6 +46,7 @@ function isCharacterProfile(value: unknown): value is CharacterProfile {
     && GENRES.includes(character.genre as (typeof GENRES)[number])
     && INSTRUMENTS.includes(character.instrument as (typeof INSTRUMENTS)[number])
     && PORTRAITS.some((portrait) => portrait.id === character.portrait)
+    && (character.appearance === undefined || isOpenPeepsAppearance(character.appearance))
     && ['Relaxada', 'Clássica', 'Implacável'].includes(character.difficulty ?? '');
 }
 
