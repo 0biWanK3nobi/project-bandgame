@@ -27,7 +27,7 @@ export class AtmosphereScene extends Phaser.Scene {
 
   shutdown(): void {
     if (this.resizeHandler) this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeHandler);
-    this.tweens.killTweensOf(this.beams);
+    if (this.beams) this.tweens.killTweensOf(this.beams);
     this.dust.forEach(({ sprite }) => sprite.destroy());
     this.dust = [];
   }
