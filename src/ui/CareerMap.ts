@@ -47,32 +47,7 @@ export function renderCareerMap(save: CareerSave, selectedId: string, activeFilt
       <div class="map-toolbar"><div class="map-filters" role="group" aria-label="Filtrar locais">${filters}</div><span class="map-count"><b>${visible.length.toString().padStart(2, '0')}</b> / 06 LOCAIS</span></div>
       <div class="city-map-layout">
         <section class="city-map" aria-label="Mapa ilustrado e interativo da cidade">
-          <div class="map-grid"></div><div class="map-river"></div>
-          <svg class="map-art" viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true">
-            <defs><pattern id="block-hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="#c5b99d" stroke-opacity=".08" stroke-width="1"/></pattern></defs>
-            <g class="map-parks"><path d="M38 85L195 45L265 145L200 220L70 190Z"/><path d="M690 410L850 390L940 500L820 575L690 520Z"/></g>
-            <g class="map-blocks">
-              <path d="M55 260L150 225L205 270L165 340L75 355Z"/><path d="M230 75L325 55L365 120L315 180L245 155Z"/>
-              <path d="M310 410L390 370L455 420L425 495L330 490Z"/><path d="M480 55L580 35L625 105L570 165L490 145Z"/>
-              <path d="M700 75L790 55L845 125L810 190L710 175Z"/><path d="M805 265L910 245L950 320L890 375L800 350Z"/>
-              <path d="M530 465L625 435L675 495L635 555L545 545Z"/>
-            </g>
-            <g class="map-building-marks">
-              <rect x="82" y="275" width="54" height="38" rx="3"/><rect x="255" y="95" width="56" height="42" rx="3"/>
-              <rect x="345" y="430" width="48" height="35" rx="3"/><rect x="510" y="75" width="56" height="42" rx="3"/>
-              <rect x="730" y="95" width="60" height="45" rx="3"/><rect x="830" y="285" width="64" height="44" rx="3"/>
-              <rect x="565" y="480" width="56" height="40" rx="3"/>
-            </g>
-            <g class="map-roads">
-              <path d="M40 470L180 430L300 370L410 300L560 360L690 300L850 190L970 220"/>
-              <path d="M110 120L230 210L410 300L510 470L720 500L900 450"/>
-              <path d="M280 40L340 160L410 300L620 210L820 280L950 380"/>
-              <path d="M40 540L230 500L410 470L560 360L700 390L970 520"/>
-              <path d="M40 470L180 430L300 370L410 300L560 360L690 300L850 190L970 220" class="road-center"/>
-            </g>
-            <path class="selected-route" d="${selected.route}"/>
-            <g class="map-lamps"><circle cx="302" cy="370" r="4"/><circle cx="410" cy="300" r="4"/><circle cx="560" cy="360" r="4"/><circle cx="690" cy="300" r="4"/></g>
-          </svg>
+          <div id="career-map-phaser" class="career-map-phaser" role="img" aria-label="Mapa da cidade renderizado pelo Phaser 4. Use as setas ou WASD para mover o marcador e a roda do mouse para aproximar."></div>
           <div class="map-district district-residential">BAIRRO RESIDENCIAL</div><div class="map-district district-workshops">DISTRITO DOS GALPÕES</div>
           <div class="map-district district-culture">CORREDOR CULTURAL</div><div class="map-district district-creative">DISTRITO CRIATIVO</div>
           <div class="map-water-label">RIO DAS ESTAÇÕES</div>

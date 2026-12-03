@@ -83,3 +83,12 @@
 }
 .reduced-motion .career-map-screen, .reduced-motion .selected-route, .reduced-motion .city-marker.is-selected .marker-symbol { animation: none !important; }
 .reduced-motion .city-marker, .reduced-motion .marker-symbol, .reduced-motion .map-filter { transition: none !important; }
+
+/* Phaser 4 orthogonal city renderer. HTML markers remain above the game canvas. */
+.career-map-phaser { position:absolute; inset:0; z-index:1; overflow:hidden; touch-action:none; background:#27312e; }
+.career-map-phaser canvas { display:block; width:100%; height:100%; image-rendering:pixelated; }
+.city-map > .map-district, .city-map > .map-water-label, .city-map > .map-park-label,
+.city-map > .city-marker, .city-map > .map-compass, .city-map > .map-scale, .city-map > .map-mapstamp { z-index:4; }
+.city-map > .map-compass, .city-map > .map-scale, .city-map > .map-mapstamp { pointer-events:none; }
+.city-map > .map-district, .city-map > .map-water-label, .city-map > .map-park-label { pointer-events:none; }
+@media (max-width:600px) { .city-map { min-height:430px; } }
