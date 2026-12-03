@@ -9,10 +9,26 @@ const DESIGNS = [
   { skin: '#8f594d', hair: '#20191d', style: 'shaved', jacket: '#713b45', accent: '#d27d83' }
 ] as const;
 
+let portraitSequence = 0;
+
+function escapeAttribute(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character] ?? character);
+}
+
 export function renderPortrait(id: string, className = '', label = 'Retrato do músico'): string {
   const index = Math.max(0, PORTRAITS.findIndex((portrait) => portrait.id === id));
-  const portraitId = PORTRAITS[index].id;
+  const portrait = PORTRAITS[index];
   const design = DESIGNS[index];
+  const safeClassName = className.replace(/[^a-zA-Z0-9 _-]/g, '');
+  const safeLabel = escapeAttribute(label);
+  const gradientId = `portrait-${portrait.id}-${++portraitSequence}`;
+
   const hair = design.style === 'shaved'
     ? '<path d="M34 48 Q34 15 64 14 Q94 15 94 48 L91 39 Q83 26 64 27 Q45 26 37 40Z"/>'
     : design.style === 'curl'
@@ -23,12 +39,12 @@ export function renderPortrait(id: string, className = '', label = 'Retrato do m
           ? '<path d="M31 57 Q27 12 64 13 Q102 13 97 58 L91 85 L81 90 L80 40 Q64 25 47 40 L46 90 L36 82Z"/>'
           : '<path d="M34 52 Q30 14 64 13 Q99 13 95 54 L86 43 Q73 35 62 39 Q49 35 40 47Z"/>';
 
-  return `<svg class="portrait-art ${className}" viewBox="0 0 128 144" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg">
+  return `<svg class="portrait-art ${safeClassName}" viewBox="0 0 128 144" role="img" aria-label="${safeLabel}" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <linearGradient id="portrait-bg-${portraitId}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${PORTRAITS[index].color}"/><stop offset="1" stop-color="#171b22"/></linearGradient>
-      <linearGradient id="portrait-light-${portraitId}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="${gradientId}-bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${portrait.color}"/><stop offset="1" stop-color="#171b22"/></linearGradient>
+      <linearGradient id="${gradientId}-light" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
     </defs>
-    <rect width="128" height="144" fill="url(#portrait-bg-${portraitId})"/>
+    <rect width="128" height="144" fill="url(#${gradientId}-bg)"/>
     <circle cx="101" cy="25" r="35" fill="${design.accent}" opacity=".22"/>
     <path d="M0 120 L128 85 L128 144 L0 144Z" fill="#080b10" opacity=".35"/>
     <path d="M17 144 Q21 103 49 98 L79 98 Q108 105 112 144Z" fill="${design.jacket}"/>
@@ -41,7 +57,7 @@ export function renderPortrait(id: string, className = '', label = 'Retrato do m
     <circle cx="55" cy="65" r="2" fill="#211b1a"/><circle cx="74" cy="65" r="2" fill="#211b1a"/>
     <path d="M64 67 L61 78 L66 79 M57 87 Q64 91 72 86" fill="none" stroke="#754d42" stroke-width="1.7" stroke-linecap="round"/>
     <path d="M18 144 Q22 117 41 108 L53 144 M110 144 Q105 117 87 108 L76 144" fill="none" stroke="${design.accent}" stroke-opacity=".45" stroke-width="2"/>
-    <path d="M0 0 H128 V144 H0Z" fill="url(#portrait-light-${portraitId})"/>
+    <path d="M0 0 H128 V144 H0Z" fill="url(#${gradientId}-light)"/>
     <path d="M7 7 H121 V137 H7Z" fill="none" stroke="#fff" stroke-opacity=".16"/>
   </svg>`;
 }
