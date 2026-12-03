@@ -1,5 +1,8 @@
 import { PORTRAITS } from '../data/types';
 
+const OPEN_PEEPS_ATLAS_URL = new URL('../assets/open-peeps-bust-atlas.png', import.meta.url).href;
+const OPEN_PEEPS_IDS = ['peep-84', 'peep-86', 'peep-101', 'peep-105', 'peep-53', 'peep-29'];
+
 const DESIGNS = [
   { skin: '#c98762', hair: '#28211f', style: 'long', jacket: '#754b3e', accent: '#d49a68' },
   { skin: '#9b654c', hair: '#171b20', style: 'short', jacket: '#344e62', accent: '#8ba5b4' },
@@ -27,6 +30,10 @@ export function renderPortrait(id: string, className = '', label = 'Retrato do m
   const design = DESIGNS[index];
   const safeClassName = className.replace(/[^a-zA-Z0-9 _-]/g, '');
   const safeLabel = escapeAttribute(label);
+  const openPeepsIndex = OPEN_PEEPS_IDS.indexOf(id);
+  if (openPeepsIndex >= 0) {
+    return `<span class="portrait-art ${safeClassName} open-peeps-portrait" role="img" aria-label="${safeLabel}" style="background-image:url('${OPEN_PEEPS_ATLAS_URL}');background-position:${openPeepsIndex * 20}% center;background-color:${portrait.color}"></span>`;
+  }
   const gradientId = `portrait-${portrait.id}-${++portraitSequence}`;
 
   const hair = design.style === 'shaved'
