@@ -3,6 +3,7 @@ import { createGameConfig } from './game/GameConfig';
 import { GAME_EVENTS } from './game/SceneKeys';
 import { MenuApp } from './ui/MenuApp';
 import './styles.css';
+import './ui/career-map.css';
 
 const appRoot = document.querySelector<HTMLElement>('#app');
 const loadingScreen = document.querySelector<HTMLElement>('#loading-screen');

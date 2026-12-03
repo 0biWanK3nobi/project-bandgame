@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import type { CareerSave } from '../src/data/types';
+import { renderCareerMap } from '../src/ui/CareerMap';
+
+const save: CareerSave = {
+  schemaVersion: 1,
+  slotId: 'A',
+  character: {
+    realName: 'Teste',
+    stageName: 'The Testers',
+    age: 22,
+    genre: 'Rock',
+    instrument: 'Guitarra',
+    portrait: 'ember',
+    difficulty: 'Clássica'
+  },
+  createdAt: '2026-12-02T12:00:00.000Z',
+  updatedAt: '2026-12-02T12:00:00.000Z',
+  day: 1,
+  cash: 1200,
+  reputation: 0,
+  careerStage: 'independent',
+  playTimeSeconds: 0
+};
+
+describe('renderCareerMap', () => {
+  it('renders the city, artist details and selectable destinations', () => {
+    const html = renderCareerMap(save, 'home', 'all');
+    expect(html).toContain('The Testers');
+    expect(html).toContain('Seu apartamento');
+    expect(html).toContain('data-action="map-place"');
+    expect(html).toContain('data-action="map-filter"');
+  });
+
+  it('filters locations by category and draws the selected route', () => {
+    const html = renderCareerMap(save, 'venue', 'culture');
+    expect(html).toContain('Porão 84');
+    expect(html).toContain('Discos &amp; Ruído');
+    expect(html).not.toContain('Garagem 27');
+    expect(html).toContain('selected-route');
+  });
+
+  it('falls back to the first visible destination when the selected item is filtered out', () => {
+    const html = renderCareerMap(save, 'venue', 'music');
+    expect(html).toContain('Garagem 27');
+    expect(html).not.toContain('Porão 84');
+    expect(html).toContain('Estúdio Horizonte');
+  });
+
+  it('escapes user-controlled artist names before rendering HTML', () => {
+    const unsafeSave = { ...save, character: { ...save.character, stageName: '<script>alert(1)</script>' } };
+    const html = renderCareerMap(unsafeSave, 'home', 'all');
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(html).not.toContain('<script>alert(1)</script>');
+  });
+});

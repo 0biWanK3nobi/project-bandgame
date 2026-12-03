@@ -2,9 +2,9 @@ name: BandGame CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "feat/**", "chore/**"]
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "chore/**"]
 
 permissions:
   contents: read
@@ -27,3 +27,14 @@ jobs:
         run: npm test
       - name: Build production bundle
         run: npm run build
+      - name: Validate city asset importer syntax
+        run: bash -n scripts/import-kenney-city-assets.sh
+      - name: Download and verify Kenney city assets
+        run: bash scripts/import-kenney-city-assets.sh
+      - name: Upload verified city assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: kenney-city-assets
+          path: public/assets/city/kenney/
+          if-no-files-found: error
+          retention-days: 14
