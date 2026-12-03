@@ -16,7 +16,6 @@ export class MainMenuScene extends Phaser.Scene {
 
     this.scene.launch(SCENE_KEYS.ATMOSPHERE);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.handleShutdown, this);
-    this.events.once(Phaser.Scenes.Events.DESTROY, this.handleShutdown, this);
 
     this.game.events.emit(GAME_EVENTS.READY);
   }
