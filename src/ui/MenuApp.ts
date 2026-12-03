@@ -10,6 +10,7 @@ import {
 } from '../data/types';
 import { createBrowserSaveService, type SaveService } from '../services/SaveService';
 import { renderPortrait } from './Portrait';
+import { GAME_EVENTS } from '../game/SceneKeys';
 
 type Screen = 'home' | 'new-career' | 'load' | 'character' | 'career' | 'settings' | 'credits';
 
@@ -374,5 +375,9 @@ export class MenuApp {
   private applySettings(): void {
     document.documentElement.classList.toggle('reduced-motion', this.settings.reducedMotion);
     document.documentElement.classList.toggle('large-interface', this.settings.interfaceScale === 'large');
+    const systemPrefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    window.dispatchEvent(new CustomEvent<boolean>(GAME_EVENTS.MOTION_PREFERENCE_CHANGED, {
+      detail: this.settings.reducedMotion || systemPrefersReducedMotion
+    }));
   }
 }
