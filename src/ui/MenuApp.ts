@@ -263,7 +263,6 @@ export class MenuApp {
           }));
         }
         break;
-      case 'career-map': this.selectedMapPlace = 'home'; this.mapFilter = 'all'; this.screen = 'map'; break;
       case 'sim-activity': {
         if (this.activeSlot) {
           const save = this.saves.getSlot(this.activeSlot);
