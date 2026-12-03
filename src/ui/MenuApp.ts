@@ -4,7 +4,6 @@ import {
   INSTRUMENTS,
   PORTRAITS,
   type CharacterProfile,
-  type CareerSave,
   type Difficulty,
   type GameSettings,
   type SlotId,
