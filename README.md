@@ -118,6 +118,6 @@ Após criar ou carregar uma carreira, a interface apresenta o primeiro dia com r
 
 Os slots são armazenados no `localStorage` do navegador atual, sob a chave `bandgame:save-slots:v1`. Isso é adequado para a primeira versão offline/local, mas não é backup nem sincronização na nuvem. Limpar os dados do navegador pode apagar as carreiras. Uma futura camada de backend deverá preservar o contrato de dados e introduzir contas, sincronização e resolução de conflitos.
 
-## Pesquisa de assets e referências
+## Assets e licenças
 
-A curadoria de pacotes gratuitos, licenças, exemplos Phaser 4 e critérios de incorporação está em [docs/ASSET_RESEARCH.md](docs/ASSET_RESEARCH.md). Nenhum pacote externo é considerado incorporado apenas por estar listado nesse documento.
+Uma seleção dos pacotes Kenney UI Pack 2.0 e Input Prompts 1.5A (CC0) está incorporada em `src/ui/KenneyAssets.ts` e já é usada nos controles da interface. Os PNGs selecionados são embutidos no bundle, sem dependência de CDN. A curadoria, as licenças e os critérios para novos pacotes estão em [docs/ASSET_RESEARCH.md](docs/ASSET_RESEARCH.md).
