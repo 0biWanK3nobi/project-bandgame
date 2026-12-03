@@ -92,3 +92,14 @@
 .city-map > .map-compass, .city-map > .map-scale, .city-map > .map-mapstamp { pointer-events:none; }
 .city-map > .map-district, .city-map > .map-water-label, .city-map > .map-park-label { pointer-events:none; }
 @media (max-width:600px) { .city-map { min-height:430px; } }
+
+/* Keep the Phaser viewport and DOM POI controls on the same 8:5 map plane. */
+.city-map-layout { align-items: start; }
+.city-map { min-height: 0; height: auto; aspect-ratio: 8 / 5; }
+.career-map-phaser { inset: 0; }
+@media (max-width: 850px) {
+  .city-map { min-height: 0; aspect-ratio: 8 / 5; }
+}
+@media (max-width: 600px) {
+  .city-map { min-height: 0; aspect-ratio: 8 / 5; }
+}
