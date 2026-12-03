@@ -23,6 +23,12 @@ export type Instrument =
 
 export type Difficulty = 'Relaxada' | 'Clássica' | 'Implacável';
 
+export interface OpenPeepsAppearance {
+  seed: string; headVariant: string; expressionVariant: string; facialHairVariant: string;
+  facialHairProbability: number; accessoriesVariant: string; accessoriesProbability: number;
+  skinColor: string; clothingColor: string; backgroundColor: string;
+}
+
 export interface CharacterProfile {
   realName: string;
   stageName: string;
@@ -30,6 +36,7 @@ export interface CharacterProfile {
   genre: MusicGenre;
   instrument: Instrument;
   portrait: string;
+  appearance?: OpenPeepsAppearance;
   difficulty: Difficulty;
 }
 
@@ -77,11 +84,11 @@ export const PORTRAITS = [
   { id: 'moss', label: 'Musgo', color: '#73816a', initials: 'B' },
   { id: 'violet', label: 'Violeta', color: '#82708d', initials: 'B' },
   { id: 'ivory', label: 'Marfim', color: '#a69a80', initials: 'B' },
-  { id: 'crimson', label: 'Carmesim', color: '#984f57', initials: 'B' }
-  ,{ id: 'peep-84', label: 'Estampa', color: '#665f58', initials: 'P' }
-  ,{ id: 'peep-86', label: 'Óculos', color: '#586c79', initials: 'P' }
-  ,{ id: 'peep-101', label: 'Jaqueta', color: '#777064', initials: 'P' }
-  ,{ id: 'peep-105', label: 'Coque', color: '#705b51', initials: 'P' }
-  ,{ id: 'peep-53', label: 'Corte curto', color: '#6a6d62', initials: 'P' }
-  ,{ id: 'peep-29', label: 'Bigode', color: '#6a5550', initials: 'P' }
+  { id: 'crimson', label: 'Carmesim', color: '#984f57', initials: 'B' },
+  { id: 'peep-84', label: 'Open Peeps 01', color: '#665f58', initials: 'P' },
+  { id: 'peep-86', label: 'Open Peeps 02', color: '#586c79', initials: 'P' },
+  { id: 'peep-101', label: 'Open Peeps 03', color: '#777064', initials: 'P' },
+  { id: 'peep-105', label: 'Open Peeps 04', color: '#705b51', initials: 'P' },
+  { id: 'peep-53', label: 'Open Peeps 05', color: '#6a6d62', initials: 'P' },
+  { id: 'peep-29', label: 'Open Peeps 06', color: '#6a5550', initials: 'P' }
 ] as const;

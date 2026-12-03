@@ -57,7 +57,11 @@ O arquivo `Flat Assets.zip` foi inspecionado. Ele contém templates completos de
 
 Esta etapa incorpora seis templates de busto como um atlas PNG local em `src/assets/open-peeps-bust-atlas.png` (peep-84, peep-86, peep-101, peep-105, peep-53 e peep-29). O atlas evita requisições externas e é usado no seletor de aparência, na prévia, nos slots e na apresentação do Dia 01.
 
-A biblioteca agora oferece 12 presets no total: seis retratos SVG originais do projeto e seis variações Open Peeps. As peças modulares (cabeça, rosto, cabelo, corpo e acessórios) ainda não foram conectadas a um editor de composição; isso permanece como uma etapa posterior para evitar combinações desalinhadas ou inconsistentes.
+A biblioteca mantém os 12 presets anteriores e acrescenta um editor modular Open Peeps alimentado localmente por DiceBear. A geração usa a definição de estilo incluída em `@dicebear/styles` e `@dicebear/core`, sem depender da API HTTP pública. O editor expõe cabeça/cabelo, expressão, pelos faciais, acessórios e cores de pele, roupa e fundo. A aparência é gravada como campo opcional no perfil, preservando salvamentos antigos.
+
+## Editor modular Open Peeps
+
+A documentação do estilo Open Peeps no DiceBear enumera 48 variantes de cabeça, 30 expressões, 16 opções de pelos faciais e 8 acessórios. O projeto usa as opções de variante e cor da definição local, não o endpoint HTTP, para manter a geração disponível offline. Referências: [DiceBear Open Peeps](https://www.dicebear.com/styles/open-peeps/) e [DiceBear core options](https://www.dicebear.com/customize/options/).
 
 ## Estado desta pesquisa
 

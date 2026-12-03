@@ -15,13 +15,15 @@ Implementado:
 - Sistema modular de ciclo de vida para sistemas do jogo.
 - Sistema de viewport que publica mudanças de tamanho e orientação.
 - Três slots locais independentes (A, B e C).
-- Criação de personagem com identidade, gênero musical, instrumento, aparência e dificuldade.
+- Criação de personagem com identidade, gênero musical, instrumento, aparência modular Open Peeps e dificuldade.
 - Carregar, substituir e excluir carreiras com confirmação.
 - Salvamento local versionado, validação básica e tolerância a dados corrompidos.
 - Preferências de acessibilidade: reduzir animações e ampliar interface.
 - Tela de carregamento inicial com estado acessível.
 - Seis retratos vetoriais originais e seis retratos Open Peeps incorporados localmente.
-- Prévia do músico atualizada durante a personalização, com seleção entre 12 aparências.
+- Editor Open Peeps com variantes de cabelo/cabeça, expressões, pelos faciais, acessórios e cores de pele, roupa e fundo.
+- Prévia SVG local atualizada em tempo real e aparência modular persistida junto da carreira; opções de barba e acessórios permanecem desativadas quando nenhuma variante é escolhida.
+- Compatibilidade retroativa com salvamentos que contêm apenas um ID de retrato.
 - Slots com retratos, hierarquia visual e indicadores de progresso.
 - Atmosfera de palco com refletores, partículas e iluminação animada.
 - Primeira tela de carreira estruturada como Dia 01, com identidade e estado inicial.
@@ -100,7 +102,7 @@ src/
 3. **MainMenuScene** inicializa os sistemas de runtime e sinaliza que a interface pode ser montada.
 4. **AtmosphereScene** executa o cenário de fundo procedural em uma camada independente.
 
-O menu é uma interface DOM sobre o canvas do Phaser. Essa separação mantém formulários, acessibilidade e navegação HTML independentes da renderização e das futuras cenas de gameplay. Os retratos atuais são ilustrações vetoriais originais renderizadas em SVG pelo módulo `src/ui/Portrait.ts`; não dependem de downloads externos.
+O menu é uma interface DOM sobre o canvas do Phaser. Essa separação mantém formulários, acessibilidade e navegação HTML independentes da renderização e das futuras cenas de gameplay. Os retratos são renderizados em SVG pelo módulo `src/ui/Portrait.ts`. Open Peeps é gerado localmente com DiceBear e sua aparência é persistida no perfil, sem chamadas a uma API remota.
 
 ### Sistemas
 
@@ -120,4 +122,4 @@ Os slots são armazenados no `localStorage` do navegador atual, sob a chave `ban
 
 ## Assets e licenças
 
-Uma seleção dos pacotes Kenney UI Pack 2.0 e Input Prompts 1.5A (CC0) está incorporada em `src/ui/KenneyAssets.ts` e já é usada nos controles da interface. Os PNGs selecionados são embutidos no bundle, sem dependência de CDN. A curadoria, as licenças e os critérios para novos pacotes estão em [docs/ASSET_RESEARCH.md](docs/ASSET_RESEARCH.md). Seis retratos Open Peeps também estão incorporados como um atlas PNG local em `src/assets/open-peeps-bust-atlas.png`; a implementação atual oferece presets de busto, não um editor de peças modulares.
+Uma seleção dos pacotes Kenney UI Pack 2.0 e Input Prompts 1.5A (CC0) está incorporada em `src/ui/KenneyAssets.ts` e já é usada nos controles da interface. Os PNGs selecionados são embutidos no bundle, sem dependência de CDN. A curadoria, as licenças e os critérios para novos pacotes estão em [docs/ASSET_RESEARCH.md](docs/ASSET_RESEARCH.md). Seis retratos Open Peeps também estão incorporados como um atlas PNG local em `src/assets/open-peeps-bust-atlas.png`; o editor modular usa `@dicebear/core` e a definição local `@dicebear/styles/open-peeps.json`, sem chamadas de rede durante a geração.

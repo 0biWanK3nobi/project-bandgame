@@ -531,3 +531,16 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .slot-card, .portrait-option-art, .button { transition: none !important; }
 }
+
+
+/* Modular Open Peeps editor */
+.appearance-editor { margin-top: 22px; padding: 18px; border: 1px solid rgba(200,138,85,.24); background: rgba(8,11,14,.38); }
+.appearance-editor.is-disabled { opacity: .35; pointer-events: none; }
+.appearance-editor-heading { display: flex; flex-direction: column; gap: 5px; margin-bottom: 16px; }
+.appearance-editor-heading strong { color: var(--amber-light); font-size: 10px; letter-spacing: .16em; }
+.appearance-editor-heading small { color: #82898d; font-size: 10px; }
+.appearance-control-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.appearance-control-grid .field input[type="color"] { min-height: 43px; padding: 5px; cursor: pointer; }
+.appearance-control-grid .field select { text-transform: capitalize; }
+@media (max-width: 680px) { .appearance-editor { padding: 14px; } .appearance-control-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 380px) { .appearance-control-grid { grid-template-columns: 1fr; } }

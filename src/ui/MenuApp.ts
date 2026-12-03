@@ -1,3 +1,4 @@
+import { DEFAULT_OPEN_PEEPS_APPEARANCE, OPEN_PEEPS_ACCESSORIES, OPEN_PEEPS_EXPRESSIONS, OPEN_PEEPS_FACIAL_HAIR, OPEN_PEEPS_HEADS, isOpenPeepsAppearance } from '../data/appearance';
 import {
   GENRES,
   INSTRUMENTS,
@@ -10,6 +11,7 @@ import {
 } from '../data/types';
 import { createBrowserSaveService, type SaveService } from '../services/SaveService';
 import { renderPortrait } from './Portrait';
+import type { OpenPeepsAppearance } from '../data/types';
 import { KENNEY_ASSET_URLS, renderKenneyPrompt } from './KenneyAssets';
 import { GAME_EVENTS } from '../game/SceneKeys';
 
@@ -128,7 +130,7 @@ export class MenuApp {
     const portrait = PORTRAITS.find((item) => item.id === save.character.portrait) ?? PORTRAITS[0];
     const action = context === 'new' ? 'choose-slot' : 'open-slot';
     return `<article class="slot-card slot-filled">
-      <div class="slot-avatar-frame">${renderPortrait(portrait.id, 'slot-avatar', `Retrato de ${save.character.stageName}`)}</div>
+      <div class="slot-avatar-frame">${renderPortrait(portrait.id, 'slot-avatar', `Retrato de ${save.character.stageName}`, save.character.appearance)}</div>
       <div class="slot-info"><strong>${escapeHtml(save.character.stageName)}</strong><span>${escapeHtml(save.character.genre)} · Dia ${save.day}</span><small>Slot ${slot.slotId} · ${formatDate(save.updatedAt)}</small><span class="slot-progress"><i style="--progress:${Math.min(100, save.reputation)}%"></i></span></div>
       <button class="slot-action" data-action="${action}" data-slot="${slot.slotId}" aria-label="${context === 'new' ? 'Substituir' : 'Abrir'} slot ${slot.slotId}">→</button>
     </article>`;
@@ -152,6 +154,8 @@ export class MenuApp {
 
   private renderCharacter(): string {
     const selected = PORTRAITS.find((portrait) => portrait.id === this.selectedPortrait) ?? PORTRAITS[0];
+    const defaultAppearance = DEFAULT_OPEN_PEEPS_APPEARANCE;
+    const makeOptions = (values: readonly string[], selectedValue: string) => values.map((value) => `<option value="${value}" ${value === selectedValue ? 'selected' : ''}>${value.replace(/[A-Z]/g, (letter) => ` ${letter}`).replace(/^./, (letter) => letter.toUpperCase())}</option>`).join('');
     const portraits = PORTRAITS.map((portrait) => `<label class="portrait-option">
       <input type="radio" name="portrait" value="${portrait.id}" ${portrait.id === this.selectedPortrait ? 'checked' : ''}>
       <span class="portrait-option-art">${renderPortrait(portrait.id, '', portrait.label)}</span><small>${portrait.label}</small>
@@ -165,7 +169,7 @@ export class MenuApp {
         <form id="character-form" class="character-form">
           <div class="character-creation-layout">
             <div class="character-preview" aria-live="polite">
-              <div class="preview-stage"><div class="preview-light"></div><div class="preview-portrait" data-preview-portrait>${renderPortrait(selected.id, 'preview-portrait-art', 'Prévia do músico')}</div></div>
+              <div class="preview-stage"><div class="preview-light"></div><div class="preview-portrait" data-preview-portrait>${renderPortrait(selected.id, 'preview-portrait-art', 'Prévia do músico', selected.id.startsWith('peep-') ? defaultAppearance : undefined)}</div></div>
               <div class="preview-caption"><span>PRÉVIA DO MÚSICO</span><strong data-preview-name>Seu nome artístico</strong><small data-preview-role>Rock · Vocalista</small></div>
               <div class="preview-tag">IDENTIDADE EM CONSTRUÇÃO</div>
             </div>
@@ -185,7 +189,17 @@ export class MenuApp {
                   <label class="field"><span>Instrumento / função</span><select name="instrument">${INSTRUMENTS.map((instrument) => `<option value="${instrument}">${instrument}</option>`).join('')}</select></label>
                 </div>
               </div>
-              <div class="form-section"><div class="form-section-title"><span>03</span><strong>APARÊNCIA</strong></div><div class="portrait-picker">${portraits}</div></div>
+              <div class="form-section appearance-section"><div class="form-section-title"><span>03</span><strong>APARÊNCIA</strong></div><div class="portrait-picker">${portraits}</div><div class="appearance-editor"><div class="appearance-editor-heading"><strong>EDITOR OPEN PEEPS</strong><small>Combine os elementos e acompanhe a prévia em tempo real.</small></div><div class="appearance-control-grid">
+                <label class="field"><span>Cabelo / cabeça</span><select name="headVariant">${makeOptions(OPEN_PEEPS_HEADS, defaultAppearance.headVariant)}</select></label>
+                <label class="field"><span>Expressão</span><select name="expressionVariant">${makeOptions(OPEN_PEEPS_EXPRESSIONS, defaultAppearance.expressionVariant)}</select></label>
+                <label class="field"><span>Barba / bigode</span><select name="facialHairVariant"><option value="">Sem pelos faciais</option>${makeOptions(OPEN_PEEPS_FACIAL_HAIR, defaultAppearance.facialHairVariant)}</select></label>
+                <label class="field"><span>Acessório</span><select name="accessoriesVariant"><option value="">Sem acessório</option>${makeOptions(OPEN_PEEPS_ACCESSORIES, defaultAppearance.accessoriesVariant)}</select></label>
+                <label class="field"><span>Tom de pele</span><input type="color" name="skinColor" value="${defaultAppearance.skinColor}"></label>
+                <label class="field"><span>Cor da roupa</span><input type="color" name="clothingColor" value="${defaultAppearance.clothingColor}"></label>
+                <label class="field"><span>Cor do fundo</span><input type="color" name="backgroundColor" value="${defaultAppearance.backgroundColor}"></label>
+                <label class="field"><span>Pelos faciais</span><select name="facialHairProbability"><option value="0">Desativados</option><option value="100">Ativados</option></select></label>
+                <label class="field"><span>Acessórios</span><select name="accessoriesProbability"><option value="0">Desativados</option><option value="100">Ativados</option></select></label>
+              </div></div></div>
             </div>
           </div>
           <div class="form-section">
@@ -212,7 +226,7 @@ export class MenuApp {
         <div class="day-one-heading"><p class="eyebrow"><span></span> INÍCIO DA CARREIRA · SLOT ${save.slotId}</p><div class="day-marker"><small>DIA</small><strong>01</strong></div></div>
         <div class="day-one-layout">
           <section class="day-one-hero">
-            <div class="day-one-portrait-wrap">${renderPortrait(portrait.id, 'day-one-portrait', `Retrato de ${save.character.stageName}`)}<span class="portrait-rim"></span></div>
+            <div class="day-one-portrait-wrap">${renderPortrait(portrait.id, 'day-one-portrait', `Retrato de ${save.character.stageName}`, save.character.appearance)}<span class="portrait-rim"></span></div>
             <div class="day-one-copy"><p class="eyebrow">PRIMEIRO DIA · ${createdDate.toUpperCase()}</p>
               <h1>O começo<br><span>de tudo.</span></h1>
               <h2>${escapeHtml(save.character.stageName)}</h2>
@@ -298,6 +312,7 @@ export class MenuApp {
       genre: String(formData.get('genre')) as CharacterProfile['genre'],
       instrument: String(formData.get('instrument')) as CharacterProfile['instrument'],
       portrait: String(formData.get('portrait') ?? this.selectedPortrait),
+      appearance: this.readOpenPeepsAppearance(form),
       difficulty: String(formData.get('difficulty') ?? 'Clássica') as Difficulty
     };
     const error = this.validateCharacter(character);
@@ -320,6 +335,7 @@ export class MenuApp {
     if (!Number.isInteger(character.age) || character.age < 18 || character.age > 65) return 'A idade deve estar entre 18 e 65 anos.';
     if (!GENRES.includes(character.genre) || !INSTRUMENTS.includes(character.instrument)) return 'Selecione um gênero musical e uma função válidos.';
     if (!PORTRAITS.some((portrait) => portrait.id === character.portrait)) return 'Selecione uma aparência válida.';
+    if (character.appearance && !isOpenPeepsAppearance(character.appearance)) return 'As opções de aparência são inválidas.';
     return null;
   }
 
@@ -331,6 +347,32 @@ export class MenuApp {
       if (preview) preview.textContent = target.value.trim() || 'Seu nome artístico';
     }
     if (target.name === 'genre' || target.name === 'instrument') this.updatePreviewRole();
+    if (['headVariant','expressionVariant','facialHairVariant','accessoriesVariant','facialHairProbability','accessoriesProbability','skinColor','clothingColor','backgroundColor'].includes(target.name)) this.updateAppearancePreview();
+  }
+
+  private readOpenPeepsAppearance(form: HTMLFormElement): OpenPeepsAppearance | undefined {
+    if (!this.selectedPortrait.startsWith('peep-')) return undefined;
+    const data = new FormData(form);
+    return {
+      seed: DEFAULT_OPEN_PEEPS_APPEARANCE.seed,
+      headVariant: String(data.get('headVariant') || DEFAULT_OPEN_PEEPS_APPEARANCE.headVariant),
+      expressionVariant: String(data.get('expressionVariant') || DEFAULT_OPEN_PEEPS_APPEARANCE.expressionVariant),
+      facialHairVariant: String(data.get('facialHairVariant') || ''),
+      facialHairProbability: data.get('facialHairVariant') ? Number(data.get('facialHairProbability') ?? 0) : 0,
+      accessoriesVariant: String(data.get('accessoriesVariant') || ''),
+      accessoriesProbability: data.get('accessoriesVariant') ? Number(data.get('accessoriesProbability') ?? 0) : 0,
+      skinColor: String(data.get('skinColor') || DEFAULT_OPEN_PEEPS_APPEARANCE.skinColor),
+      clothingColor: String(data.get('clothingColor') || DEFAULT_OPEN_PEEPS_APPEARANCE.clothingColor),
+      backgroundColor: String(data.get('backgroundColor') || DEFAULT_OPEN_PEEPS_APPEARANCE.backgroundColor)
+    };
+  }
+
+  private updateAppearancePreview(): void {
+    const form = this.root.querySelector<HTMLFormElement>('#character-form');
+    const preview = this.root.querySelector<HTMLElement>('[data-preview-portrait]');
+    if (!form || !preview || !this.selectedPortrait.startsWith('peep-')) return;
+    const appearance = this.readOpenPeepsAppearance(form);
+    if (appearance) preview.innerHTML = renderPortrait(this.selectedPortrait, 'preview-portrait-art', 'Prévia do músico', appearance);
   }
 
   private updatePreviewRole(): void {
@@ -347,7 +389,10 @@ export class MenuApp {
       this.selectedPortrait = target.value;
       const preview = this.root.querySelector<HTMLElement>('[data-preview-portrait]');
       const selected = PORTRAITS.find((portrait) => portrait.id === this.selectedPortrait) ?? PORTRAITS[0];
-      if (preview) preview.innerHTML = renderPortrait(selected.id, 'preview-portrait-art', 'Prévia do músico');
+      const form = this.root.querySelector<HTMLFormElement>('#character-form');
+      const appearance = form && selected.id.startsWith('peep-') ? this.readOpenPeepsAppearance(form) : undefined;
+      if (preview) preview.innerHTML = renderPortrait(selected.id, 'preview-portrait-art', 'Prévia do músico', appearance);
+      this.root.querySelector<HTMLElement>('.appearance-editor')?.classList.toggle('is-disabled', !selected.id.startsWith('peep-'));
     } else if (target.name === 'genre' || target.name === 'instrument') {
       this.updatePreviewRole();
     } else if (target.name === 'reducedMotion') {
