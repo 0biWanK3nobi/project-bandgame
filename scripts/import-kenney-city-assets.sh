@@ -42,6 +42,7 @@ import_pack() {
     exit 1
   fi
 
+  rm -rf "$output_dir"
   mkdir -p "$output_dir"
   unzip -q "$archive_path" -d "$output_dir"
 
