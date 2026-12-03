@@ -71,8 +71,7 @@ export class AtmosphereScene extends Phaser.Scene {
     // Layered venue silhouettes and distant audience line.
     g.fillStyle(0x11161c, 0.78);
     g.fillRect(0, height * 0.76, width, height * 0.24);
-    this.drawBuildingLine(g, width, height, height * 0.79, 0x20262d, 0.78, 1);
-    this.drawBuildingLine(g, width, height, height * 0.85, 0x151a20, 0.94, 2);
+    this.drawVenueBackdrop(g, width, height);
     g.fillStyle(0x090c10, 0.86);
     for (let i = 0; i < Math.ceil(width / 20); i += 1) {
       const x = i * 20 + ((i * 17) % 9);
@@ -150,6 +149,7 @@ export class AtmosphereScene extends Phaser.Scene {
       duration: 2600,
       yoyo: true,
       repeat: -1,
+      angle: 1.6,
       ease: 'Sine.easeInOut'
     });
   }
@@ -185,29 +185,67 @@ export class AtmosphereScene extends Phaser.Scene {
     });
   }
 
-  private drawBuildingLine(
-    graphics: Phaser.GameObjects.Graphics,
-    width: number,
-    height: number,
-    baseline: number,
-    color: number,
-    alpha: number,
-    offset: number
-  ): void {
-    graphics.fillStyle(color, alpha);
-    let x = -12;
-    let index = 0;
-    while (x < width + 20) {
-      const buildingWidth = 28 + ((index * 19 + offset * 11) % 54);
-      const buildingHeight = height * (0.035 + ((index * 23 + offset * 7) % 17) / 100);
-      graphics.fillRect(x, baseline - buildingHeight, buildingWidth, buildingHeight);
-      if (index % 3 === 0) {
-        graphics.fillStyle(0xc58b55, 0.16);
-        graphics.fillRect(x + 7, baseline - buildingHeight + 10, 2, 3);
-        graphics.fillStyle(color, alpha);
-      }
-      x += buildingWidth + 5;
-      index += 1;
+  private drawVenueBackdrop(graphics: Phaser.GameObjects.Graphics, width: number, height: number): void {
+    // Heavy side curtains frame the stage instead of reading as an outdoor skyline.
+    graphics.fillStyle(0x171116, 0.82);
+    graphics.fillRect(0, height * 0.14, width * 0.085, height * 0.66);
+    graphics.fillRect(width * 0.915, height * 0.14, width * 0.085, height * 0.66);
+    graphics.lineStyle(2, 0x5c3438, 0.22);
+    for (let i = 0; i < 6; i += 1) {
+      const leftX = width * (0.012 + i * 0.012);
+      const rightX = width * (0.988 - i * 0.012);
+      graphics.lineBetween(leftX, height * 0.15, leftX, height * 0.79);
+      graphics.lineBetween(rightX, height * 0.15, rightX, height * 0.79);
     }
+
+    // PA speaker stacks at both edges of the venue.
+    this.drawSpeakerCabinet(graphics, width * 0.035, height * 0.48, width * 0.075, height * 0.28);
+    this.drawSpeakerCabinet(graphics, width * 0.89, height * 0.48, width * 0.075, height * 0.28);
+
+    // Small backline cabinets behind the musician's performance area.
+    this.drawSpeakerCabinet(graphics, width * 0.23, height * 0.665, width * 0.075, height * 0.12);
+    this.drawSpeakerCabinet(graphics, width * 0.695, height * 0.665, width * 0.075, height * 0.12);
+
+    // Floor monitors angled toward the performers.
+    graphics.fillStyle(0x090c10, 0.9);
+    graphics.fillPoints([
+      new Phaser.Geom.Point(width * 0.38, height * 0.81),
+      new Phaser.Geom.Point(width * 0.46, height * 0.81),
+      new Phaser.Geom.Point(width * 0.44, height * 0.76),
+      new Phaser.Geom.Point(width * 0.39, height * 0.76)
+    ], true);
+    graphics.fillPoints([
+      new Phaser.Geom.Point(width * 0.54, height * 0.81),
+      new Phaser.Geom.Point(width * 0.62, height * 0.81),
+      new Phaser.Geom.Point(width * 0.61, height * 0.76),
+      new Phaser.Geom.Point(width * 0.56, height * 0.76)
+    ], true);
+    graphics.lineStyle(1, 0xc58b55, 0.24);
+    graphics.lineBetween(width * 0.39, height * 0.77, width * 0.44, height * 0.77);
+    graphics.lineBetween(width * 0.56, height * 0.77, width * 0.61, height * 0.77);
+  }
+
+  private drawSpeakerCabinet(
+    graphics: Phaser.GameObjects.Graphics,
+    x: number,
+    y: number,
+    cabinetWidth: number,
+    cabinetHeight: number
+  ): void {
+    graphics.fillStyle(0x080b0f, 0.94);
+    graphics.fillRoundedRect(x, y, cabinetWidth, cabinetHeight, 3);
+    graphics.lineStyle(1, 0x9b8a76, 0.2);
+    graphics.strokeRoundedRect(x, y, cabinetWidth, cabinetHeight, 3);
+    const centerX = x + cabinetWidth / 2;
+    const driverRadius = Math.min(cabinetWidth, cabinetHeight) * 0.28;
+    graphics.fillStyle(0x1b2228, 0.98);
+    graphics.fillCircle(centerX, y + cabinetHeight * 0.34, driverRadius);
+    graphics.fillCircle(centerX, y + cabinetHeight * 0.73, driverRadius * 0.72);
+    graphics.lineStyle(1, 0x879197, 0.22);
+    graphics.strokeCircle(centerX, y + cabinetHeight * 0.34, driverRadius);
+    graphics.strokeCircle(centerX, y + cabinetHeight * 0.73, driverRadius * 0.72);
+    graphics.fillStyle(0x777f82, 0.2);
+    graphics.fillCircle(centerX, y + cabinetHeight * 0.34, driverRadius * 0.28);
+    graphics.fillCircle(centerX, y + cabinetHeight * 0.73, driverRadius * 0.2);
   }
 }
