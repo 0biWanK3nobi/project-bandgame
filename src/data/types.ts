@@ -78,4 +78,10 @@ export const PORTRAITS = [
   { id: 'violet', label: 'Violeta', color: '#82708d', initials: 'B' },
   { id: 'ivory', label: 'Marfim', color: '#a69a80', initials: 'B' },
   { id: 'crimson', label: 'Carmesim', color: '#984f57', initials: 'B' }
+  ,{ id: 'peep-84', label: 'Estampa', color: '#665f58', initials: 'P' }
+  ,{ id: 'peep-86', label: 'Óculos', color: '#586c79', initials: 'P' }
+  ,{ id: 'peep-101', label: 'Jaqueta', color: '#777064', initials: 'P' }
+  ,{ id: 'peep-105', label: 'Coque', color: '#705b51', initials: 'P' }
+  ,{ id: 'peep-53', label: 'Corte curto', color: '#6a6d62', initials: 'P' }
+  ,{ id: 'peep-29', label: 'Bigode', color: '#6a5550', initials: 'P' }
 ] as const;
