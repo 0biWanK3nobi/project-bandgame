@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const cityMap = JSON.parse(readFileSync(new URL('../public/maps/career-city.json', import.meta.url), 'utf8')) as {
+import cityMap from '../public/maps/career-city.json';
+
+const map = cityMap as {
   orientation: string; width: number; height: number; tilewidth: number; tileheight: number;
   tilesets: Array<{ name: string; image: string; columns: number; tilecount: number }>;
   layers: Array<{ name: string; type: string; objects?: Array<{ properties?: Array<{ name: string; value: string }> }> }>;
@@ -9,7 +10,7 @@ const cityMap = JSON.parse(readFileSync(new URL('../public/maps/career-city.json
 
 describe('career city Tiled map', () => {
   it('uses an orthogonal 16px grid and the verified Kenney atlas', () => {
-    expect(cityMap.orientation).toBe('orthogonal');
+    expect(map.orientation).toBe('orthogonal');
     expect(cityMap.tilewidth).toBe(16);
     expect(cityMap.tileheight).toBe(16);
     expect(cityMap.width).toBe(64);
