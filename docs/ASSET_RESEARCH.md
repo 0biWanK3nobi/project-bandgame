@@ -1,6 +1,6 @@
 # Pesquisa de assets e referências técnicas
 
-Atualizado em 2026-12-03. Esta lista é uma curadoria para o BandGame, não uma autorização para importar pacotes indiscriminadamente.
+Atualizado em 2026-12-02. Esta lista é uma curadoria para o BandGame, não uma autorização para importar pacotes indiscriminadamente.
 
 ## Direção de arte
 
