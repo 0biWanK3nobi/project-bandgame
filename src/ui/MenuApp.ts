@@ -243,7 +243,7 @@ export class MenuApp {
             <div class="day-one-panel day-one-agenda"><p class="eyebrow">AGENDA · DIA 01</p><div class="agenda-empty"><span>＋</span><strong>Seu primeiro compromisso ainda não foi definido.</strong><small>Esta tela marca o início da carreira. As atividades serão adicionadas nas próximas etapas.</small></div></div>
           </aside>
         </div>
-        <div class="day-one-footer"><span><b>01</b> / SUA CARREIRA COMEÇA AQUI</span><div><button class="button button-primary" data-action="career-map"><span>EXPLORAR A CIDADE</span><b>⌖</b></button><button class="button button-secondary" data-action="home"><span>VOLTAR AO MENU</span><b>↗</b></button><button class="text-button" data-action="delete-active">EXCLUIR CARREIRA</button></div></div>
+        <div class="day-one-footer"><span><b>01</b> / SUA CARREIRA COMEÇA AQUI</span><div><button class="button button-primary" data-action="enter-apartment"><span>ENTRAR NO APARTAMENTO</span><b>⌂</b></button><button class="button button-secondary" data-action="career-map"><span>EXPLORAR A CIDADE</span><b>⌖</b></button><button class="button button-secondary" data-action="home"><span>VOLTAR AO MENU</span><b>↗</b></button><button class="text-button" data-action="delete-active">EXCLUIR CARREIRA</button></div></div>
       </div>`;
   }
 
@@ -275,6 +275,9 @@ export class MenuApp {
       case 'home': this.screen = 'home'; this.selectedSlot = null; break;
       case 'new-career': this.screen = 'new-career'; break;
       case 'load': this.screen = 'load'; break;
+      case 'enter-apartment':
+        if (this.activeSlot) window.dispatchEvent(new CustomEvent('bandgame:open-apartment', { detail: { slotId: this.activeSlot } }));
+        break;
       case 'enter-apartment':
         if (this.activeSlot) window.dispatchEvent(new CustomEvent('bandgame:open-apartment', { detail: { slotId: this.activeSlot } }));
         break;

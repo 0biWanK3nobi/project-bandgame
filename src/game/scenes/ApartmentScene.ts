@@ -33,6 +33,7 @@ export class ApartmentScene extends Phaser.Scene {
 
   preload(): void {
     this.load.image('apartment-furniture', '/assets/apartment/furniture.png');
+    this.load.image('music-atlas', '/assets/music/bandgame-music-atlas.png');
     this.load.spritesheet('apartment-floors', '/assets/apartment/floors.png', { frameWidth: TILE, frameHeight: TILE });
   }
 
@@ -44,6 +45,7 @@ export class ApartmentScene extends Phaser.Scene {
     this.state = { ...DEFAULT_APARTMENT_STATE, ...(data.save.apartment ?? {}) };
     this.textures.get('apartment-furniture').setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.textures.get('apartment-floors').setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.registerMusicFrames();
     this.buildWorld();
     this.createPlayer();
     this.createBandmates();
@@ -57,6 +59,22 @@ export class ApartmentScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
     this.persist();
     this.showMessage('Bem-vindo ao apartamento. Explore e interaja com os objetos.');
+  }
+
+  private registerMusicFrames(): void {
+    const texture = this.textures.get('music-atlas');
+    texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    const frames: Record<string, [number, number]> = {
+      grand_piano: [0, 0], electric_guitar: [48, 0], drums: [96, 0],
+      microphone: [0, 48], mixer: [48, 48], speaker: [96, 48]
+    };
+    for (const [key, [x, y]] of Object.entries(frames)) {
+      if (!texture.has(key)) texture.add(key, 0, x, y, 48, 48);
+    }
+  }
+
+  private placeMusicAsset(id: string, x: number, y: number, size = 32): void {
+    this.add.image(x, y, 'music-atlas', id).setDisplaySize(size, size).setDepth(y + 20);
   }
 
   private buildWorld(): void {
@@ -163,15 +181,15 @@ export class ApartmentScene extends Phaser.Scene {
     g.fillStyle(0x272d33); g.fillRect(3 * TILE + 4, 18 * TILE - 7, 2 * TILE - 8, 7);
     g.fillStyle(0x8fa5a2); g.fillRect(3 * TILE + 9, 18 * TILE - 5, 6, 3);
     this.blocked.push(new Phaser.Geom.Rectangle(7 * TILE, 16 * TILE, 2 * TILE, 3 * TILE));
-    this.drawGuitar(g, 24 * TILE, 14 * TILE, 0xc38b52);
-    g.fillStyle(0x282d32); g.fillRect(26 * TILE, 14 * TILE, 18, 22);
-    g.fillStyle(0x667176); g.fillRect(26 * TILE + 4, 14 * TILE + 5, 10, 10);
-    g.lineStyle(2, 0x9c9c8c); g.strokeRect(26 * TILE + 3, 14 * TILE + 4, 12, 12);
-    this.drawDrums(g, 25 * TILE, 18 * TILE);
-    g.fillStyle(0x4c4a43); g.fillRect(23 * TILE + 3, 18 * TILE, 25, 8);
-    g.fillStyle(0x9b8a6b); g.fillRect(23 * TILE + 8, 18 * TILE + 2, 12, 4);
-    this.blocked.push(new Phaser.Geom.Rectangle(24 * TILE, 14 * TILE, 3 * TILE, 2 * TILE));
-    this.blocked.push(new Phaser.Geom.Rectangle(25 * TILE, 18 * TILE, 3 * TILE, 2 * TILE));
+    this.placeMusicAsset('grand_piano', 24 * TILE + 8, 14 * TILE + 4, 38);
+    this.placeMusicAsset('electric_guitar', 27 * TILE + 4, 14 * TILE + 8, 32);
+    this.placeMusicAsset('drums', 26 * TILE + 4, 18 * TILE + 2, 40);
+    this.placeMusicAsset('microphone', 28 * TILE + 3, 14 * TILE + 6, 26);
+    this.placeMusicAsset('mixer', 24 * TILE + 6, 19 * TILE + 2, 28);
+    this.placeMusicAsset('speaker', 28 * TILE + 5, 19 * TILE + 2, 28);
+    this.blocked.push(new Phaser.Geom.Rectangle(24 * TILE, 13 * TILE, 2 * TILE, 2 * TILE));
+    this.blocked.push(new Phaser.Geom.Rectangle(26 * TILE, 14 * TILE, 2 * TILE, 2 * TILE));
+    this.blocked.push(new Phaser.Geom.Rectangle(25 * TILE, 17 * TILE, 3 * TILE, 2 * TILE));
   }
 
   private drawBed(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number): void {
@@ -232,8 +250,11 @@ export class ApartmentScene extends Phaser.Scene {
     this.addHotspot('stove', 'Preparar uma refeição', 15 * TILE + 8, 4 * TILE, () => this.cook());
     this.addHotspot('bed', 'Dormir e começar outro dia', 5 * TILE + 8, 16 * TILE, () => this.sleep());
     this.addHotspot('wardrobe', 'Consultar guarda-roupa', 6 * TILE + 8, 17 * TILE, () => this.showMessage('O guarda-roupa será conectado à personalização de roupas da carreira.'));
-    this.addHotspot('guitar', 'Praticar instrumento', 27 * TILE + 8, 16 * TILE, () => this.practice());
-    this.addHotspot('drums', 'Fazer um ensaio', 28 * TILE, 17 * TILE, () => this.jam());
+    this.addHotspot('piano', 'Compor ao piano', 24 * TILE + 8, 15 * TILE + 8, () => this.compose());
+    this.addHotspot('guitar', 'Praticar guitarra', 27 * TILE + 8, 15 * TILE + 8, () => this.practice());
+    this.addHotspot('drums', 'Ensaiar na bateria', 26 * TILE + 8, 19 * TILE + 8, () => this.jam());
+    this.addHotspot('microphone', 'Gravar uma demo', 28 * TILE + 8, 15 * TILE + 8, () => this.recordDemo());
+    this.addHotspot('mixer', 'Mixar uma gravação', 24 * TILE + 8, 20 * TILE - 4, () => this.mixTrack());
     this.addHotspot('bathroom', 'Usar o banheiro', 20 * TILE, 16 * TILE, () => this.refresh());
     this.addHotspot('desk', 'Planejar a carreira', 4 * TILE, 18 * TILE, () => this.showMessage('Agenda e planejamento serão aprofundados no sistema de carreira.'));
   }
@@ -377,6 +398,21 @@ export class ApartmentScene extends Phaser.Scene {
     this.changeTime(45); this.state.energy = clamp(this.state.energy - 8);
     this.state.mood = clamp(this.state.mood + 6); this.state.practiceSessions += 1;
     this.finishAction('Sessão de prática concluída. Seu domínio musical está em construção.');
+  }
+  private compose(): void {
+    this.changeTime(35); this.state.energy = clamp(this.state.energy - 6);
+    this.state.mood = clamp(this.state.mood + 8); this.state.practiceSessions += 1;
+    this.finishAction('Você trabalhou em uma nova ideia musical ao piano.');
+  }
+  private recordDemo(): void {
+    this.changeTime(30); this.state.energy = clamp(this.state.energy - 8);
+    this.state.mood = clamp(this.state.mood + 4); this.state.bandChemistry = clamp(this.state.bandChemistry + 2);
+    this.finishAction('Demo gravada. A banda já tem material para avaliar.');
+  }
+  private mixTrack(): void {
+    this.changeTime(25); this.state.energy = clamp(this.state.energy - 4);
+    this.state.mood = clamp(this.state.mood + 5);
+    this.finishAction('Mixagem concluída. A gravação ganhou uma primeira versão.');
   }
   private jam(): void {
     this.changeTime(50); this.state.energy = clamp(this.state.energy - 10);

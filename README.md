@@ -149,3 +149,8 @@ O build de produção é gerado a partir da branch `main`. O Worker independente
 ## Apartamento da banda
 
 O primeiro hub jogável da carreira está em desenvolvimento na cena Phaser 4 ApartmentScene. Inclui sala, cozinha, quartos, banheiro e espaço musical, movimentação WASD/setas, caminhada por toque/clique, interações contextuais e estado doméstico salvo junto à carreira. Consulte [docs/APARTMENT_HUB.md](docs/APARTMENT_HUB.md) para controles, interações e limitações atuais.
+
+
+### Pacote musical do apartamento
+
+O estúdio caseiro usa um atlas otimizado derivado do pacote Music & Instruments enviado pelo usuário: piano, guitarra elétrica, bateria, microfone, mixer e alto-falante. As estações permitem compor, praticar, ensaiar, gravar demos e mixar. A licença de distribuição comercial do pacote original ainda precisa ser confirmada antes de uma publicação comercial.
