@@ -36,6 +36,12 @@ describe('SaveService', () => {
     expect(new SaveService(storage).getSlot('A')).toBeNull();
   });
 
+  it('rejects invalid character profiles at the persistence boundary', () => {
+    const service = new SaveService(new MemoryStorage());
+    expect(() => service.createCareer('A', { ...character, age: 12 })).toThrow('dados do músico');
+    expect(service.getSlot('A')).toBeNull();
+  });
+
   it('prevents accidental replacement unless explicitly allowed', () => {
     const service = new SaveService(new MemoryStorage());
     service.createCareer('A', character);
