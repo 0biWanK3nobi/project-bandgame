@@ -39,6 +39,18 @@ Assets com aparência pixel-art, fantasia medieval ou sci-fi não devem ser mist
 5. Adicionar feedback sonoro somente após escolher e validar efeitos CC0, com opção de silenciar e respeitando redução de movimento.
 6. Usar spritesheets/atlases e carregamento sob demanda quando o volume de arte crescer; não baixar bibliotecas inteiras para usar poucos elementos.
 
+## Assets Kenney recebidos e incorporados
+
+Em 2026-12-02 foram recebidos `kenney_ui-pack.zip` (UI Pack 2.0) e `kenney_input-prompts_1.5.zip` (Input Prompts 1.5A). Os dois arquivos incluem `License.txt` e declaram Creative Commons Zero (CC0), permitindo uso comercial sem obrigação de atribuição.
+
+Uma seleção pequena foi incorporada em `src/ui/KenneyAssets.ts` como PNGs embutidos em data URIs, evitando CDN e dependências externas:
+
+- UI Pack: botão quadrado, botão retangular, moldura, seta, checkbox e checkmark (variante Grey).
+- Input Prompts: tecla Enter, mouse e botão esquerdo do mouse.
+- Uso ativo: textura no botão de ação dos slots e indicação visual da tecla Enter no formulário de criação de personagem.
+
+O restante dos pacotes permanece como material de origem, não foi copiado integralmente para o repositório. A seleção pode ser ampliada quando novas telas precisarem desses elementos.
+
 ## Estado desta pesquisa
 
-As fontes acima foram identificadas e as licenças descritas conforme as páginas consultadas. Nenhum pacote externo foi incorporado nesta etapa: o ambiente local não possui o CLI `game-dev` exigido pelo fluxo especializado de produção, verificação e vendorização de assets. A incorporação fica pendente até que esse fluxo esteja disponível e cada pacote seja validado. As correções de código no repositório são independentes dessa limitação.
+Os dois pacotes recebidos foram inspecionados e a seleção acima foi incorporada ao branch de trabalho. A licença CC0 foi confirmada nos arquivos `License.txt` dos próprios ZIPs. Não há dependência de download em tempo de execução nem necessidade do CLI `game-dev`.
