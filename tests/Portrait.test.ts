@@ -12,6 +12,16 @@ describe('renderPortrait', () => {
     }
   });
 
+  it('renders bundled Open Peeps presets as accessible portraits', () => {
+    for (const id of ['peep-84', 'peep-86', 'peep-101', 'peep-105', 'peep-53', 'peep-29']) {
+      const markup = renderPortrait(id, 'test-portrait', 'Open Peeps musician');
+      expect(markup).toContain('class="portrait-art test-portrait open-peeps-portrait"');
+      expect(markup).toContain('role="img"');
+      expect(markup).toContain('aria-label="Open Peeps musician"');
+      expect(markup).toContain('background-image:url(');
+    }
+  });
+
   it('uses unique SVG gradient identifiers for repeated portraits', () => {
     const first = renderPortrait('ember');
     const second = renderPortrait('ember');
