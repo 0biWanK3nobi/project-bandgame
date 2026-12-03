@@ -60,6 +60,25 @@ export interface CharacterProfile {
   difficulty: Difficulty;
 }
 
+export interface BandSimulationState {
+  version: 1;
+  energy: number;
+  mood: number;
+  chemistry: number;
+  musicianship: number;
+  songwriting: number;
+  production: number;
+  songs: Array<{ id: string; title: string; theme: string; quality: number; recorded: boolean }>;
+  log: string[];
+  challenge: null | {
+    type: 'rhythm' | 'composition' | 'mixing' | 'performance';
+    step: number;
+    score: number;
+    pattern?: string[];
+    theme?: string;
+  };
+}
+
 export interface CareerSave {
   schemaVersion: 1;
   slotId: SlotId;
@@ -72,6 +91,7 @@ export interface CareerSave {
   careerStage: string;
   playTimeSeconds: number;
   apartment?: ApartmentState;
+  gameplay?: BandSimulationState;
 }
 
 export interface SlotSummary {
