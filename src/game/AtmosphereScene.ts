@@ -82,10 +82,10 @@ export class AtmosphereScene extends Phaser.Scene {
     // Stage deck perspective.
     g.fillStyle(0x17191c, 0.45);
     g.fillPoints([
-      new Phaser.Geom.Point(width * 0.28, height),
-      new Phaser.Geom.Point(width * 0.72, height),
-      new Phaser.Geom.Point(width * 0.57, height * 0.78),
-      new Phaser.Geom.Point(width * 0.43, height * 0.78)
+      new Phaser.Math.Vector2(width * 0.28, height),
+      new Phaser.Math.Vector2(width * 0.72, height),
+      new Phaser.Math.Vector2(width * 0.57, height * 0.78),
+      new Phaser.Math.Vector2(width * 0.43, height * 0.78)
     ], true);
     g.lineStyle(1, 0xc58b55, 0.09);
     for (let i = 0; i < 7; i += 1) {
@@ -98,17 +98,17 @@ export class AtmosphereScene extends Phaser.Scene {
     beams.clear();
     beams.fillStyle(0xd49a65, 0.085);
     beams.fillPoints([
-      new Phaser.Geom.Point(width * 0.19, height * 0.10),
-      new Phaser.Geom.Point(width * 0.25, height * 0.10),
-      new Phaser.Geom.Point(width * 0.49, height * 0.82),
-      new Phaser.Geom.Point(width * 0.31, height * 0.82)
+      new Phaser.Math.Vector2(width * 0.19, height * 0.10),
+      new Phaser.Math.Vector2(width * 0.25, height * 0.10),
+      new Phaser.Math.Vector2(width * 0.49, height * 0.82),
+      new Phaser.Math.Vector2(width * 0.31, height * 0.82)
     ], true);
     beams.fillStyle(0x86a4b0, 0.065);
     beams.fillPoints([
-      new Phaser.Geom.Point(width * 0.79, height * 0.10),
-      new Phaser.Geom.Point(width * 0.84, height * 0.10),
-      new Phaser.Geom.Point(width * 0.68, height * 0.82),
-      new Phaser.Geom.Point(width * 0.53, height * 0.82)
+      new Phaser.Math.Vector2(width * 0.79, height * 0.10),
+      new Phaser.Math.Vector2(width * 0.84, height * 0.10),
+      new Phaser.Math.Vector2(width * 0.68, height * 0.82),
+      new Phaser.Math.Vector2(width * 0.53, height * 0.82)
     ], true);
     this.animateSpotlights();
   }
@@ -209,16 +209,16 @@ export class AtmosphereScene extends Phaser.Scene {
     // Floor monitors angled toward the performers.
     graphics.fillStyle(0x090c10, 0.9);
     graphics.fillPoints([
-      new Phaser.Geom.Point(width * 0.38, height * 0.81),
-      new Phaser.Geom.Point(width * 0.46, height * 0.81),
-      new Phaser.Geom.Point(width * 0.44, height * 0.76),
-      new Phaser.Geom.Point(width * 0.39, height * 0.76)
+      new Phaser.Math.Vector2(width * 0.38, height * 0.81),
+      new Phaser.Math.Vector2(width * 0.46, height * 0.81),
+      new Phaser.Math.Vector2(width * 0.44, height * 0.76),
+      new Phaser.Math.Vector2(width * 0.39, height * 0.76)
     ], true);
     graphics.fillPoints([
-      new Phaser.Geom.Point(width * 0.54, height * 0.81),
-      new Phaser.Geom.Point(width * 0.62, height * 0.81),
-      new Phaser.Geom.Point(width * 0.61, height * 0.76),
-      new Phaser.Geom.Point(width * 0.56, height * 0.76)
+      new Phaser.Math.Vector2(width * 0.54, height * 0.81),
+      new Phaser.Math.Vector2(width * 0.62, height * 0.81),
+      new Phaser.Math.Vector2(width * 0.61, height * 0.76),
+      new Phaser.Math.Vector2(width * 0.56, height * 0.76)
     ], true);
     graphics.lineStyle(1, 0xc58b55, 0.24);
     graphics.lineBetween(width * 0.39, height * 0.77, width * 0.44, height * 0.77);
