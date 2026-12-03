@@ -1,4 +1,24 @@
-import { PORTRAITS } from '../data/types';
+import { Avatar, Style } from '@dicebear/core';
+import openPeepsDefinition from '@dicebear/styles/open-peeps.json';
+import { PORTRAITS, type OpenPeepsAppearance } from '../data/types';
+import { DEFAULT_OPEN_PEEPS_APPEARANCE } from '../data/appearance';
+
+const openPeepsStyle = new Style(openPeepsDefinition);
+
+export function renderOpenPeepsPortrait(appearance: OpenPeepsAppearance = DEFAULT_OPEN_PEEPS_APPEARANCE, label = 'Retrato do músico'): string {
+  const avatar = new Avatar(openPeepsStyle, {
+    seed: appearance.seed, size: 256, title: label,
+    headVariant: appearance.headVariant, headProbability: 100,
+    expressionVariant: appearance.expressionVariant, expressionProbability: 100,
+    facialHairVariant: appearance.facialHairVariant ? [appearance.facialHairVariant] : [],
+    facialHairProbability: appearance.facialHairProbability,
+    accessoriesVariant: appearance.accessoriesVariant ? [appearance.accessoriesVariant] : [],
+    accessoriesProbability: appearance.accessoriesProbability,
+    skinColor: [appearance.skinColor], clothingColor: [appearance.clothingColor],
+    backgroundColor: [appearance.backgroundColor], backgroundColorOrder: 'fixed'
+  } as never);
+  return avatar.toString();
+}
 
 const OPEN_PEEPS_ATLAS_URL = new URL('../assets/open-peeps-bust-atlas.png', import.meta.url).href;
 const OPEN_PEEPS_IDS = ['peep-84', 'peep-86', 'peep-101', 'peep-105', 'peep-53', 'peep-29'];
@@ -24,7 +44,11 @@ function escapeAttribute(value: string): string {
   })[character] ?? character);
 }
 
-export function renderPortrait(id: string, className = '', label = 'Retrato do músico'): string {
+export function renderPortrait(id: string, className = '', label = 'Retrato do músico', appearance?: OpenPeepsAppearance): string {
+  if (appearance) {
+    const safeClassName = className.replace(/[^a-zA-Z0-9 _-]/g, '');
+    return renderOpenPeepsPortrait(appearance, label).replace('<svg ', `<svg class="portrait-art ${safeClassName}" role="img" aria-label="${label.replace(/[&<>"']/g, '')}" `);
+  }
   const index = Math.max(0, PORTRAITS.findIndex((portrait) => portrait.id === id));
   const portrait = PORTRAITS[index];
   const design = DESIGNS[index];
