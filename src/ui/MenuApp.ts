@@ -227,7 +227,7 @@ export class MenuApp {
     const createdDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date(save.createdAt));
     return `
       <div class="day-one-screen">
-        <div class="day-one-heading"><p class="eyebrow"><span></span> INÍCIO DA CARREIRA · SLOT ${save.slotId}</p><div class="day-marker"><small>DIA</small><strong>01</strong></div></div>
+        <div class="day-one-heading"><p class="eyebrow"><span></span> INÍCIO DA CARREIRA · SLOT ${save.slotId}</p><div class="day-marker"><small>DIA</small><strong>${String(save.day).padStart(2, '0')}</strong></div></div>
         <div class="day-one-layout">
           <section class="day-one-hero">
             <div class="day-one-portrait-wrap">${renderPortrait(portrait.id, 'day-one-portrait', `Retrato de ${save.character.stageName}`, save.character.appearance)}<span class="portrait-rim"></span></div>
@@ -243,7 +243,7 @@ export class MenuApp {
             <div class="day-one-panel day-one-agenda"><p class="eyebrow">AGENDA · DIA 01</p><div class="agenda-empty"><span>＋</span><strong>Seu primeiro compromisso ainda não foi definido.</strong><small>Esta tela marca o início da carreira. As atividades serão adicionadas nas próximas etapas.</small></div></div>
           </aside>
         </div>
-        <div class="day-one-footer"><span><b>01</b> / SUA CARREIRA COMEÇA AQUI</span><div><button class="button button-primary" data-action="career-map"><span>EXPLORAR A CIDADE</span><b>⌖</b></button><button class="button button-secondary" data-action="home"><span>VOLTAR AO MENU</span><b>↗</b></button><button class="text-button" data-action="delete-active">EXCLUIR CARREIRA</button></div></div>
+        <div class="day-one-footer"><span><b>${String(save.day).padStart(2, '0')}</b> / SUA CARREIRA COMEÇA AQUI</span><div><button class="button button-primary" data-action="enter-apartment"><span>ENTRAR NO APARTAMENTO</span><b>⌂</b></button><button class="button button-secondary" data-action="career-map"><span>EXPLORAR A CIDADE</span><b>⌖</b></button><button class="button button-secondary" data-action="home"><span>VOLTAR AO MENU</span><b>↗</b></button><button class="text-button" data-action="delete-active">EXCLUIR CARREIRA</button></div></div>
       </div>`;
   }
 
