@@ -7,6 +7,7 @@ import { SCENE_KEYS } from './game/SceneKeys';
 import './styles.css';
 import './ui/career-map.css';
 import './apartment.css';
+import './ui/text-career.css';
 
 const appRoot = document.querySelector<HTMLElement>('#app');
 const loadingScreen = document.querySelector<HTMLElement>('#loading-screen');
