@@ -358,9 +358,9 @@ export class MenuApp {
       headVariant: String(data.get('headVariant') || DEFAULT_OPEN_PEEPS_APPEARANCE.headVariant),
       expressionVariant: String(data.get('expressionVariant') || DEFAULT_OPEN_PEEPS_APPEARANCE.expressionVariant),
       facialHairVariant: String(data.get('facialHairVariant') || ''),
-      facialHairProbability: Number(data.get('facialHairProbability') ?? 0),
+      facialHairProbability: data.get('facialHairVariant') ? Number(data.get('facialHairProbability') ?? 0) : 0,
       accessoriesVariant: String(data.get('accessoriesVariant') || ''),
-      accessoriesProbability: Number(data.get('accessoriesProbability') ?? 0),
+      accessoriesProbability: data.get('accessoriesVariant') ? Number(data.get('accessoriesProbability') ?? 0) : 0,
       skinColor: String(data.get('skinColor') || DEFAULT_OPEN_PEEPS_APPEARANCE.skinColor),
       clothingColor: String(data.get('clothingColor') || DEFAULT_OPEN_PEEPS_APPEARANCE.clothingColor),
       backgroundColor: String(data.get('backgroundColor') || DEFAULT_OPEN_PEEPS_APPEARANCE.backgroundColor)
