@@ -134,3 +134,8 @@ Para publicar manualmente com Wrangler 4:
 ```bash
 npx wrangler deploy
 ```
+
+
+## Publicação Cloudflare
+
+O build de produção é gerado a partir da branch `main`. O Worker independente `bandgame` é o ponto de entrada público; a configuração de assets está em `wrangler.jsonc`.
