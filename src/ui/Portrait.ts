@@ -11,7 +11,8 @@ const DESIGNS = [
 
 export function renderPortrait(id: string, className = '', label = 'Retrato do músico'): string {
   const index = Math.max(0, PORTRAITS.findIndex((portrait) => portrait.id === id));
-  const portraitId = PORTRAITS[index].id;\n  const design = DESIGNS[index];
+  const portraitId = PORTRAITS[index].id;
+  const design = DESIGNS[index];
   const hair = design.style === 'shaved'
     ? '<path d="M34 48 Q34 15 64 14 Q94 15 94 48 L91 39 Q83 26 64 27 Q45 26 37 40Z"/>'
     : design.style === 'curl'
