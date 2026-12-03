@@ -17,8 +17,8 @@
     "check": "npm test && npm run build"
   },
   "dependencies": {
-    "@dicebear/core": "^9.4.2",
-    "@dicebear/styles": "^9.4.2",
+    "@dicebear/core": "^10.7.0",
+    "@dicebear/styles": "^10.6.0",
     "phaser": "^4.1.0"
   },
   "devDependencies": {
