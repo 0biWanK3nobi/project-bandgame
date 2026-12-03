@@ -1,0 +1,170 @@
+import {
+  DEFAULT_SETTINGS,
+  SLOT_IDS,
+  type CareerSave,
+  type CharacterProfile,
+  type GameSettings,
+  type SlotId,
+  type SlotSummary
+} from '../data/types';
+
+const SAVE_KEY = 'bandgame:save-slots:v1';
+const SETTINGS_KEY = 'bandgame:settings:v1';
+const SAVE_SCHEMA_VERSION = 1;
+
+interface SaveEnvelope {
+  schemaVersion: number;
+  slots: Partial<Record<SlotId, CareerSave>>;
+}
+
+export interface StorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+function isSlotId(value: unknown): value is SlotId {
+  return SLOT_IDS.includes(value as SlotId);
+}
+
+function isCareerSave(value: unknown): value is CareerSave {
+  if (!value || typeof value !== 'object') return false;
+  const save = value as Partial<CareerSave>;
+  const character = save.character as Partial<CharacterProfile> | undefined;
+  return save.schemaVersion === SAVE_SCHEMA_VERSION
+    && isSlotId(save.slotId)
+    && !!character
+    && typeof character.realName === 'string'
+    && typeof character.stageName === 'string'
+    && typeof character.age === 'number'
+    && typeof character.genre === 'string'
+    && typeof character.instrument === 'string'
+    && typeof character.portrait === 'string'
+    && typeof character.difficulty === 'string'
+    && typeof save.createdAt === 'string'
+    && typeof save.updatedAt === 'string'
+    && typeof save.day === 'number'
+    && typeof save.cash === 'number'
+    && typeof save.reputation === 'number'
+    && typeof save.careerStage === 'string'
+    && typeof save.playTimeSeconds === 'number';
+}
+
+function emptyEnvelope(): SaveEnvelope {
+  return { schemaVersion: SAVE_SCHEMA_VERSION, slots: {} };
+}
+
+export class SaveService {
+  constructor(private readonly storage: StorageLike) {}
+
+  listSlots(): SlotSummary[] {
+    const envelope = this.readEnvelope();
+    return SLOT_IDS.map((slotId) => ({
+      slotId,
+      save: envelope.slots[slotId] ?? null
+    }));
+  }
+
+  getSlot(slotId: SlotId): CareerSave | null {
+    return this.readEnvelope().slots[slotId] ?? null;
+  }
+
+  createCareer(slotId: SlotId, character: CharacterProfile, overwrite = false): CareerSave {
+    const envelope = this.readEnvelope();
+    if (envelope.slots[slotId] && !overwrite) {
+      throw new Error('Este slot já possui uma carreira.');
+    }
+
+    const now = new Date().toISOString();
+    const save: CareerSave = {
+      schemaVersion: SAVE_SCHEMA_VERSION,
+      slotId,
+      character,
+      createdAt: now,
+      updatedAt: now,
+      day: 1,
+      cash: 250,
+      reputation: 0,
+      careerStage: 'Desconhecido',
+      playTimeSeconds: 0
+    };
+
+    envelope.slots[slotId] = save;
+    this.writeEnvelope(envelope);
+    return save;
+  }
+
+  updateCareer(save: CareerSave): CareerSave {
+    if (!isSlotId(save.slotId) || !isCareerSave(save)) {
+      throw new Error('Dados de carreira inválidos.');
+    }
+    const envelope = this.readEnvelope();
+    if (!envelope.slots[save.slotId]) {
+      throw new Error('Não existe uma carreira nesse slot.');
+    }
+
+    const updated = { ...save, updatedAt: new Date().toISOString() };
+    envelope.slots[save.slotId] = updated;
+    this.writeEnvelope(envelope);
+    return updated;
+  }
+
+  deleteCareer(slotId: SlotId): void {
+    const envelope = this.readEnvelope();
+    delete envelope.slots[slotId];
+    this.writeEnvelope(envelope);
+  }
+
+  loadSettings(): GameSettings {
+    try {
+      const raw = this.storage.getItem(SETTINGS_KEY);
+      if (!raw) return { ...DEFAULT_SETTINGS };
+      const parsed = JSON.parse(raw) as Partial<GameSettings>;
+      return {
+        reducedMotion: parsed.reducedMotion === true,
+        interfaceScale: parsed.interfaceScale === 'large' ? 'large' : 'normal'
+      };
+    } catch {
+      return { ...DEFAULT_SETTINGS };
+    }
+  }
+
+  saveSettings(settings: GameSettings): void {
+    this.storage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  }
+
+  private readEnvelope(): SaveEnvelope {
+    try {
+      const raw = this.storage.getItem(SAVE_KEY);
+      if (!raw) return emptyEnvelope();
+
+      const parsed = JSON.parse(raw) as Partial<SaveEnvelope>;
+      if (parsed.schemaVersion !== SAVE_SCHEMA_VERSION || !parsed.slots || typeof parsed.slots !== 'object') {
+        return emptyEnvelope();
+      }
+
+      const validSlots: SaveEnvelope['slots'] = {};
+      for (const slotId of SLOT_IDS) {
+        const candidate = parsed.slots[slotId];
+        if (isCareerSave(candidate) && candidate.slotId === slotId) {
+          validSlots[slotId] = candidate;
+        }
+      }
+      return { schemaVersion: SAVE_SCHEMA_VERSION, slots: validSlots };
+    } catch {
+      return emptyEnvelope();
+    }
+  }
+
+  private writeEnvelope(envelope: SaveEnvelope): void {
+    try {
+      this.storage.setItem(SAVE_KEY, JSON.stringify(envelope));
+    } catch {
+      throw new Error('Não foi possível salvar. Verifique o espaço disponível no navegador.');
+    }
+  }
+}
+
+export function createBrowserSaveService(): SaveService {
+  return new SaveService(window.localStorage);
+}

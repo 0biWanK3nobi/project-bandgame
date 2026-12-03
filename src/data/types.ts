@@ -1,0 +1,81 @@
+export const SLOT_IDS = ['A', 'B', 'C'] as const;
+
+export type SlotId = (typeof SLOT_IDS)[number];
+export type MusicGenre =
+  | 'Rock'
+  | 'Heavy Metal'
+  | 'Punk'
+  | 'Alternative'
+  | 'Indie'
+  | 'Pop'
+  | 'Hip-hop'
+  | 'MPB'
+  | 'Electronic';
+
+export type Instrument =
+  | 'Vocalista'
+  | 'Guitarra'
+  | 'Baixo'
+  | 'Bateria'
+  | 'Teclado'
+  | 'DJ / Produtor'
+  | 'Multi-instrumentista';
+
+export type Difficulty = 'Relaxada' | 'Clássica' | 'Implacável';
+
+export interface CharacterProfile {
+  realName: string;
+  stageName: string;
+  age: number;
+  genre: MusicGenre;
+  instrument: Instrument;
+  portrait: string;
+  difficulty: Difficulty;
+}
+
+export interface CareerSave {
+  schemaVersion: 1;
+  slotId: SlotId;
+  character: CharacterProfile;
+  createdAt: string;
+  updatedAt: string;
+  day: number;
+  cash: number;
+  reputation: number;
+  careerStage: string;
+  playTimeSeconds: number;
+}
+
+export interface SlotSummary {
+  slotId: SlotId;
+  save: CareerSave | null;
+}
+
+export interface GameSettings {
+  reducedMotion: boolean;
+  interfaceScale: 'normal' | 'large';
+}
+
+export const DEFAULT_SETTINGS: GameSettings = {
+  reducedMotion: false,
+  interfaceScale: 'normal'
+};
+
+export const GENRES: MusicGenre[] = [
+  'Rock', 'Heavy Metal', 'Punk', 'Alternative', 'Indie',
+  'Pop', 'Hip-hop', 'MPB', 'Electronic'
+];
+
+export const INSTRUMENTS: Instrument[] = [
+  'Vocalista', 'Guitarra', 'Baixo', 'Bateria',
+  'Teclado', 'DJ / Produtor', 'Multi-instrumentista'
+];
+
+export const PORTRAITS = [
+  { id: 'ember', label: 'Brasa', color: '#b96f48', initials: 'B' },
+  { id: 'midnight', label: 'Meia-noite', color: '#526b83', initials: 'B' },
+  { id: 'moss', label: 'Musgo', color: '#73816a', initials: 'B' },
+  { id: 'violet', label: 'Violeta', color: '#82708d', initials: 'B' },
+  { id: 'ivory', label: 'Marfim', color: '#a69a80', initials: 'B' },
+  { id: 'crimson', label: 'Carmesim', color: '#984f57', initials: 'B' }
+] as const;
