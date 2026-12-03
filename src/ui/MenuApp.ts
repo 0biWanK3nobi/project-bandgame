@@ -1,9 +1,7 @@
 import {
-  DEFAULT_SETTINGS,
   GENRES,
   INSTRUMENTS,
   PORTRAITS,
-  SLOT_IDS,
   type CharacterProfile,
   type Difficulty,
   type GameSettings,
@@ -22,12 +20,6 @@ const formatDate = (value: string): string => new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',
   timeStyle: 'short'
 }).format(new Date(value));
-
-const formatPlayTime = (seconds: number): string => {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  return hours > 0 ? `${hours}h ${minutes}min` : `${minutes}min`;
-};
 
 export class MenuApp {
   private readonly saves: SaveService;
