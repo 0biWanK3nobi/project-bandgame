@@ -201,23 +201,6 @@ export class ApartmentScene extends Phaser.Scene {
     this.blocked.push(new Phaser.Geom.Rectangle(x, y + 10, 42, 40));
   }
 
-  private drawGuitar(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number): void {
-    g.fillStyle(color); g.fillEllipse(x + 10, y + 24, 15, 20);
-    g.fillStyle(0x292b2b); g.fillEllipse(x + 10, y + 24, 7, 11);
-    g.fillStyle(0x8b6541); g.fillRect(x + 8, y + 2, 4, 24);
-    g.fillStyle(0xd8c5a2); g.fillRect(x + 9, y, 2, 25);
-    g.fillStyle(0x3d3029); g.fillRect(x + 6, y, 8, 5);
-  }
-
-  private drawDrums(g: Phaser.GameObjects.Graphics, x: number, y: number): void {
-    g.fillStyle(0x9b604c); g.fillCircle(x + 14, y + 13, 11);
-    g.fillStyle(0xd6c9b5); g.fillCircle(x + 14, y + 13, 7);
-    g.fillStyle(0x647c85); g.fillCircle(x + 1, y + 3, 6);
-    g.fillStyle(0x647c85); g.fillCircle(x + 28, y + 3, 6);
-    g.fillStyle(0xb49b65); g.fillRect(x + 2, y + 24, 25, 2);
-    g.lineStyle(1, 0xd7c7a8); g.lineBetween(x + 14, y + 2, x + 14, y + 25);
-  }
-
   private createPlayer(): void {
     this.player = this.makePerson(5 * TILE, 9 * TILE, 0xb77c4c, 0x273d4b, 'VOCÊ');
   }
