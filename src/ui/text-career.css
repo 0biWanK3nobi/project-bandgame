@@ -24,3 +24,8 @@
 .sim-member-actions button:focus-visible,.sim-recruit:focus-visible{outline:2px solid var(--amber-light);outline-offset:2px}
 @media(hover:none){.sim-activity-grid button:hover,.sim-choice:hover,.sim-recruit:hover{border-color:var(--line);background:rgba(255,255,255,.025)}}
 @media(prefers-reduced-motion:reduce){.text-career-screen button{transition:none!important;animation:none!important}}
+
+.career-map-screen button:focus-visible{outline:2px solid var(--amber-light);outline-offset:3px;box-shadow:0 0 0 4px rgba(200,138,85,.16)}
+.career-map-screen button:active:not(:disabled){transform:translateY(1px)}
+.career-map-screen button:disabled{cursor:not-allowed;opacity:.45}
+@media(prefers-reduced-motion:reduce){.career-map-screen button{transition:none!important;animation:none!important}}
