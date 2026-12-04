@@ -29,11 +29,11 @@ export function getProductionGrade(score:number):string {
  const n=Math.max(0,Math.min(100,Number.isFinite(score)?score:0));
  return n>=97?'S':n>=92?'A+':n>=86?'A':n>=80?'B+':n>=72?'B':n>=64?'C+':n>=55?'C':n>=42?'D':'E';
 }
-export function getEquipmentQuality(inventory:OwnedInstrument[],legacyIds:string[]=[]):number {
+export function getEquipmentQuality(inventory:Array<{quality:number;condition:number}>,legacyIds:string[]=[]):number {
  if(!inventory.length) return legacyIds.length?30:22;
  const weighted=inventory.map(item=>item.quality*(0.55+Math.max(0,Math.min(100,item.condition))/220));
  return Math.round(weighted.reduce((a,b)=>a+b,0)/weighted.length);
 }
-export function getProductionEquipmentBonus(inventory:OwnedInstrument[],legacyIds:string[]=[]):number {
+export function getProductionEquipmentBonus(inventory:Array<{quality:number;condition:number}>,legacyIds:string[]=[]):number {
  return Math.max(-9,Math.min(13,Math.round((getEquipmentQuality(inventory,legacyIds)-42)*0.22)));
 }
