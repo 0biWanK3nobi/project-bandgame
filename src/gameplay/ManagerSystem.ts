@@ -103,8 +103,11 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
         state = appendLog(state, 'Pagamento semanal recebido: R$ ' + offer.weeklyPayout + ' · ' + offer.source + '.');
       }
       if (offer.status === 'active' && day >= offer.expiresDay) {
-        state = appendLog(state, 'O contrato "' + offer.title + '" chegou ao fim. O empresário arquivou os termos.');
-        return { ...offer, status: 'completed' };
+        const unfinishedTour = offer.type === 'tour' && offer.completedShows < offer.requiredShows;
+        state = appendLog(state, unfinishedTour
+          ? 'A rota "' + offer.title + '" terminou antes de todas as apresentações. O empresário encerrou o compromisso sem liberar o cachê final.'
+          : 'O contrato "' + offer.title + '" chegou ao fim. O empresário arquivou os termos.');
+        return { ...offer, status: unfinishedTour ? 'expired' : 'completed' };
       }
       return offer;
     });
