@@ -163,7 +163,7 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
     : activity === 'compose'
       ? { type: 'composition' as const, step: 0, score: 0, stage: 'theme' as const, selections: [] }
       : activity === 'record'
-        ? { type: 'mixing' as const, step: 0, score: 0, stage: 'balance' as const, selections: [] }
+        ? { type: 'mixing' as const, step: 0, score: 0, stage: 'format' as const, selections: [] }
         : { type: 'performance' as const, step: 0, score: 0, streak: 0, bestStreak: 0, mistakes: 0, pattern: state.musicianship >= 45 ? ['E','G','D','A','G','E','A','D','E'] : ['E','G','D','A','E','G','D'] };
   state = pushLog({ ...state, challenge }, activity === 'rehearse'
     ? 'Ensaio iniciado. Siga a sequência de notas para praticar.'
@@ -262,6 +262,9 @@ export function finishRecording(save: CareerSave, choice: string): CareerSave {
   const challenge = state.challenge;
   if (challenge?.type !== 'mixing') return save;
   const selections = challenge.selections ?? [];
+  if (challenge.stage === 'format' && ['Demo','Single','Faixa de álbum'].includes(choice)) {
+    return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'balance' as const, step: 1, selections: [choice] } }, `Formato definido: ${choice}. Agora prepare o balanço da gravação.`) };
+  }
   if (challenge.stage === 'balance' && ['Equilibrada','Voz em destaque','Guitarras à frente'].includes(choice)) {
     return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'effects', step: 1, selections: [choice] } }, `Balanço definido: ${choice}. Escolha agora o tratamento de efeitos.`) };
   }
@@ -271,10 +274,11 @@ export function finishRecording(save: CareerSave, choice: string): CareerSave {
   if (challenge.stage !== 'master' || !['Quente','Dinâmica','Alta pressão'].includes(choice)) return save;
   const index = state.songs.findIndex((song) => !song.recorded);
   if (index < 0) return { ...save, gameplay: pushLog({ ...state, challenge: null }, 'Não há uma composição pronta para gravar. Componha uma música primeiro.') };
-  const [balance, effects] = selections;
-  const bonus = (balance === 'Equilibrada' ? 7 : 5) + (effects === 'Ambiente' ? 4 : effects === 'Saturada' ? 3 : 2) + (choice === 'Dinâmica' ? 5 : choice === 'Quente' ? 4 : 2);
-  const songs = state.songs.map((song, i) => i === index ? { ...song, quality: Math.min(100, song.quality + bonus), recorded: true, mix: [balance,effects,choice].join(' · ') } : song);
-  const next = pushLog({ ...state, challenge: null, songs, energy: Math.max(0, state.energy - 18), production: Math.min(100, state.production + 6) }, `"${songs[index].title}" foi gravada. Mix: ${balance} · ${effects} · ${choice}. Ganho de qualidade: +${bonus}%.`);
+  const [recordingType, balance, effects] = selections;
+  const formatBonus = recordingType === 'Single' ? 5 : recordingType === 'Faixa de álbum' ? 3 : 0;
+  const bonus = formatBonus + (balance === 'Equilibrada' ? 7 : 5) + (effects === 'Ambiente' ? 4 : effects === 'Saturada' ? 3 : 2) + (choice === 'Dinâmica' ? 5 : choice === 'Quente' ? 4 : 2);
+  const songs = state.songs.map((song, i) => i === index ? { ...song, quality: Math.min(100, song.quality + bonus), recorded: true, recordingType, mix: [balance,effects,choice].join(' · ') } : song);
+  const next = pushLog({ ...state, challenge: null, songs, energy: Math.max(0, state.energy - 18), production: Math.min(100, state.production + 6) }, `"${songs[index].title}" foi gravada como ${recordingType.toLowerCase()}. Mix: ${balance} · ${effects} · ${choice}. Ganho de qualidade: +${bonus}%.`);
   return spendTime(save, next, 90);
 }
 
