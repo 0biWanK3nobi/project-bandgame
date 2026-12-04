@@ -18,7 +18,7 @@ O loop principal não depende de exploração livre nem de movimentação contí
 
 - **Simulação textual:** estado de carreira persistente e registro dos últimos acontecimentos.
 - **Rotina:** ensaio, composição, socialização e descanso no apartamento; gravação e apresentações ficam restritas aos locais profissionais adequados.
-- **Minigame de ritmo e palco:** sequências progressivas, acertos, erros, combo, quebra de sequência, melhor combo e nota final por desempenho. Ensaios e shows usam padrões de comprimentos diferentes, com desafios maiores conforme a técnica evolui.
+- **Minigame de ritmo e palco:** sequências progressivas, acertos, erros, combo, quebra de sequência, melhor combo e nota final por desempenho. A precisão combina acerto de notas e regularidade temporal entre toques, com janela de cadência de 500 ms e tolerância gradual. Ensaios e shows usam padrões de comprimentos diferentes, com desafios maiores conforme a técnica evolui.
 - **Composição em três etapas:** tema, arquitetura do arranjo e identidade do refrão. As decisões são combinadas para determinar a qualidade inicial e ficam registradas no repertório.
 - **Gravação em três etapas:** balanço entre voz e instrumentos, tratamento de efeitos e masterização. A combinação das escolhas altera a qualidade final e fica registrada na faixa.
 - **Progressão:** energia, humor, sintonia, técnica, composição, produção, dinheiro, reputação e calendário.
@@ -48,7 +48,7 @@ O loop principal não depende de exploração livre nem de movimentação contí
 
 ### Próximas etapas
 
-- Expandir as mecânicas de timing e feedback audiovisual dos minigames sem comprometer acessibilidade e controles móveis.
+- Adicionar feedback audiovisual opcional, calibração de latência e níveis de dificuldade para o timing dos minigames sem comprometer acessibilidade e controles móveis.
 - Expandir calendário, compromissos, contratos, despesas e progressão de carreira.
 - Substituir nomes e eventos genéricos por conteúdo narrativo autoral quando definido pelo responsável pelo jogo.
 - Adicionar testes de integração para sequências de dias, integração apartamento-carreira e equilíbrio da economia.
