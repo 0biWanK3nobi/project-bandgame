@@ -275,4 +275,62 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(save).challenge?.bestStreak).toBe(2);
   });
 
+
+  it('uses character personality and music compatibility when meeting', () => {
+    const initial = travelToLocation(createCareer(), 'venue');
+    const met = interactWithRomance(initial, 'romance-luna', 'meet');
+    const luna = getRomanceRoster(met).find((entry) => entry.character.id === 'romance-luna');
+    expect(luna?.bond).toMatchObject({ affection: 8, trust: 10, chemistry: 12 });
+  });
+
+  it('does not force a relationship when the other character is not ready', () => {
+    const initial = createCareer();
+    const state = getSimulation(initial);
+    const hesitant = {
+      ...initial,
+      gameplay: {
+        ...state,
+        currentLocation: 'venue' as const,
+        romance: {
+          partnerId: null,
+          bonds: [{ characterId: 'romance-luna', affection: 45, trust: 35, chemistry: 25, status: 'crush' as const, lastInteractionDay: initial.day, lastDecayDay: initial.day, conflicts: 0, gifts: 0 }]
+        }
+      }
+    };
+    const result = interactWithRomance(hesitant, 'romance-luna', 'commit');
+    const romance = getSimulation(result).romance!;
+    expect(romance.partnerId).toBeNull();
+    expect(romance.bonds[0]).toMatchObject({ status: 'crush', conflicts: 1, chemistry: 21 });
+    expect(getSimulation(result).log.at(-1)).toContain('não está pronto(a)');
+  });
+
+  it('accepts a commitment only when mutual interest is sufficiently high', () => {
+    const initial = createCareer();
+    const state = getSimulation(initial);
+    const ready = {
+      ...initial,
+      gameplay: {
+        ...state,
+        currentLocation: 'venue' as const,
+        romance: {
+          partnerId: null,
+          bonds: [{ characterId: 'romance-luna', affection: 85, trust: 82, chemistry: 78, status: 'crush' as const, lastInteractionDay: initial.day, lastDecayDay: initial.day, conflicts: 0, gifts: 0 }]
+        }
+      }
+    };
+    const result = interactWithRomance(ready, 'romance-luna', 'commit');
+    expect(getSimulation(result).romance).toMatchObject({ partnerId: 'romance-luna' });
+    expect(getRomanceRoster(result).find((entry) => entry.character.id === 'romance-luna')?.bond?.status).toBe('dating');
+  });
+
+  it('keeps romance state in the persistent career save', () => {
+    const storage = new MemoryStorage();
+    const service = new SaveService(storage);
+    const initial = service.createCareer('A', character);
+    const met = interactWithRomance(travelToLocation(initial, 'record-store'), 'romance-marina', 'meet');
+    service.updateCareer(met);
+    const loaded = new SaveService(storage).getSlot('A')!;
+    expect(getRomanceRoster(loaded).find((entry) => entry.character.id === 'romance-marina')?.bond).toMatchObject({ status: 'known', affection: 8 });
+  });
+
 });
