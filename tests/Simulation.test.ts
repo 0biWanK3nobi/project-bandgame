@@ -79,7 +79,7 @@ describe('text-driven band simulation', () => {
 
   it('scores the rhythm minigame and improves musicianship', () => {
     let save = beginActivity(createCareer(), 'rehearse');
-    for (const note of ['E', 'A', 'D', 'G', 'E']) save = playRhythmNote(save, note);
+    for (const note of getSimulation(save).challenge!.pattern!) save = playRhythmNote(save, note);
     expect(getSimulation(save).challenge).toBeNull();
     expect(getSimulation(save).musicianship).toBeGreaterThan(10);
     expect(save.apartment?.energy).toBe(68);
