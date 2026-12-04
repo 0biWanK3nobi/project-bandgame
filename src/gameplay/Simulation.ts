@@ -125,7 +125,7 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
   let state = getSimulation(save);
   if (state.challenge || state.pendingEvent) return save;
   const location = state.currentLocation ?? 'apartment';
-  const permitted: Record<Activity,CareerLocation[]> = { rest:['apartment'], socialize:['apartment','venue','record-store'], rehearse:['apartment','rehearsal'], compose:['apartment','rehearsal'], record:['studio'], show:['venue'] };
+  const permitted: Record<Activity,CareerLocation[]> = { rest:['apartment'], socialize:['apartment','rehearsal','studio','venue','record-store'], rehearse:['apartment','rehearsal'], compose:['apartment','rehearsal'], record:['studio'], show:['venue'] };
   if (!permitted[activity].includes(location)) return { ...save, gameplay: pushLog(state, activity === 'record' ? 'Gravações só podem ser feitas em estúdios.' : activity === 'show' ? 'Apresentações só podem acontecer em palcos e bares.' : 'Essa atividade não está disponível neste local.') };
   if (activity === 'show' && ((state.health?.intoxication ?? 0) >= 35 || (state.health?.coordination ?? 100) < 45)) return { ...save, gameplay: pushLog(state, 'Você não está em condições de se apresentar. Espere os efeitos passarem e recupere a coordenação.') };
   if ((activity === 'show' || activity === 'rehearse') && (state.health?.physical ?? 100) < 15) return { ...save, gameplay: pushLog(state, 'Sua saúde física está muito baixa para uma atividade musical intensa. Descanse e se recupere.') };
@@ -199,6 +199,17 @@ export function playRhythmNote(save: CareerSave, note: string, timingQuality = 1
   return isShow ? { ...updated, reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + Math.round(finalScore * 0.5) } : updated;
 }
 
+export const SONG_TITLE_PRESETS: Record<string, string[]> = {
+  Cidade: ['Luzes da Cidade', 'Asfalto Molhado', 'Último Trem'],
+  Liberdade: ['Sem Correntes', 'Ponto de Fuga', 'Céu Aberto'],
+  Memórias: ['O Que Ficou', 'Fotografias', 'Depois do Silêncio'],
+  Conflito: ['Vozes em Choque', 'Linha de Frente', 'Sem Recuar']
+};
+
+export function getSongTitleSuggestions(theme: string): string[] {
+  return SONG_TITLE_PRESETS[theme] ?? ['Sem Título', 'Primeiro Rascunho', 'Outra Direção'];
+}
+
 export function chooseSongTheme(save: CareerSave, choice: string): CareerSave {
   const state = getSimulation(save);
   const challenge = state.challenge;
@@ -210,14 +221,26 @@ export function chooseSongTheme(save: CareerSave, choice: string): CareerSave {
   }
   if (challenge.stage === 'arrangement' && ['Acústico','Pesado','Eletrônico','Minimalista'].includes(choice)) {
     const next = { ...state, challenge: { ...challenge, stage: 'hook' as const, step: 2, selections: [...selections, choice] } };
-    return { ...save, gameplay: pushLog(next, `Arranjo ${choice.toLowerCase()} selecionado. Falta definir a identidade do refrão.`) };
+    return { ...save, gameplay: pushLog(next, `Arranjo ${choice.toLowerCase()} selecionado. Defina a identidade e depois o título da faixa.`) };
   }
   if (challenge.stage !== 'hook' || !['Refrão marcante','Narrativa','Instrumental','Experimental'].includes(choice)) return save;
-  const [theme, arrangement] = selections;
-  const quality = Math.min(100, Math.round(22 + state.songwriting * 0.42 + state.mood * 0.16 + (arrangement === 'Minimalista' ? 5 : arrangement === 'Acústico' ? 4 : 2) + (choice === 'Refrão marcante' ? 7 : choice === 'Experimental' ? 6 : 3)));
-  const titles: Record<string,string> = { Cidade:'Luzes da Cidade', Liberdade:'Sem Correntes', Memórias:'O Que Ficou', Conflito:'Vozes em Choque' };
-  const song = { id: `song-${Date.now()}`, title: titles[theme] ?? 'Nova composição', theme, quality, recorded: false, arrangement, hook: choice };
-  const next = pushLog({ ...state, challenge: null, songs: [...state.songs, song], energy: Math.max(0, state.energy - 12), songwriting: Math.min(100, state.songwriting + 5), mood: Math.max(0, state.mood - 2) }, `"${song.title}" foi estruturada: ${arrangement.toLowerCase()} · ${choice.toLowerCase()} · qualidade inicial ${quality}%.`);
+  const next = { ...state, challenge: { ...challenge, stage: 'title' as const, step: 3, selections: [...selections, choice] } };
+  return { ...save, gameplay: pushLog(next, 'A estrutura musical está pronta. Escolha um título sugerido ou escreva o seu.') };
+}
+
+export function chooseSongTitle(save: CareerSave, rawTitle: string): CareerSave {
+  const state = getSimulation(save);
+  const challenge = state.challenge;
+  const title = rawTitle.trim().replace(/\\s+/g, ' ');
+  if (challenge?.type !== 'composition' || challenge.stage !== 'title' || !title || title.length > 80) return save;
+  if (state.songs.some(song => song.title.toLocaleLowerCase() === title.toLocaleLowerCase())) {
+    return { ...save, gameplay: pushLog(state, 'Já existe uma música com esse título. Escolha outro nome.') };
+  }
+  const [theme, arrangement, hook] = challenge.selections ?? [];
+  if (!theme || !arrangement || !hook) return save;
+  const quality = Math.min(100, Math.round(22 + state.songwriting * 0.42 + state.mood * 0.16 + (arrangement === 'Minimalista' ? 5 : arrangement === 'Acústico' ? 4 : 2) + (hook === 'Refrão marcante' ? 7 : hook === 'Experimental' ? 6 : 3)));
+  const song = { id: `song-${Date.now()}-${state.songs.length}`, title, theme, quality, recorded: false, arrangement, hook };
+  const next = pushLog({ ...state, challenge: null, songs: [...state.songs, song], energy: Math.max(0, state.energy - 12), songwriting: Math.min(100, state.songwriting + 5), mood: Math.max(0, state.mood - 2) }, `"${song.title}" foi estruturada: ${arrangement.toLowerCase()} · ${hook.toLowerCase()} · qualidade inicial ${quality}%.`);
   return spendTime(save, next, 60);
 }
 
@@ -319,7 +342,7 @@ export function travelToLocation(save: CareerSave, destination: string): CareerS
 
 export function consumeSubstance(save: CareerSave, id: string): CareerSave {
   const state = getSimulation(save);
-  if (state.currentLocation !== 'apartment' || state.challenge || state.pendingEvent || !(id in SUBSTANCES)) return save;
+  if (!['apartment','rehearsal','studio','venue','record-store'].includes(state.currentLocation ?? 'apartment') || state.challenge || state.pendingEvent || !(id in SUBSTANCES)) return save;
   const item = SUBSTANCES[id as SubstanceId];
   const health = { ...INITIAL_HEALTH, ...(state.health ?? {}) };
   health.physical = Math.max(0, Math.min(100, health.physical + item.physical));
@@ -328,7 +351,7 @@ export function consumeSubstance(save: CareerSave, id: string): CareerSave {
   health.intoxication = Math.max(0, Math.min(100, health.intoxication + item.intoxication));
   health.coordination = Math.max(0, Math.min(100, health.coordination + item.coordination));
   health.lastUseDay = save.day;
-  const next = pushLog({ ...state, health, energy: Math.max(0,Math.min(100,state.energy+item.energy)), mood: Math.max(0,Math.min(100,state.mood+item.mood)), substanceHistory: [...(state.substanceHistory ?? []),{id:id as SubstanceId,day:save.day,label:item.label}].slice(-20) }, 'Consumo registrado: ' + item.label + '. Os efeitos e riscos foram aplicados à saúde.');
+  const next = pushLog({ ...state, health, energy: Math.max(0,Math.min(100,state.energy+item.energy)), mood: Math.max(0,Math.min(100,state.mood+item.mood)), substanceHistory: [...(state.substanceHistory ?? []),{id:id as SubstanceId,day:save.day,label:item.label}].slice(-20) }, 'Consumo registrado em ' + (state.currentLocation ?? 'apartamento') + ': ' + item.label + '. Efeitos imediatos e riscos à saúde foram aplicados.');
   return spendTime(save,next,15);
 }
 
