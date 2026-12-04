@@ -15,7 +15,7 @@ import { renderCareerMap } from './CareerMap';
 import type { OpenPeepsAppearance } from '../data/types';
 import { KENNEY_ASSET_URLS, renderKenneyPrompt } from './KenneyAssets';
 import { GAME_EVENTS } from '../game/SceneKeys';
-import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, type Activity } from '../gameplay/Simulation';
+import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, recruitMember, interactWithMember, resolveBandEvent, type Activity } from '../gameplay/Simulation';
 import { renderTextCareer } from './TextCareerScreen';
 
 type Screen = 'home' | 'new-career' | 'load' | 'character' | 'career' | 'map' | 'settings' | 'credits';
@@ -288,6 +288,31 @@ export class MenuApp {
         if (this.activeSlot) {
           const save = this.saves.getSlot(this.activeSlot);
           if (save) this.saves.updateCareer(finishRecording(save, target.dataset.value ?? ''));
+        }
+        break;
+      }
+      case 'sim-recruit': {
+        if (this.activeSlot) {
+          const save = this.saves.getSlot(this.activeSlot);
+          if (save) this.saves.updateCareer(recruitMember(save, target.dataset.value ?? ''));
+        }
+        break;
+      }
+      case 'sim-member': {
+        if (this.activeSlot) {
+          const save = this.saves.getSlot(this.activeSlot);
+          const memberId = target.dataset.member ?? '';
+          const actionType = target.dataset.value;
+          if (save && (actionType === 'talk' || actionType === 'encourage' || actionType === 'practice')) {
+            this.saves.updateCareer(interactWithMember(save, memberId, actionType));
+          }
+        }
+        break;
+      }
+      case 'sim-event': {
+        if (this.activeSlot) {
+          const save = this.saves.getSlot(this.activeSlot);
+          if (save) this.saves.updateCareer(resolveBandEvent(save, target.dataset.value ?? ''));
         }
         break;
       }
