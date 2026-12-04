@@ -87,6 +87,8 @@ describe('band manager', () => {
     const accepted = respondToManagerOffer(withOffer, label.id, 'accept');
     expect(accepted.cash).toBe(650);
     expect(accepted.gameplay?.manager?.offers[0].status).toBe('active');
+    expect(accepted.gameplay?.fame).toBe(920);
+    expect(accepted.gameplay?.manager?.completedDeals).toBe(1);
     expect(getManagerRoyaltyPercent(accepted.gameplay!)).toBe(18);
   });
 
@@ -107,9 +109,11 @@ describe('band manager', () => {
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
     const sponsorship = offer({ id:'sponsor', type:'sponsorship', title:'Apoio semanal', status:'active', createdDay:1, expiresDay:29, cashReward:0, fameReward:0, weeklyPayout:85, commissionPercent:0, durationDays:28 });
     const withContract = { ...save, day:8, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[sponsorship], lastProcessedDay:1 } } };
-    const result = advanceManagerDay(withContract);
-    expect(result.cash).toBe(335);
-    expect(result.gameplay?.manager?.lastMaintenanceDay).toBe(8);
+    const result = advanceManagerDay({ ...withContract, day:29 });
+    expect(result.cash).toBe(590);
+    expect(result.gameplay?.manager?.offers.some((item) => item.id === 'sponsor' && item.status === 'active')).toBe(false);
+    expect(result.gameplay?.log.some((entry) => entry.includes('Apoio semanal') && entry.includes('chegou ao fim'))).toBe(true);
+    expect(result.gameplay?.manager?.lastMaintenanceDay).toBe(29);
     expect(result.gameplay?.manager?.maintenanceReport).toContain('sintonia da banda precisa de atenção');
   });
 
@@ -134,13 +138,14 @@ describe('band manager', () => {
     const save = makeSave();
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
     const tour = offer({ id:'tour', type:'tour', title:'Mini turnê', status:'active', cashReward:620, fameReward:58, commissionPercent:0, durationDays:18, requiredShows:3 });
-    let result: CareerSave = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[tour] } } };
+    let result: CareerSave = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[tour], completedDeals:1 } } };
     result = recordManagerShow(result);
     expect(result.gameplay?.manager?.offers[0].completedShows).toBe(1);
     result = recordManagerShow(result);
     result = recordManagerShow(result);
     expect(result.cash).toBe(870);
     expect(result.gameplay?.manager?.offers[0].status).toBe('completed');
+    expect(result.gameplay?.manager?.completedDeals).toBe(1);
     expect(result.gameplay?.fame).toBe(558);
   });
 });
