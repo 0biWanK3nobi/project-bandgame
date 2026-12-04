@@ -60,6 +60,45 @@ export interface CharacterProfile {
   difficulty: Difficulty;
 }
 
+export type BandMemberTrait = 'criativo' | 'disciplinado' | 'ambicioso' | 'tranquilo';
+export interface BandMember {
+  id: string;
+  name: string;
+  instrument: string;
+  trait: BandMemberTrait;
+  skill: number;
+  bond: number;
+}
+export interface BandEvent {
+  id: string;
+  kind: 'creative-disagreement' | 'schedule-pressure' | 'new-idea';
+  title: string;
+  description: string;
+  choices: Array<{ id: string; label: string }>;
+}
+
+export interface BandSimulationState {
+  version: 1;
+  energy: number;
+  mood: number;
+  chemistry: number;
+  musicianship: number;
+  songwriting: number;
+  production: number;
+  songs: Array<{ id: string; title: string; theme: string; quality: number; recorded: boolean }>;
+  members: BandMember[];
+  activityCount: number;
+  pendingEvent: BandEvent | null;
+  log: string[];
+  challenge: null | {
+    type: 'rhythm' | 'composition' | 'mixing' | 'performance';
+    step: number;
+    score: number;
+    pattern?: string[];
+    theme?: string;
+  };
+}
+
 export interface CareerSave {
   schemaVersion: 1;
   slotId: SlotId;
@@ -72,6 +111,7 @@ export interface CareerSave {
   careerStage: string;
   playTimeSeconds: number;
   apartment?: ApartmentState;
+  gameplay?: BandSimulationState;
 }
 
 export interface SlotSummary {

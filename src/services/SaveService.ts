@@ -8,6 +8,7 @@ import {
   SLOT_IDS,
   type ApartmentState,
   type CareerSave,
+  type BandSimulationState,
   type CharacterProfile,
   type GameSettings,
   type SlotId,
@@ -64,6 +65,48 @@ function isApartmentState(value: unknown): value is ApartmentState {
     && Number.isInteger(state.practiceSessions) && state.practiceSessions! >= 0;
 }
 
+function isBandSimulationState(value: unknown): value is BandSimulationState {
+  if (!value || typeof value !== 'object') return false;
+  const state = value as Partial<BandSimulationState>;
+  const bounded = (number: unknown): boolean => Number.isInteger(number) && Number(number) >= 0 && Number(number) <= 100;
+  const validSongs = Array.isArray(state.songs) && state.songs.length <= 500 && state.songs.every((song) =>
+    !!song && typeof song.id === 'string' && song.id.length <= 100
+      && typeof song.title === 'string' && song.title.length <= 80
+      && typeof song.theme === 'string' && song.theme.length <= 40
+      && bounded(song.quality) && typeof song.recorded === 'boolean'
+  );
+  const validLog = Array.isArray(state.log) && state.log.length <= 8
+    && state.log.every((entry) => typeof entry === 'string' && entry.length <= 300);
+  const validChallenge = state.challenge === null || (!!state.challenge
+    && ['rhythm', 'composition', 'mixing', 'performance'].includes(state.challenge.type)
+    && Number.isInteger(state.challenge.step) && state.challenge.step >= 0
+    && Number.isInteger(state.challenge.score) && state.challenge.score >= 0
+    && (state.challenge.type === 'rhythm' || state.challenge.type === 'performance'
+      ? Array.isArray(state.challenge.pattern) && state.challenge.pattern.length > 0
+        && state.challenge.pattern.length <= 12 && state.challenge.step < state.challenge.pattern.length
+        && state.challenge.score <= state.challenge.step
+        && state.challenge.pattern.every((note) => ['E', 'A', 'D', 'G'].includes(note))
+      : state.challenge.step === 0 && state.challenge.score === 0 && state.challenge.pattern === undefined));
+  const validMembers = state.members === undefined || (Array.isArray(state.members) && state.members.length <= 3 && state.members.every((member) =>
+    !!member && typeof member.id === 'string' && member.id.length <= 80
+      && typeof member.name === 'string' && member.name.length <= 40
+      && typeof member.instrument === 'string' && member.instrument.length <= 40
+      && ['criativo', 'disciplinado', 'ambicioso', 'tranquilo'].includes(member.trait)
+      && bounded(member.skill) && bounded(member.bond)));
+  const validEvent = state.pendingEvent === undefined || state.pendingEvent === null || (!!state.pendingEvent
+    && typeof state.pendingEvent.id === 'string'
+    && ['creative-disagreement', 'schedule-pressure', 'new-idea'].includes(state.pendingEvent.kind)
+    && typeof state.pendingEvent.title === 'string' && state.pendingEvent.title.length <= 100
+    && typeof state.pendingEvent.description === 'string' && state.pendingEvent.description.length <= 300
+    && Array.isArray(state.pendingEvent.choices) && state.pendingEvent.choices.length === 2
+    && state.pendingEvent.choices.every((choice) => typeof choice.id === 'string' && typeof choice.label === 'string'));
+  return state.version === 1 && bounded(state.energy) && bounded(state.mood)
+    && bounded(state.chemistry) && bounded(state.musicianship)
+    && bounded(state.songwriting) && bounded(state.production)
+    && (state.activityCount === undefined || (Number.isInteger(state.activityCount) && state.activityCount >= 0))
+    && validSongs && validLog && validChallenge && validMembers && validEvent;
+}
+
 function isCareerSave(value: unknown): value is CareerSave {
   if (!value || typeof value !== 'object') return false;
   const save = value as Partial<CareerSave>;
@@ -85,7 +128,8 @@ function isCareerSave(value: unknown): value is CareerSave {
     && typeof save.careerStage === 'string'
     && Number.isFinite(save.playTimeSeconds)
     && save.playTimeSeconds! >= 0
-    && (save.apartment === undefined || isApartmentState(save.apartment));
+    && (save.apartment === undefined || isApartmentState(save.apartment))
+    && (save.gameplay === undefined || isBandSimulationState(save.gameplay));
 }
 
 function emptyEnvelope(): SaveEnvelope {

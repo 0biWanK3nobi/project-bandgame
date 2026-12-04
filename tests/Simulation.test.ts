@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import { SaveService, type StorageLike } from '../src/services/SaveService';
+import type { CharacterProfile } from '../src/data/types';
+import { beginActivity, chooseSongTheme, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote } from '../src/gameplay/Simulation';
+
+class MemoryStorage implements StorageLike {
+  private readonly values = new Map<string, string>();
+  getItem(key: string): string | null { return this.values.get(key) ?? null; }
+  setItem(key: string, value: string): void { this.values.set(key, value); }
+  removeItem(key: string): void { this.values.delete(key); }
+}
+
+const character: CharacterProfile = {
+  realName: 'Alex Silva', stageName: 'Aster', age: 22,
+  genre: 'Rock', instrument: 'Guitarra', portrait: 'ember', difficulty: 'Clássica'
+};
+
+function createCareer() {
+  const service = new SaveService(new MemoryStorage());
+  return service.createCareer('A', character);
+}
+
+describe('text-driven band simulation', () => {
+  it('starts activities as explicit interactive challenges', () => {
+    const save = beginActivity(createCareer(), 'rehearse');
+    expect(getSimulation(save).challenge).toMatchObject({ type: 'rhythm', step: 0, score: 0 });
+  });
+
+  it('keeps career rest and apartment clock on the same calendar across midnight', () => {
+    const initial = createCareer();
+    initial.apartment = { ...initial.apartment!, clockMinutes: 23 * 60 };
+    const rested = beginActivity(initial, 'rest');
+    expect(rested.day).toBe(2);
+    expect(rested.apartment?.clockMinutes).toBe(60);
+    expect(rested.playTimeSeconds).toBe(2 * 60 * 60);
+  });
+
+  it('scores the rhythm minigame and improves musicianship', () => {
+    let save = beginActivity(createCareer(), 'rehearse');
+    for (const note of ['E', 'A', 'D', 'G', 'E']) save = playRhythmNote(save, note);
+    expect(getSimulation(save).challenge).toBeNull();
+    expect(getSimulation(save).musicianship).toBeGreaterThan(10);
+    expect(save.apartment?.energy).toBe(68);
+  });
+
+  it('creates a persistent song from a composition choice', () => {
+    const started = beginActivity(createCareer(), 'compose');
+    const composed = chooseSongTheme(started, 'Liberdade');
+    expect(getSimulation(composed).songs).toHaveLength(1);
+    expect(getSimulation(composed).songs[0]).toMatchObject({ title: 'Sem Correntes', theme: 'Liberdade', recorded: false });
+  });
+
+  it('does not start a recording session without an unrecorded composition', () => {
+    const initial = createCareer();
+    const attempted = beginActivity(initial, 'record');
+    expect(getSimulation(attempted).challenge).toBeNull();
+    expect(getSimulation(attempted).log.at(-1)).toContain('Não há uma demo pronta');
+    expect(attempted.day).toBe(initial.day);
+  });
+
+  it('prevents recruiting while a minigame is active', () => {
+    const initial = beginActivity(createCareer(), 'compose');
+    const attempted = recruitMember(initial, 'member-guitar');
+    expect(getSimulation(attempted).members).toHaveLength(0);
+    expect(getSimulation(attempted).challenge?.type).toBe('composition');
+  });
+
+  it('records an existing song and improves its quality', () => {
+    let save = chooseSongTheme(beginActivity(createCareer(), 'compose'), 'Cidade');
+    const initialQuality = getSimulation(save).songs[0].quality;
+    save = finishRecording(beginActivity(save, 'record'), 'Equilibrada');
+    expect(getSimulation(save).songs[0].recorded).toBe(true);
+    expect(getSimulation(save).songs[0].quality).toBeGreaterThan(initialQuality);
+  });
+
+  it('does not start a second challenge while one is active', () => {
+    const save = beginActivity(createCareer(), 'compose');
+    const unchanged = beginActivity(save, 'rehearse');
+    expect(getSimulation(unchanged).challenge?.type).toBe('composition');
+  });
+
+  it('persists simulation state through the save service', () => {
+    const storage = new MemoryStorage();
+    const service = new SaveService(storage);
+    const save = service.createCareer('A', character);
+    const progressed = chooseSongTheme(beginActivity(save, 'compose'), 'Memórias');
+    service.updateCareer(progressed);
+    expect(getSimulation(new SaveService(storage).getSlot('A')!).songs).toHaveLength(1);
+  });
+  it('recruits a musician, charges the fee and improves relationship through support', () => {
+    const initial = createCareer();
+    const candidate = getRecruitableMembers(initial)[0];
+    const recruited = recruitMember(initial, candidate.id);
+    expect(recruited.cash).toBe(160);
+    expect(getSimulation(recruited).members[0]).toMatchObject({ id: candidate.id, bond: 50 });
+    const supported = interactWithMember(recruited, candidate.id, 'encourage');
+    expect(getSimulation(supported).members[0].bond).toBe(57);
+  });
+
+  it('enforces recruitment funds and roster capacity', () => {
+    const initial = createCareer();
+    const poor = recruitMember({ ...initial, cash: 20 }, 'member-guitar');
+    expect(getSimulation(poor).members).toHaveLength(0);
+    let full = { ...initial, cash: 1000 };
+    for (const id of ['member-guitar', 'member-bass', 'member-drums']) full = recruitMember(full, id);
+    expect(getSimulation(recruitMember(full, 'member-keys')).members).toHaveLength(3);
+  });
+
+  it('queues a branching event after a band activity cycle and applies a choice', () => {
+    let save = recruitMember(createCareer(), 'member-guitar');
+    save = beginActivity(save, 'socialize');
+    save = beginActivity(save, 'socialize');
+    save = beginActivity(save, 'socialize');
+    const event = getSimulation(save).pendingEvent;
+    expect(event).not.toBeNull();
+    const blocked = beginActivity(save, 'rest');
+    expect(getSimulation(blocked).pendingEvent).not.toBeNull();
+    expect(blocked.day).toBe(save.day);
+    const resolved = resolveBandEvent(save, event!.choices[0].id);
+    expect(getSimulation(resolved).pendingEvent).toBeNull();
+    expect(getSimulation(resolved).log[getSimulation(resolved).log.length - 1]).toContain('Decisão tomada');
+  });
+
+  it('loads version-one simulation saves created before roster and event fields existed', () => {
+    const storage = new MemoryStorage();
+    const legacy = {
+      ...createCareer(),
+      gameplay: {
+        version: 1 as const, energy: 70, mood: 60, chemistry: 20,
+        musicianship: 12, songwriting: 9, production: 5,
+        songs: [], log: ['Save antigo'], challenge: null
+      }
+    };
+    storage.setItem('bandgame:save-slots:v1', JSON.stringify({
+      schemaVersion: 1, slots: { A: legacy }
+    }));
+    const loaded = new SaveService(storage).getSlot('A');
+    expect(loaded).not.toBeNull();
+    expect(getSimulation(loaded!).members).toEqual([]);
+    expect(getSimulation(loaded!).pendingEvent).toBeNull();
+    expect(getSimulation(loaded!).activityCount).toBe(0);
+  });
+
+  it('rejects unknown activity, note, theme and mix values without mutating progress', () => {
+    const initial = createCareer();
+    expect(beginActivity(initial, 'teleport' as never)).toBe(initial);
+    const composition = beginActivity(initial, 'compose');
+    expect(chooseSongTheme(composition, 'invented-theme')).toBe(composition);
+    const rhythm = beginActivity(initial, 'rehearse');
+    expect(playRhythmNote(rhythm, 'X')).toBe(rhythm);
+    const recording = finishRecording(beginActivity(
+      chooseSongTheme(composition, 'Cidade'), 'record'
+    ), 'invented-mix');
+    expect(getSimulation(recording).songs[0].recorded).toBe(false);
+  });
+
+});

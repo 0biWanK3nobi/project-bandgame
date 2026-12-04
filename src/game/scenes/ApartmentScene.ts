@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
 import { DEFAULT_APARTMENT_STATE, type ApartmentState, type CareerSave } from '../../data/types';
+import { DEFAULT_OPEN_PEEPS_APPEARANCE } from '../../data/appearance';
 import { createBrowserSaveService, type SaveService } from '../../services/SaveService';
 import { GAME_EVENTS, SCENE_KEYS } from '../SceneKeys';
 import { APARTMENT_FURNITURE_FRAMES } from './ApartmentAssets';
+import { beginActivity, getSimulation, type Activity } from '../../gameplay/Simulation';
+import { advanceApartmentTime } from '../../gameplay/ApartmentTime';
 
 const TILE = 16;
 const COLS = 30;
@@ -10,18 +13,12 @@ const ROWS = 22;
 const WORLD_WIDTH = COLS * TILE;
 const WORLD_HEIGHT = ROWS * TILE;
 const clamp = (value: number, min = 0, max = 100): number => Math.max(min, Math.min(max, value));
-interface Hotspot { id: string; label: string; x: number; y: number; action: () => void; }
 interface SceneData { save: CareerSave; }
 
 export class ApartmentScene extends Phaser.Scene {
   private save!: CareerSave;
   private state!: ApartmentState;
   private saves!: SaveService;
-  private player!: Phaser.GameObjects.Container;
-  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
-  private destination: Phaser.Math.Vector2 | null = null;
-  private hotspots: Hotspot[] = [];
-  private blocked: Phaser.Geom.Rectangle[] = [];
   private prompt!: Phaser.GameObjects.Text;
   private status!: Phaser.GameObjects.Text;
   private clock!: Phaser.GameObjects.Text;
@@ -42,23 +39,26 @@ export class ApartmentScene extends Phaser.Scene {
     this.scene.stop(SCENE_KEYS.ATMOSPHERE);
     this.save = data.save;
     this.saves = createBrowserSaveService();
-    this.state = { ...DEFAULT_APARTMENT_STATE, ...(data.save.apartment ?? {}) };
+    const gameplay = getSimulation(this.save);
+    this.state = {
+      ...DEFAULT_APARTMENT_STATE,
+      ...(data.save.apartment ?? {}),
+      energy: gameplay.energy,
+      mood: gameplay.mood,
+      bandChemistry: gameplay.chemistry
+    };
     this.textures.get('apartment-furniture').setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.textures.get('apartment-floors').setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.registerMusicFrames();
     this.buildWorld();
-    this.createPlayer();
     this.createBandmates();
     this.createHud();
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT') as Record<string, Phaser.Input.Keyboard.Key>;
-    this.input.keyboard?.on('keydown-E', this.interact, this);
     this.input.keyboard?.on('keydown-ESC', this.exit, this);
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, this.handlePointer, this);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.resize, this);
     this.resize(this.scale.gameSize);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
     this.persist();
-    this.showMessage('Bem-vindo ao apartamento. Explore e interaja com os objetos.');
+    this.showMessage('Bem-vindo ao apartamento. Escolha uma ação na tela para continuar.');
   }
 
   private registerMusicFrames(): void {
@@ -114,7 +114,6 @@ export class ApartmentScene extends Phaser.Scene {
       g.fillStyle(0x272b2d, 1); g.fillRect(x, y, w, h);
       g.fillStyle(0x55504a, 1); g.fillRect(x, y, w, 3);
       g.fillStyle(0x15191b, 1); g.fillRect(x, y + h - 2, w, 2);
-      this.blocked.push(new Phaser.Geom.Rectangle(x, y, w, h));
     };
     wall(0, 0, WORLD_WIDTH, 12); wall(0, 0, 12, WORLD_HEIGHT);
     wall(WORLD_WIDTH - 12, 0, 12, WORLD_HEIGHT); wall(0, WORLD_HEIGHT - 12, WORLD_WIDTH, 12);
@@ -160,9 +159,6 @@ export class ApartmentScene extends Phaser.Scene {
     if (!texture.has(id)) texture.add(id, 0, frame.x, frame.y, frame.w, frame.h);
     this.add.image(tx * TILE, (ty + frame.foot[1]) * TILE - frame.h - frame.elev, 'apartment-furniture', id)
       .setOrigin(0, 0).setDepth((ty + frame.foot[1]) * TILE);
-    if (['sofa2_S', 'armchair_S', 'fridge_steel_S', 'stove_S', 'sink_double_S', 'table_sq_S', 'bookshelf_S', 'toilet_S', 'washbasin_S'].includes(id)) {
-      this.blocked.push(new Phaser.Geom.Rectangle(tx * TILE + 2, ty * TILE + 3, frame.foot[0] * TILE - 4, frame.foot[1] * TILE - 4));
-    }
   }
 
   private drawCustomFurniture(): void {
@@ -174,26 +170,17 @@ export class ApartmentScene extends Phaser.Scene {
     g.fillStyle(0x11191e); g.fillRect(4 * TILE + 3, 2 * TILE + 2, 3 * TILE - 6, 12);
     g.fillStyle(0x6f8790); g.fillRect(4 * TILE + 6, 2 * TILE + 5, 4, 2);
     g.fillStyle(0x6b5542); g.fillRect(4 * TILE - 2, 2 * TILE + 15, 3 * TILE + 4, 5);
-    this.blocked.push(new Phaser.Geom.Rectangle(4 * TILE, 2 * TILE, 3 * TILE, 18));
     g.fillStyle(0x76553d); g.fillRect(7 * TILE, 16 * TILE, 2 * TILE, 3 * TILE);
     g.fillStyle(0xb18b5e); g.fillRect(7 * TILE + 3, 16 * TILE + 3, 2, 42);
     g.fillStyle(0x594638); g.fillRect(3 * TILE, 18 * TILE, 3 * TILE, 8);
     g.fillStyle(0x272d33); g.fillRect(3 * TILE + 4, 18 * TILE - 7, 2 * TILE - 8, 7);
     g.fillStyle(0x8fa5a2); g.fillRect(3 * TILE + 9, 18 * TILE - 5, 6, 3);
-    this.blocked.push(new Phaser.Geom.Rectangle(7 * TILE, 16 * TILE, 2 * TILE, 3 * TILE));
     this.placeMusicAsset('grand_piano', 24 * TILE + 8, 14 * TILE + 4, 38);
     this.placeMusicAsset('electric_guitar', 27 * TILE + 4, 14 * TILE + 8, 32);
     this.placeMusicAsset('drums', 26 * TILE + 4, 18 * TILE + 2, 40);
     this.placeMusicAsset('microphone', 28 * TILE + 3, 14 * TILE + 6, 26);
     this.placeMusicAsset('mixer', 24 * TILE + 6, 19 * TILE + 2, 28);
     this.placeMusicAsset('speaker', 28 * TILE + 5, 19 * TILE + 2, 28);
-    // Collision footprints follow the equipment rather than its decorative sprite bounds.
-    this.blocked.push(new Phaser.Geom.Rectangle(24 * TILE, 13 * TILE, 2 * TILE, 2 * TILE)); // piano
-    this.blocked.push(new Phaser.Geom.Rectangle(26 * TILE, 14 * TILE, 2 * TILE, 2 * TILE)); // guitar
-    this.blocked.push(new Phaser.Geom.Rectangle(25 * TILE, 17 * TILE, 3 * TILE, 2 * TILE)); // drums
-    this.blocked.push(new Phaser.Geom.Rectangle(27 * TILE + 4, 13 * TILE, TILE, 2 * TILE)); // microphone
-    this.blocked.push(new Phaser.Geom.Rectangle(23 * TILE + 8, 18 * TILE, 2 * TILE, TILE)); // mixer
-    this.blocked.push(new Phaser.Geom.Rectangle(27 * TILE + 4, 18 * TILE, 2 * TILE, TILE)); // speaker
   }
 
   private drawBed(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number): void {
@@ -202,19 +189,13 @@ export class ApartmentScene extends Phaser.Scene {
     g.fillStyle(0xd5c7ad); g.fillRect(x + 5, y + 6, 14, 11);
     g.fillStyle(0xede4d4); g.fillRect(x + 6, y + 7, 12, 8);
     g.fillStyle(0x3d3029); g.fillRect(x + 3, y + 47, 36, 4);
-    this.blocked.push(new Phaser.Geom.Rectangle(x, y + 10, 42, 40));
-  }
-
-  private createPlayer(): void {
-    this.player = this.makePerson(5 * TILE, 9 * TILE, 0xb77c4c, 0x273d4b, 'VOCÊ');
   }
 
   private createBandmates(): void {
-    const a = this.makePerson(8 * TILE, 8 * TILE, 0x8a6656, 0x596c62, 'INTEGRANTE');
-    const b = this.makePerson(15 * TILE, 8 * TILE, 0x6b7888, 0x7a574c, 'INTEGRANTE');
-    this.tweens.add({ targets: [a, b], y: '-=2', duration: 950, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    this.addHotspot('mate-a', 'Conversar com integrante', 8 * TILE, 8 * TILE + 8, () => this.chat());
-    this.addHotspot('mate-b', 'Conversar com integrante', 15 * TILE, 8 * TILE + 8, () => this.chat());
+    this.makePerson(8 * TILE, 8 * TILE, 0x8a6656, 0x596c62, 'INTEGRANTE');
+    this.makePerson(15 * TILE, 8 * TILE, 0x6b7888, 0x7a574c, 'INTEGRANTE');
+    this.addHotspot('Conversar com integrante', 8 * TILE, 8 * TILE + 8, () => this.chat());
+    this.addHotspot('Conversar com integrante', 15 * TILE, 8 * TILE + 8, () => this.chat());
   }
 
   private makePerson(x: number, y: number, skin: number, clothes: number, label: string): Phaser.GameObjects.Container {
@@ -231,29 +212,27 @@ export class ApartmentScene extends Phaser.Scene {
   }
 
   private addHotspots(): void {
-    this.addHotspot('sofa', 'Descansar no sofá', 5 * TILE, 5 * TILE, () => this.relax());
-    this.addHotspot('tv', 'Assistir televisão', 7 * TILE + 8, 3 * TILE, () => this.watchTv());
-    this.addHotspot('fridge', 'Abrir geladeira', 12 * TILE + 8, 4 * TILE, () => this.snack());
-    this.addHotspot('stove', 'Preparar uma refeição', 15 * TILE + 8, 4 * TILE, () => this.cook());
-    this.addHotspot('bed', 'Dormir e começar outro dia', 5 * TILE + 8, 16 * TILE, () => this.sleep());
-    this.addHotspot('wardrobe', 'Consultar guarda-roupa', 6 * TILE + 8, 17 * TILE, () => this.showMessage('O guarda-roupa será conectado à personalização de roupas da carreira.'));
-    this.addHotspot('piano', 'Compor ao piano', 24 * TILE + 8, 15 * TILE + 8, () => this.compose());
-    this.addHotspot('guitar', 'Praticar guitarra', 27 * TILE + 8, 15 * TILE + 8, () => this.practice());
-    this.addHotspot('drums', 'Ensaiar na bateria', 26 * TILE + 8, 19 * TILE + 8, () => this.jam());
-    this.addHotspot('microphone', 'Gravar uma demo', 28 * TILE + 8, 15 * TILE + 8, () => this.recordDemo());
-    this.addHotspot('mixer', 'Mixar uma gravação', 24 * TILE + 8, 20 * TILE - 4, () => this.mixTrack());
-    this.addHotspot('bathroom', 'Usar o banheiro', 20 * TILE, 16 * TILE, () => this.refresh());
-    this.addHotspot('desk', 'Planejar a carreira', 4 * TILE, 18 * TILE, () => this.showMessage('Agenda e planejamento serão aprofundados no sistema de carreira.'));
+    this.addHotspot('Descansar no sofá', 4 * TILE, 6 * TILE, () => this.relax());
+    this.addHotspot('Assistir televisão', 8 * TILE + 8, 4 * TILE, () => this.watchTv());
+    this.addHotspot('Abrir geladeira', 12 * TILE + 8, 5 * TILE, () => this.snack());
+    this.addHotspot('Preparar uma refeição', 17 * TILE, 5 * TILE, () => this.cook());
+    this.addHotspot('Dormir e começar outro dia', 3 * TILE + 8, 16 * TILE, () => this.sleep());
+    this.addHotspot('Consultar guarda-roupa', 7 * TILE + 8, 18 * TILE, () => this.openWardrobe());
+    this.addHotspot('Compor ao piano', 22 * TILE + 4, 14 * TILE + 8, () => this.compose());
+    this.addHotspot('Praticar guitarra', 27 * TILE + 12, 14 * TILE + 8, () => this.practice());
+    this.addHotspot('Ensaiar na bateria', 27 * TILE + 12, 16 * TILE + 8, () => this.jam());
+    this.addHotspot('Gravar uma demo', 22 * TILE + 4, 16 * TILE + 8, () => this.recordDemo());
+    this.addHotspot('Mixar uma gravação', 25 * TILE, 19 * TILE + 8, () => this.mixTrack());
+    this.addHotspot('Usar o banheiro', 20 * TILE, 16 * TILE, () => this.refresh());
+    this.addHotspot('Planejar a carreira', 4 * TILE, 18 * TILE, () => this.openCareerMap());
   }
 
-  private addHotspot(id: string, label: string, x: number, y: number, action: () => void): void {
-    this.hotspots.push({ id, label, x, y, action });
-    const marker = this.add.circle(x, y, 7, 0xd5a36d, .12).setStrokeStyle(1, 0xe0b47c, .45).setDepth(45);
-    marker.setInteractive({ useHandCursor: true });
-    marker.on('pointerdown', () => {
-      if (Phaser.Math.Distance.Between(this.player.x, this.player.y, x, y) < 54) action();
-      else this.destination = new Phaser.Math.Vector2(x, y);
-    });
+  private addHotspot(label: string, x: number, y: number, action: () => void): void {
+    const marker = this.add.container(x, y).setDepth(45).setSize(64, 20).setInteractive({ useHandCursor: true });
+    const plate = this.add.rectangle(0, 0, 64, 20, 0x202629, .94).setStrokeStyle(1, 0xe0b47c, .9);
+    const caption = this.add.text(0, 0, label.toUpperCase(), { fontFamily: 'monospace', fontSize: '5px', color: '#f4e7d3', align: 'center', wordWrap: { width: 56 } }).setOrigin(.5);
+    marker.add([plate, caption]);
+    marker.on('pointerdown', action);
   }
 
   private createHud(): void {
@@ -277,7 +256,7 @@ export class ApartmentScene extends Phaser.Scene {
       backgroundColor: '#1a2023', padding: { x: 10, y: 7 }, align: 'center',
       wordWrap: { width: Math.min(420, this.scale.width - 40) }
     }).setOrigin(.5).setScrollFactor(0).setDepth(1002);
-    this.add.text(16, this.scale.height - 18, 'WASD / SETAS: MOVER  •  E: INTERAGIR  •  TOQUE: ANDAR', {
+    this.add.text(16, this.scale.height - 18, 'ESC: VOLTAR À CARREIRA  •  ESCOLHA UMA AÇÃO NA TELA', {
       fontFamily: 'monospace', fontSize: '7px', color: '#c6b9a5'
     }).setScrollFactor(0).setDepth(1001);
     this.refreshHud();
@@ -292,139 +271,162 @@ export class ApartmentScene extends Phaser.Scene {
     this.exitLabel.setPosition(size.width - 16, 18);
   }
 
-  update(_time: number, delta: number): void {
-    if (!this.player || !this.keys) return;
-    const speed = 105 * (delta / 1000);
-    let dx = 0; let dy = 0;
-    if (this.keys.A.isDown || this.keys.LEFT.isDown) dx -= speed;
-    if (this.keys.D.isDown || this.keys.RIGHT.isDown) dx += speed;
-    if (this.keys.W.isDown || this.keys.UP.isDown) dy -= speed;
-    if (this.keys.S.isDown || this.keys.DOWN.isDown) dy += speed;
-    if (dx || dy) {
-      this.destination = null;
-      const length = Math.hypot(dx, dy) || 1;
-      this.movePlayer(dx / length * speed, dy / length * speed);
-    } else if (this.destination) {
-      const vx = this.destination.x - this.player.x; const vy = this.destination.y - this.player.y;
-      const distance = Math.hypot(vx, vy);
-      if (distance < 3) this.destination = null;
-      else this.movePlayer(vx / distance * Math.min(speed, distance), vy / distance * Math.min(speed, distance));
-    }
-    this.player.setDepth(this.player.y + 30);
-    const nearest = this.hotspots.map((spot) => ({
-      spot, distance: Phaser.Math.Distance.Between(this.player.x, this.player.y, spot.x, spot.y)
-    })).sort((a, b) => a.distance - b.distance)[0];
-    if (nearest && nearest.distance < 42) this.prompt.setText('E  •  ' + nearest.spot.label).setVisible(true);
-    else this.prompt.setText('Toque em um ponto ou caminhe até um objeto.').setVisible(true);
-  }
+  update(): void { /* Static apartment; actions are triggered by on-screen controls. */ }
 
-  private movePlayer(dx: number, dy: number): void {
-    const nextX = this.player.x + dx; const nextY = this.player.y + dy;
-    if (this.canOccupy(nextX, this.player.y)) this.player.x = nextX;
-    if (this.canOccupy(this.player.x, nextY)) this.player.y = nextY;
-  }
-
-  private canOccupy(x: number, y: number): boolean {
-    const body = new Phaser.Geom.Rectangle(x - 5, y - 4, 10, 19);
-    return x > 18 && x < WORLD_WIDTH - 18 && y > 20 && y < WORLD_HEIGHT - 18
-      && !this.blocked.some((rect) => Phaser.Geom.Intersects.RectangleToRectangle(body, rect));
-  }
-
-  private handlePointer(pointer: Phaser.Input.Pointer): void {
-    const world = pointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
-    const nearest = this.hotspots.map((spot) => ({
-      spot, distance: Phaser.Math.Distance.Between(world.x, world.y, spot.x, spot.y)
-    })).sort((a, b) => a.distance - b.distance)[0];
-    if (nearest && nearest.distance < 22) {
-      if (Phaser.Math.Distance.Between(this.player.x, this.player.y, nearest.spot.x, nearest.spot.y) < 54) nearest.spot.action();
-      else this.destination = new Phaser.Math.Vector2(nearest.spot.x, nearest.spot.y);
-      return;
-    }
-    this.destination = new Phaser.Math.Vector2(world.x, world.y);
-  }
-
-  private interact(): void {
-    const nearest = this.hotspots.map((spot) => ({
-      spot, distance: Phaser.Math.Distance.Between(this.player.x, this.player.y, spot.x, spot.y)
-    })).sort((a, b) => a.distance - b.distance)[0];
-    if (nearest && nearest.distance < 42) nearest.spot.action();
-    else this.showMessage('Aproxime-se de um objeto ou integrante para interagir.');
-  }
-
-  private changeTime(minutes: number): void {
-    const total = this.state.clockMinutes + minutes;
-    if (total >= 1440) this.save.day += Math.floor(total / 1440);
-    this.state.clockMinutes = total % 1440;
-    this.state.hunger = clamp(this.state.hunger - Math.floor(minutes / 50));
-    this.state.energy = clamp(this.state.energy - Math.floor(minutes / 100));
-  }
-  private relax(): void {
-    this.changeTime(25); this.state.energy = clamp(this.state.energy + 8); this.state.mood = clamp(this.state.mood + 7);
-    this.finishAction('Você descansou um pouco na sala.');
-  }
+  private relax(): void { this.startCareerActivity('rest'); }
   private watchTv(): void {
     this.changeTime(30); this.state.energy = clamp(this.state.energy - 3); this.state.mood = clamp(this.state.mood + 10);
     this.finishAction('Uma pausa diante da televisão melhorou seu humor.');
   }
   private snack(): void {
     if (this.state.fridgeStock <= 0) { this.showMessage('A geladeira está vazia. É hora de fazer compras.'); return; }
-    this.changeTime(10); this.state.fridgeStock -= 1; this.state.hunger = clamp(this.state.hunger + 24);
+    this.changeTime(10); this.state.fridgeStock -= 1; this.state.hunger = clamp(this.state.hunger + 24); this.state.energy = clamp(this.state.energy + 4);
     this.finishAction('Você pegou algo para comer na geladeira.');
   }
   private cook(): void {
     if (this.state.fridgeStock <= 0) { this.showMessage('Faltam ingredientes. A geladeira está vazia.'); return; }
     this.changeTime(35); this.state.fridgeStock -= 1; this.state.hunger = clamp(this.state.hunger + 48);
-    this.state.mood = clamp(this.state.mood + 5); this.finishAction('Refeição preparada. Você recuperou parte da energia.');
+    this.state.mood = clamp(this.state.mood + 5); this.state.energy = clamp(this.state.energy + 10); this.finishAction('Refeição preparada. Você recuperou parte da energia.');
   }
   private sleep(): void {
-    this.state.clockMinutes = 8 * 60; this.state.hunger = clamp(this.state.hunger - 20);
-    this.state.energy = 100; this.state.mood = clamp(this.state.mood + 5); this.save.day += 1;
+    const elapsed = this.state.clockMinutes < 8 * 60
+      ? 8 * 60 - this.state.clockMinutes
+      : 1440 - this.state.clockMinutes + 8 * 60;
+    this.changeTime(elapsed);
+    this.state.hunger = clamp(this.state.hunger - 20);
+    this.state.energy = 100;
+    this.state.mood = clamp(this.state.mood + 5);
     this.finishAction('Você dormiu. Um novo dia começa no apartamento.');
   }
-  private practice(): void {
-    this.changeTime(45); this.state.energy = clamp(this.state.energy - 8);
-    this.state.mood = clamp(this.state.mood + 6); this.state.practiceSessions += 1;
-    this.finishAction('Sessão de prática concluída. Seu domínio musical está em construção.');
-  }
-  private compose(): void {
-    this.changeTime(35); this.state.energy = clamp(this.state.energy - 6);
-    this.state.mood = clamp(this.state.mood + 8); this.state.practiceSessions += 1;
-    this.finishAction('Você trabalhou em uma nova ideia musical ao piano.');
-  }
-  private recordDemo(): void {
-    this.changeTime(30); this.state.energy = clamp(this.state.energy - 8);
-    this.state.mood = clamp(this.state.mood + 4); this.state.bandChemistry = clamp(this.state.bandChemistry + 2);
-    this.finishAction('Demo gravada. A banda já tem material para avaliar.');
-  }
+  private practice(): void { this.startCareerActivity('rehearse'); }
+  private compose(): void { this.startCareerActivity('compose'); }
+  private recordDemo(): void { this.startCareerActivity('record'); }
   private mixTrack(): void {
-    this.changeTime(25); this.state.energy = clamp(this.state.energy - 4);
-    this.state.mood = clamp(this.state.mood + 5);
-    this.finishAction('Mixagem concluída. A gravação ganhou uma primeira versão.');
+    if (getSimulation(this.save).challenge?.type === 'mixing') this.returnToCareer();
+    else this.showMessage('Inicie uma gravação pela carreira para abrir a etapa de mixagem.');
   }
-  private jam(): void {
-    this.changeTime(50); this.state.energy = clamp(this.state.energy - 10);
-    this.state.mood = clamp(this.state.mood + 9); this.state.bandChemistry = clamp(this.state.bandChemistry + 4);
-    this.finishAction('Ensaio realizado. A sintonia da banda melhorou.');
-  }
-  private chat(): void {
-    this.changeTime(12); this.state.mood = clamp(this.state.mood + 5);
-    this.state.bandChemistry = clamp(this.state.bandChemistry + 3);
-    this.finishAction('A conversa fortaleceu a convivência entre vocês.');
-  }
+  private jam(): void { this.startCareerActivity('rehearse'); }
+  private chat(): void { this.startCareerActivity('socialize'); }
   private refresh(): void {
     this.changeTime(15); this.state.mood = clamp(this.state.mood + 3);
     this.finishAction('Você tirou alguns minutos para se cuidar.');
   }
-  private finishAction(message: string): void { this.persist(); this.refreshHud(); this.showMessage(message); }
-  private persist(): void {
-    try { this.save.apartment = { ...this.state }; this.save = this.saves.updateCareer(this.save); }
-    catch (error) { this.showMessage(error instanceof Error ? error.message : 'Não foi possível salvar o apartamento.'); }
+  private startCareerActivity(activity: Activity): void {
+    const next = beginActivity(this.save, activity);
+    if (next === this.save) {
+      const state = getSimulation(this.save);
+      this.showMessage(state.pendingEvent ? 'Resolva o acontecimento da banda na tela de carreira.' :
+        state.challenge ? 'Conclua a atividade em andamento na tela de carreira.' :
+        'Não há condições suficientes para iniciar essa atividade.');
+      return;
+    }
+    try {
+      this.save = this.saves.updateCareer(next);
+      this.game.events.emit(GAME_EVENTS.APARTMENT_EXIT);
+    } catch (error) {
+      this.showMessage(error instanceof Error ? error.message : 'Não foi possível iniciar a atividade.');
+    }
+  }
+
+  private returnToCareer(): void {
+    if (!this.persist()) return;
+    this.game.events.emit(GAME_EVENTS.APARTMENT_EXIT);
+  }
+
+  private openCareerMap(): void {
+    if (!this.persist()) return;
+    this.game.events.emit(GAME_EVENTS.APARTMENT_MAP);
+  }
+
+  private openWardrobe(): void {
+    const overlay = this.add.container(0, 0).setScrollFactor(0).setDepth(1200);
+    const centerX = this.scale.width / 2;
+    const centerY = this.scale.height / 2;
+    const backdrop = this.add.rectangle(centerX, centerY, this.scale.width, this.scale.height, 0x080b0d, .78)
+      .setInteractive();
+    backdrop.on('pointerdown', () => undefined);
+    overlay.add(backdrop);
+    const panel = this.add.rectangle(centerX, centerY, 320, 176, 0x202629, .98)
+      .setStrokeStyle(2, 0xd0a36e).setInteractive();
+    panel.on('pointerdown', () => undefined);
+    overlay.add(panel);
+    overlay.add(this.add.text(centerX - 140, centerY - 68, 'GUARDA-ROUPA', {
+      fontFamily: 'monospace', fontSize: '12px', color: '#e7bb85', fontStyle: 'bold'
+    }));
+    overlay.add(this.add.text(centerX - 140, centerY - 42, 'Escolha a cor da roupa de palco', {
+      fontFamily: 'monospace', fontSize: '8px', color: '#e8decc'
+    }));
+    const options = [
+      { label: 'AZUL', color: '#304f78' },
+      { label: 'VINHO', color: '#7b3e49' },
+      { label: 'VERDE', color: '#526b4f' },
+      { label: 'VIOLETA', color: '#66507f' },
+      { label: 'OCRE', color: '#8b7956' }
+    ];
+    options.forEach((option, index) => {
+      const x = centerX - 112 + index * 56;
+      const swatch = this.add.rectangle(x, centerY + 4, 38, 38, Number.parseInt(option.color.slice(1), 16))
+        .setStrokeStyle(2, 0xe8decc).setInteractive({ useHandCursor: true });
+      const label = this.add.text(x, centerY + 34, option.label, {
+        fontFamily: 'monospace', fontSize: '6px', color: '#e8decc'
+      }).setOrigin(.5);
+      swatch.on('pointerdown', () => {
+        const current = this.save.character.appearance ?? DEFAULT_OPEN_PEEPS_APPEARANCE;
+        this.save.character = {
+          ...this.save.character,
+          appearance: { ...current, clothingColor: option.color }
+        };
+        try {
+          if (!this.persist()) return;
+          overlay.destroy(true);
+          this.showMessage('Roupa de palco atualizada: ' + option.label + '.');
+        } catch (error) {
+          this.showMessage(error instanceof Error ? error.message : 'Não foi possível salvar a roupa.');
+        }
+      });
+      overlay.add([swatch, label]);
+    });
+    const close = this.add.text(centerX + 137, centerY - 69, 'FECHAR  ×', {
+      fontFamily: 'monospace', fontSize: '8px', color: '#f0d8ba',
+      backgroundColor: '#3a3030', padding: { x: 5, y: 4 }
+    }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
+    close.on('pointerdown', () => overlay.destroy(true));
+    overlay.add(close);
+  }
+
+  private changeTime(minutes: number): void {
+    const advanced = advanceApartmentTime(this.save, this.state, minutes);
+    this.save = advanced.save;
+    this.state = advanced.apartment;
+  }
+
+  private finishAction(message: string): void {
+    if (!this.persist()) return;
+    this.refreshHud();
+    this.showMessage(message);
+  }
+  private persist(): boolean {
+    try {
+      const gameplay = getSimulation(this.save);
+      this.save.gameplay = {
+        ...gameplay,
+        energy: this.state.energy,
+        mood: this.state.mood,
+        chemistry: this.state.bandChemistry
+      };
+      this.save.apartment = { ...this.state };
+      this.save = this.saves.updateCareer(this.save);
+      return true;
+    } catch (error) {
+      this.showMessage(error instanceof Error ? error.message : 'Não foi possível salvar o apartamento.');
+      return false;
+    }
   }
   private refreshHud(): void {
     const hh = String(Math.floor(this.state.clockMinutes / 60)).padStart(2, '0');
     const mm = String(this.state.clockMinutes % 60).padStart(2, '0');
     this.clock.setText('DIA ' + String(this.save.day).padStart(2, '0') + '  ·  ' + hh + ':' + mm);
-    this.status.setText('ENERGIA ' + this.state.energy + '  FOME ' + this.state.hunger + '  HUMOR ' + this.state.mood + '\\nSINTONIA ' + this.state.bandChemistry + '  GELADEIRA ' + this.state.fridgeStock);
+    this.status.setText('ENERGIA ' + this.state.energy + '  FOME ' + this.state.hunger + '  HUMOR ' + this.state.mood + '\nSINTONIA ' + this.state.bandChemistry + '  GELADEIRA ' + this.state.fridgeStock);
   }
   private showMessage(message: string): void {
     if (!this.message) return;
@@ -433,11 +435,12 @@ export class ApartmentScene extends Phaser.Scene {
       if (this.message && this.time.now - this.lastMessageAt >= 3500) this.message.setVisible(false);
     });
   }
-  private exit(): void { this.persist(); this.game.events.emit(GAME_EVENTS.APARTMENT_EXIT); }
+  private exit(): void {
+    if (!this.persist()) return;
+    this.game.events.emit(GAME_EVENTS.APARTMENT_EXIT);
+  }
   private shutdown(): void {
-    this.input.keyboard?.off('keydown-E', this.interact, this);
     this.input.keyboard?.off('keydown-ESC', this.exit, this);
-    this.input.off(Phaser.Input.Events.POINTER_DOWN, this.handlePointer, this);
     this.scale.off(Phaser.Scale.Events.RESIZE, this.resize, this);
   }
 }

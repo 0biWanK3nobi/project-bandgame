@@ -15,6 +15,8 @@ import { renderCareerMap } from './CareerMap';
 import type { OpenPeepsAppearance } from '../data/types';
 import { KENNEY_ASSET_URLS, renderKenneyPrompt } from './KenneyAssets';
 import { GAME_EVENTS } from '../game/SceneKeys';
+import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, recruitMember, interactWithMember, resolveBandEvent, type Activity } from '../gameplay/Simulation';
+import { renderTextCareer } from './TextCareerScreen';
 
 type Screen = 'home' | 'new-career' | 'load' | 'character' | 'career' | 'map' | 'settings' | 'credits';
 
@@ -223,28 +225,7 @@ export class MenuApp {
   private renderCareer(): string {
     const save = this.activeSlot ? this.saves.getSlot(this.activeSlot) : null;
     if (!save) { this.screen = 'home'; return this.renderHome(); }
-    const portrait = PORTRAITS.find((item) => item.id === save.character.portrait) ?? PORTRAITS[0];
-    const createdDate = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(new Date(save.createdAt));
-    return `
-      <div class="day-one-screen">
-        <div class="day-one-heading"><p class="eyebrow"><span></span> INÍCIO DA CARREIRA · SLOT ${save.slotId}</p><div class="day-marker"><small>DIA</small><strong>01</strong></div></div>
-        <div class="day-one-layout">
-          <section class="day-one-hero">
-            <div class="day-one-portrait-wrap">${renderPortrait(portrait.id, 'day-one-portrait', `Retrato de ${save.character.stageName}`, save.character.appearance)}<span class="portrait-rim"></span></div>
-            <div class="day-one-copy"><p class="eyebrow">PRIMEIRO DIA · ${createdDate.toUpperCase()}</p>
-              <h1>O começo<br><span>de tudo.</span></h1>
-              <h2>${escapeHtml(save.character.stageName)}</h2>
-              <p class="day-one-description">Hoje é o primeiro dia da sua carreira. Você ainda não tem reconhecimento. O que existe, por enquanto, é um músico, uma direção sonora e um caminho aberto.</p>
-              <div class="day-one-identity"><span>${escapeHtml(save.character.genre)}</span><i></i><span>${escapeHtml(save.character.instrument)}</span><i></i><span>${save.character.age} anos</span></div>
-            </div>
-          </section>
-          <aside class="day-one-sidebar">
-            <div class="day-one-panel"><p class="eyebrow">PONTO DE PARTIDA</p><div class="starting-stat"><small>DINHEIRO DISPONÍVEL</small><strong>R$ ${save.cash.toLocaleString('pt-BR')}</strong></div><div class="starting-stat"><small>REPUTAÇÃO</small><strong>${save.reputation}</strong></div><div class="starting-stat"><small>STATUS</small><strong>Desconhecido</strong></div></div>
-            <div class="day-one-panel day-one-agenda"><p class="eyebrow">AGENDA · DIA 01</p><div class="agenda-empty"><span>＋</span><strong>Seu primeiro compromisso ainda não foi definido.</strong><small>Esta tela marca o início da carreira. As atividades serão adicionadas nas próximas etapas.</small></div></div>
-          </aside>
-        </div>
-        <div class="day-one-footer"><span><b>01</b> / SUA CARREIRA COMEÇA AQUI</span><div><button class="button button-primary" data-action="enter-apartment"><span>ENTRAR NO APARTAMENTO</span><b>⌂</b></button><button class="button button-secondary" data-action="career-map"><span>EXPLORAR A CIDADE</span><b>⌖</b></button><button class="button button-secondary" data-action="home"><span>VOLTAR AO MENU</span><b>↗</b></button><button class="text-button" data-action="delete-active">EXCLUIR CARREIRA</button></div></div>
-      </div>`;
+    return renderTextCareer(save);
   }
 
   private renderMap(): string {
@@ -282,6 +263,59 @@ export class MenuApp {
           }));
         }
         break;
+      case 'sim-activity': {
+        if (this.activeSlot) {
+          const save = this.saves.getSlot(this.activeSlot);
+          if (save) this.saves.updateCareer(beginActivity(save, target.dataset.value as Activity));
+        }
+        break;
+      }
+      case 'sim-note': {
+        if (this.activeSlot) {
+          const save = this.saves.getSlot(this.activeSlot);
+          if (save) this.saves.updateCareer(playRhythmNote(save, target.dataset.value ?? ''));
+        }
+        break;
+      }
+      case 'sim-theme': {
+        if (this.activeSlot) {
+          const save = this.saves.getSlot(this.activeSlot);
+          if (save) this.saves.updateCareer(chooseSongTheme(save, target.dataset.value ?? ''));
+        }
+        break;
+      }
+      case 'sim-mix': {
+        if (this.activeSlot) {
+          const save = this.saves.getSlot(this.activeSlot);
+          if (save) this.saves.updateCareer(finishRecording(save, target.dataset.value ?? ''));
+        }
+        break;
+      }
+      case 'sim-recruit': {
+        if (this.activeSlot) {
+          const save = this.saves.getSlot(this.activeSlot);
+          if (save) this.saves.updateCareer(recruitMember(save, target.dataset.value ?? ''));
+        }
+        break;
+      }
+      case 'sim-member': {
+        if (this.activeSlot) {
+          const save = this.saves.getSlot(this.activeSlot);
+          const memberId = target.dataset.member ?? '';
+          const actionType = target.dataset.value;
+          if (save && (actionType === 'talk' || actionType === 'encourage' || actionType === 'practice')) {
+            this.saves.updateCareer(interactWithMember(save, memberId, actionType));
+          }
+        }
+        break;
+      }
+      case 'sim-event': {
+        if (this.activeSlot) {
+          const save = this.saves.getSlot(this.activeSlot);
+          if (save) this.saves.updateCareer(resolveBandEvent(save, target.dataset.value ?? ''));
+        }
+        break;
+      }
       case 'career-map': this.selectedMapPlace = 'home'; this.mapFilter = 'all'; this.screen = 'map'; break;
       case 'map-back': this.screen = 'career'; break;
       case 'map-place': this.selectedMapPlace = target.dataset.place ?? 'home'; break;
@@ -316,6 +350,11 @@ export class MenuApp {
 
   showCareerAfterApartment(): void {
     this.screen = 'career';
+    this.render();
+  }
+
+  showCareerMapAfterApartment(): void {
+    this.screen = 'map';
     this.render();
   }
 
