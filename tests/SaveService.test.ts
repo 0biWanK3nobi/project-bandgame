@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SaveService, type StorageLike } from '../src/services/SaveService';
 import type { CharacterProfile } from '../src/data/types';
+import { createInitialSimulation } from '../src/gameplay/Simulation';
+import { unlockBandManager } from '../src/gameplay/ManagerSystem';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -110,6 +112,25 @@ describe('SaveService', () => {
       }
     }));
     expect(new SaveService(storage).getSlot('A')).toBeNull();
+  });
+
+  it('persists manager details, proposal status and contract data', () => {
+    const storage = new MemoryStorage();
+    const service = new SaveService(storage);
+    const created = service.createCareer('A', character);
+    const managerState = unlockBandManager({ ...createInitialSimulation(), fame:500 }, 1);
+    service.updateCareer({ ...created, gameplay: managerState });
+    const reloaded = new SaveService(storage).getSlot('A');
+    expect(reloaded?.gameplay?.manager?.name).toBe('Caio Valença');
+    expect(reloaded?.gameplay?.manager?.offers[0].status).toBe('pending');
+  });
+
+  it('rejects malformed manager offers at the persistence boundary', () => {
+    const service = new SaveService(new MemoryStorage());
+    const created = service.createCareer('A', character);
+    const managerState = unlockBandManager({ ...createInitialSimulation(), fame:500 }, 1);
+    const invalid = { ...managerState, manager: { ...managerState.manager!, trust:101 } };
+    expect(() => service.updateCareer({ ...created, gameplay: invalid })).toThrow('Dados de carreira inválidos');
   });
 
   it('falls back safely when stored JSON is corrupted', () => {
