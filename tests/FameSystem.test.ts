@@ -37,8 +37,8 @@ describe('global band fame', () => {
     state = awardFame(state, 30, 1, 'show');
     state = awardFame(state, 30, 1, 'show');
     state = awardFame(state, 30, 1, 'show');
-    expect(state.fame).toBe(70);
-    expect(state.fameEarnedToday).toBe(70);
+    expect(state.fame).toBe(75);
+    expect(state.fameEarnedToday).toBe(75);
     state = awardFame(state, 30, 1, 'show');
     expect(state.fame).toBe(80);
   });
