@@ -27,17 +27,17 @@ export function renderCareerMap(save: CareerSave, selectedId: string, activeFilt
   const visible = PLACES.filter(place => activeFilter === 'all' || place.group === activeFilter);
   const selected = visible.find(place => place.id === selectedId) ?? visible[0] ?? PLACES[0];
   const markers = visible.map(place => `
-    <button class="city-marker ${place.access === 'locked' ? 'is-locked' : ''} ${place.id === selected.id ? 'is-selected' : ''} ${place.id === 'home' ? 'is-home' : ''}"
+    <button type="button" class="city-marker ${place.access === 'locked' ? 'is-locked' : ''} ${place.id === selected.id ? 'is-selected' : ''} ${place.id === 'home' ? 'is-home' : ''}"
       style="--map-x:${place.x}%;--map-y:${place.y}%" data-action="map-place" data-place="${place.id}"
       aria-pressed="${place.id === selected.id}" aria-label="${esc(place.name)}${place.access === 'locked' ? ', bloqueado' : ''}">
       <span class="marker-symbol">${place.icon}</span><span class="marker-label">${esc(place.name)}</span>
     </button>`).join('');
-  const filters = FILTERS.map(filter => `<button class="map-filter ${activeFilter === filter.id ? 'is-active' : ''}" data-action="map-filter" data-filter="${filter.id}" aria-pressed="${activeFilter === filter.id}">${filter.label}</button>`).join('');
+  const filters = FILTERS.map(filter => `<button type="button" class="map-filter ${activeFilter === filter.id ? 'is-active' : ''}" data-action="map-filter" data-filter="${filter.id}" aria-pressed="${activeFilter === filter.id}">${filter.label}</button>`).join('');
 
   return `
     <div class="career-map-screen">
       <div class="map-heading">
-        <div><button class="back-button" data-action="map-back">← VOLTAR À CARREIRA</button>
+        <div><button type="button" class="back-button" data-action="map-back">← VOLTAR À CARREIRA</button>
           <p class="eyebrow"><span></span> MAPA DA CIDADE · DIA ${String(save.day).padStart(2, '0')}</p>
           <h1>Encontre seu<br><span>próximo passo.</span></h1>
           <p class="map-intro">A cidade está começando a se abrir. Explore os bairros, conheça os espaços musicais e encontre oportunidades para construir sua trajetória.</p>
@@ -87,7 +87,7 @@ export function renderCareerMap(save: CareerSave, selectedId: string, activeFilt
           <h2>${esc(selected.name)}</h2><p class="map-district-name">${selected.district}</p>
           <p class="map-place-description">${selected.description}</p>
           <div class="map-place-distance"><span>⌖</span>${selected.distance}</div>
-          <div class="map-place-action">${selected.access === 'locked' ? 'ACESSO BLOQUEADO · PROGRIDA NA CARREIRA PARA DESCOBRIR ESTE LOCAL' : '<button class="button button-primary" data-action="visit-place" data-place="' + selected.id + '">IR PARA ESTE LOCAL ↗</button>'}</div>
+          <div class="map-place-action">${selected.access === 'locked' ? 'ACESSO BLOQUEADO · PROGRIDA NA CARREIRA PARA DESCOBRIR ESTE LOCAL' : '<button type="button" class="button button-primary" data-action="visit-place" data-place="' + selected.id + '">IR PARA ESTE LOCAL ↗</button>'}</div>
           <div class="map-legend"><span><i class="legend-dot"></i> Mapeado</span><span><i class="legend-dot locked"></i> Bloqueado</span><span><i class="legend-line"></i> Rota</span></div>
         </aside>
       </div>

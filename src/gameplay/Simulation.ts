@@ -2,7 +2,7 @@ import { DEFAULT_APARTMENT_STATE, type BandMember, type BandSimulationState, typ
 import { advanceApartmentTime } from './ApartmentTime';
 
 export type ChallengeType = 'rhythm' | 'composition' | 'mixing' | 'performance';
-export type Activity = 'rehearse' | 'compose' | 'record' | 'show' | 'rest' | 'socialize';
+export type Activity = 'rehearse' | 'compose' | 'record' | 'show' | 'rest' | 'socialize' | 'network' | 'discover' | 'soundcheck';
 import type { CareerLocation, SubstanceId, HealthState } from '../data/types';
 const INITIAL_HEALTH: HealthState = { physical:100, mental:100, dependency:0, intoxication:0, coordination:100, lastUseDay:0 };
 const LOCATIONS: CareerLocation[] = ['apartment','rehearsal','studio','venue','music-shop','record-store'];
@@ -121,11 +121,11 @@ function spendTime(save: CareerSave, state: BandSimulationState, minutes: number
 }
 
 export function beginActivity(save: CareerSave, activity: Activity): CareerSave {
-  if (!['rehearse', 'compose', 'record', 'show', 'rest', 'socialize'].includes(activity)) return save;
+  if (!['rehearse', 'compose', 'record', 'show', 'rest', 'socialize', 'network', 'discover', 'soundcheck'].includes(activity)) return save;
   let state = getSimulation(save);
   if (state.challenge || state.pendingEvent) return save;
   const location = state.currentLocation ?? 'apartment';
-  const permitted: Record<Activity,CareerLocation[]> = { rest:['apartment'], socialize:['apartment','venue','record-store'], rehearse:['apartment','rehearsal'], compose:['apartment','rehearsal'], record:['studio'], show:['venue'] };
+  const permitted: Record<Activity,CareerLocation[]> = { rest:['apartment'], socialize:['apartment','rehearsal','studio','venue','record-store'], network:['venue'], discover:['record-store'], soundcheck:['studio'], rehearse:['apartment','rehearsal'], compose:['apartment','rehearsal'], record:['studio'], show:['venue'] };
   if (!permitted[activity].includes(location)) return { ...save, gameplay: pushLog(state, activity === 'record' ? 'Gravações só podem ser feitas em estúdios.' : activity === 'show' ? 'Apresentações só podem acontecer em palcos e bares.' : 'Essa atividade não está disponível neste local.') };
   if (activity === 'show' && ((state.health?.intoxication ?? 0) >= 35 || (state.health?.coordination ?? 100) < 45)) return { ...save, gameplay: pushLog(state, 'Você não está em condições de se apresentar. Espere os efeitos passarem e recupere a coordenação.') };
   if ((activity === 'show' || activity === 'rehearse') && (state.health?.physical ?? 100) < 15) return { ...save, gameplay: pushLog(state, 'Sua saúde física está muito baixa para uma atividade musical intensa. Descanse e se recupere.') };
@@ -141,6 +141,19 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
     state = pushLog({ ...state, mood: Math.min(100, state.mood + 8), chemistry: Math.min(100, state.chemistry + 5) }, 'Uma conversa ajudou a aliviar a pressão e fortalecer a sintonia.');
     return spendTime(save, state, 30);
   }
+  if (activity === 'network') {
+    state = pushLog({ ...state, mood: Math.min(100, state.mood + 5), chemistry: Math.min(100, state.chemistry + 2) }, 'Você conversou com produtores e organizadores do circuito. Novos contatos começam a reconhecer a banda.');
+    const updated = spendTime(save, state, 35);
+    return { ...updated, reputation: Math.min(100, updated.reputation + 2) };
+  }
+  if (activity === 'discover') {
+    state = pushLog({ ...state, mood: Math.min(100, state.mood + 5), songwriting: Math.min(100, state.songwriting + 2) }, 'Você passou um tempo ouvindo discos e estudando referências. Algumas ideias novas começam a surgir.');
+    return spendTime(save, state, 40);
+  }
+  if (activity === 'soundcheck') {
+    state = pushLog({ ...state, production: Math.min(100, state.production + 2), mood: Math.min(100, state.mood + 2) }, 'Você ajustou níveis, monitoração e posicionamento antes da sessão. O estúdio está pronto para gravar.');
+    return spendTime(save, state, 25);
+  }
   if (state.energy < 12) {
     state = pushLog(state, 'Você está sem energia suficiente. Descanse antes de continuar.');
     return { ...save, gameplay: state };
@@ -150,7 +163,7 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
     : activity === 'compose'
       ? { type: 'composition' as const, step: 0, score: 0, stage: 'theme' as const, selections: [] }
       : activity === 'record'
-        ? { type: 'mixing' as const, step: 0, score: 0, stage: 'balance' as const, selections: [] }
+        ? { type: 'mixing' as const, step: 0, score: 0, stage: 'format' as const, selections: [] }
         : { type: 'performance' as const, step: 0, score: 0, streak: 0, bestStreak: 0, mistakes: 0, pattern: state.musicianship >= 45 ? ['E','G','D','A','G','E','A','D','E'] : ['E','G','D','A','E','G','D'] };
   state = pushLog({ ...state, challenge }, activity === 'rehearse'
     ? 'Ensaio iniciado. Siga a sequência de notas para praticar.'
@@ -199,6 +212,17 @@ export function playRhythmNote(save: CareerSave, note: string, timingQuality = 1
   return isShow ? { ...updated, reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + Math.round(finalScore * 0.5) } : updated;
 }
 
+export const SONG_TITLE_PRESETS: Record<string, string[]> = {
+  Cidade: ['Luzes da Cidade', 'Asfalto Molhado', 'Último Trem'],
+  Liberdade: ['Sem Correntes', 'Ponto de Fuga', 'Céu Aberto'],
+  Memórias: ['O Que Ficou', 'Fotografias', 'Depois do Silêncio'],
+  Conflito: ['Vozes em Choque', 'Linha de Frente', 'Sem Recuar']
+};
+
+export function getSongTitleSuggestions(theme: string): string[] {
+  return SONG_TITLE_PRESETS[theme] ?? ['Sem Título', 'Primeiro Rascunho', 'Outra Direção'];
+}
+
 export function chooseSongTheme(save: CareerSave, choice: string): CareerSave {
   const state = getSimulation(save);
   const challenge = state.challenge;
@@ -210,14 +234,26 @@ export function chooseSongTheme(save: CareerSave, choice: string): CareerSave {
   }
   if (challenge.stage === 'arrangement' && ['Acústico','Pesado','Eletrônico','Minimalista'].includes(choice)) {
     const next = { ...state, challenge: { ...challenge, stage: 'hook' as const, step: 2, selections: [...selections, choice] } };
-    return { ...save, gameplay: pushLog(next, `Arranjo ${choice.toLowerCase()} selecionado. Falta definir a identidade do refrão.`) };
+    return { ...save, gameplay: pushLog(next, `Arranjo ${choice.toLowerCase()} selecionado. Defina a identidade e depois o título da faixa.`) };
   }
   if (challenge.stage !== 'hook' || !['Refrão marcante','Narrativa','Instrumental','Experimental'].includes(choice)) return save;
-  const [theme, arrangement] = selections;
-  const quality = Math.min(100, Math.round(22 + state.songwriting * 0.42 + state.mood * 0.16 + (arrangement === 'Minimalista' ? 5 : arrangement === 'Acústico' ? 4 : 2) + (choice === 'Refrão marcante' ? 7 : choice === 'Experimental' ? 6 : 3)));
-  const titles: Record<string,string> = { Cidade:'Luzes da Cidade', Liberdade:'Sem Correntes', Memórias:'O Que Ficou', Conflito:'Vozes em Choque' };
-  const song = { id: `song-${Date.now()}`, title: titles[theme] ?? 'Nova composição', theme, quality, recorded: false, arrangement, hook: choice };
-  const next = pushLog({ ...state, challenge: null, songs: [...state.songs, song], energy: Math.max(0, state.energy - 12), songwriting: Math.min(100, state.songwriting + 5), mood: Math.max(0, state.mood - 2) }, `"${song.title}" foi estruturada: ${arrangement.toLowerCase()} · ${choice.toLowerCase()} · qualidade inicial ${quality}%.`);
+  const next = { ...state, challenge: { ...challenge, stage: 'title' as const, step: 3, selections: [...selections, choice] } };
+  return { ...save, gameplay: pushLog(next, 'A estrutura musical está pronta. Escolha um título sugerido ou escreva o seu.') };
+}
+
+export function chooseSongTitle(save: CareerSave, rawTitle: string): CareerSave {
+  const state = getSimulation(save);
+  const challenge = state.challenge;
+  const title = rawTitle.trim().replace(/\\s+/g, ' ');
+  if (challenge?.type !== 'composition' || challenge.stage !== 'title' || !title || title.length > 80) return save;
+  if (state.songs.some(song => song.title.toLocaleLowerCase() === title.toLocaleLowerCase())) {
+    return { ...save, gameplay: pushLog(state, 'Já existe uma música com esse título. Escolha outro nome.') };
+  }
+  const [theme, arrangement, hook] = challenge.selections ?? [];
+  if (!theme || !arrangement || !hook) return save;
+  const quality = Math.min(100, Math.round(22 + state.songwriting * 0.42 + state.mood * 0.16 + (arrangement === 'Minimalista' ? 5 : arrangement === 'Acústico' ? 4 : 2) + (hook === 'Refrão marcante' ? 7 : hook === 'Experimental' ? 6 : 3)));
+  const song = { id: `song-${Date.now()}-${state.songs.length}`, title, theme, quality, recorded: false, arrangement, hook };
+  const next = pushLog({ ...state, challenge: null, songs: [...state.songs, song], energy: Math.max(0, state.energy - 12), songwriting: Math.min(100, state.songwriting + 5), mood: Math.max(0, state.mood - 2) }, `"${song.title}" foi estruturada: ${arrangement.toLowerCase()} · ${hook.toLowerCase()} · qualidade inicial ${quality}%.`);
   return spendTime(save, next, 60);
 }
 
@@ -226,19 +262,23 @@ export function finishRecording(save: CareerSave, choice: string): CareerSave {
   const challenge = state.challenge;
   if (challenge?.type !== 'mixing') return save;
   const selections = challenge.selections ?? [];
+  if (challenge.stage === 'format' && ['Demo','Single','Faixa de álbum'].includes(choice)) {
+    return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'balance' as const, step: 1, selections: [choice] } }, `Formato definido: ${choice}. Agora prepare o balanço da gravação.`) };
+  }
   if (challenge.stage === 'balance' && ['Equilibrada','Voz em destaque','Guitarras à frente'].includes(choice)) {
-    return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'effects', step: 1, selections: [choice] } }, `Balanço definido: ${choice}. Escolha agora o tratamento de efeitos.`) };
+    return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'effects', step: 2, selections: [...selections, choice] } }, `Balanço definido: ${choice}. Escolha agora o tratamento de efeitos.`) };
   }
   if (challenge.stage === 'effects' && ['Ambiente','Seca','Saturada'].includes(choice)) {
-    return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'master', step: 2, selections: [...selections, choice] } }, `Efeitos ${choice.toLowerCase()} selecionados. Faça a masterização final.`) };
+    return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'master', step: 3, selections: [...selections, choice] } }, `Efeitos ${choice.toLowerCase()} selecionados. Faça a masterização final.`) };
   }
   if (challenge.stage !== 'master' || !['Quente','Dinâmica','Alta pressão'].includes(choice)) return save;
   const index = state.songs.findIndex((song) => !song.recorded);
   if (index < 0) return { ...save, gameplay: pushLog({ ...state, challenge: null }, 'Não há uma composição pronta para gravar. Componha uma música primeiro.') };
-  const [balance, effects] = selections;
-  const bonus = (balance === 'Equilibrada' ? 7 : 5) + (effects === 'Ambiente' ? 4 : effects === 'Saturada' ? 3 : 2) + (choice === 'Dinâmica' ? 5 : choice === 'Quente' ? 4 : 2);
-  const songs = state.songs.map((song, i) => i === index ? { ...song, quality: Math.min(100, song.quality + bonus), recorded: true, mix: [balance,effects,choice].join(' · ') } : song);
-  const next = pushLog({ ...state, challenge: null, songs, energy: Math.max(0, state.energy - 18), production: Math.min(100, state.production + 6) }, `"${songs[index].title}" foi gravada. Mix: ${balance} · ${effects} · ${choice}. Ganho de qualidade: +${bonus}%.`);
+  const [recordingType, balance, effects] = selections;
+  const formatBonus = recordingType === 'Single' ? 5 : recordingType === 'Faixa de álbum' ? 3 : 0;
+  const bonus = formatBonus + (balance === 'Equilibrada' ? 7 : 5) + (effects === 'Ambiente' ? 4 : effects === 'Saturada' ? 3 : 2) + (choice === 'Dinâmica' ? 5 : choice === 'Quente' ? 4 : 2);
+  const songs = state.songs.map((song, i) => i === index ? { ...song, quality: Math.min(100, song.quality + bonus), recorded: true, recordingType, mix: [balance,effects,choice].join(' · ') } : song);
+  const next = pushLog({ ...state, challenge: null, songs, energy: Math.max(0, state.energy - 18), production: Math.min(100, state.production + 6) }, `"${songs[index].title}" foi gravada como ${recordingType.toLowerCase()}. Mix: ${balance} · ${effects} · ${choice}. Ganho de qualidade: +${bonus}%.`);
   return spendTime(save, next, 90);
 }
 
@@ -319,7 +359,7 @@ export function travelToLocation(save: CareerSave, destination: string): CareerS
 
 export function consumeSubstance(save: CareerSave, id: string): CareerSave {
   const state = getSimulation(save);
-  if (state.currentLocation !== 'apartment' || state.challenge || state.pendingEvent || !(id in SUBSTANCES)) return save;
+  if (!['apartment','rehearsal','studio','venue','record-store'].includes(state.currentLocation ?? 'apartment') || state.challenge || state.pendingEvent || !(id in SUBSTANCES)) return save;
   const item = SUBSTANCES[id as SubstanceId];
   const health = { ...INITIAL_HEALTH, ...(state.health ?? {}) };
   health.physical = Math.max(0, Math.min(100, health.physical + item.physical));
@@ -328,7 +368,7 @@ export function consumeSubstance(save: CareerSave, id: string): CareerSave {
   health.intoxication = Math.max(0, Math.min(100, health.intoxication + item.intoxication));
   health.coordination = Math.max(0, Math.min(100, health.coordination + item.coordination));
   health.lastUseDay = save.day;
-  const next = pushLog({ ...state, health, energy: Math.max(0,Math.min(100,state.energy+item.energy)), mood: Math.max(0,Math.min(100,state.mood+item.mood)), substanceHistory: [...(state.substanceHistory ?? []),{id:id as SubstanceId,day:save.day,label:item.label}].slice(-20) }, 'Consumo registrado: ' + item.label + '. Os efeitos e riscos foram aplicados à saúde.');
+  const next = pushLog({ ...state, health, energy: Math.max(0,Math.min(100,state.energy+item.energy)), mood: Math.max(0,Math.min(100,state.mood+item.mood)), substanceHistory: [...(state.substanceHistory ?? []),{id:id as SubstanceId,day:save.day,label:item.label}].slice(-20) }, 'Consumo registrado em ' + (state.currentLocation ?? 'apartamento') + ': ' + item.label + '. Efeitos imediatos e riscos à saúde foram aplicados.');
   return spendTime(save,next,15);
 }
 
