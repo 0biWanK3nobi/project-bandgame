@@ -236,9 +236,9 @@ export class ApartmentScene extends Phaser.Scene {
 
   private addHotspot(id: string, label: string, x: number, y: number, action: () => void): void {
     this.hotspots.push({ id, label, x, y, action });
-    const marker = this.add.container(x, y).setDepth(45).setSize(120, 28).setInteractive({ useHandCursor: true });
-    const plate = this.add.rectangle(0, 0, 120, 28, 0x202629, .94).setStrokeStyle(1, 0xe0b47c, .9);
-    const caption = this.add.text(0, 0, label.toUpperCase(), { fontFamily: 'monospace', fontSize: '7px', color: '#f4e7d3', align: 'center', wordWrap: { width: 108 } }).setOrigin(.5);
+    const marker = this.add.container(x, y).setDepth(45).setSize(64, 20).setInteractive({ useHandCursor: true });
+    const plate = this.add.rectangle(0, 0, 64, 20, 0x202629, .94).setStrokeStyle(1, 0xe0b47c, .9);
+    const caption = this.add.text(0, 0, label.toUpperCase(), { fontFamily: 'monospace', fontSize: '5px', color: '#f4e7d3', align: 'center', wordWrap: { width: 56 } }).setOrigin(.5);
     marker.add([plate, caption]);
     marker.on('pointerdown', action);
   }
