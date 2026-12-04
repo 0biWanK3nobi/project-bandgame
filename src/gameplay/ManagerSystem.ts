@@ -98,7 +98,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
         state = appendLog(state, 'A proposta "' + offer.title + '" expirou sem resposta.');
         return { ...offer, status: 'expired' };
       }
-      if (offer.status === 'active' && offer.type === 'sponsorship' && day < offer.expiresDay && day > offer.createdDay && (day - offer.createdDay) % 7 === 0) {
+      if (offer.status === 'active' && offer.type === 'sponsorship' && day <= offer.expiresDay && day > offer.createdDay && (day - offer.createdDay) % 7 === 0) {
         cash += offer.weeklyPayout;
         state = appendLog(state, 'Pagamento semanal recebido: R$ ' + offer.weeklyPayout + ' · ' + offer.source + '.');
       }
@@ -168,11 +168,11 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
   let cash = save.cash;
   let nextState: BandSimulationState = state;
   if (offer.type !== 'tour') cash += offer.cashReward;
-  if (!isLongTerm) nextState = managerFame(nextState, offer.fameReward, save.day);
+  if (offer.type !== 'tour') nextState = managerFame(nextState, offer.fameReward, save.day);
   const nextManager: BandManagerState = {
     ...manager,
     trust: Math.min(100, manager.trust + 2),
-    completedDeals: manager.completedDeals + (isLongTerm ? 0 : 1),
+    completedDeals: manager.completedDeals + 1,
     offers: trimOffers(offers)
   };
   const message = isLongTerm
@@ -194,7 +194,7 @@ export function recordManagerShow(save: CareerSave): CareerSave {
     return { ...save, gameplay: appendLog({ ...state, manager: { ...manager, offers } }, 'Etapa da turnê concluída: ' + completedShows + '/' + tour.requiredShows + ' apresentações.') };
   }
   const offers = manager.offers.map((offer) => offer.id === tour.id ? { ...offer, completedShows, status: 'completed' as const } : offer);
-  const rewarded = managerFame({ ...state, manager: { ...manager, offers, completedDeals: manager.completedDeals + 1 } }, tour.fameReward, save.day);
+  const rewarded = managerFame({ ...state, manager: { ...manager, offers } }, tour.fameReward, save.day);
   return {
     ...save,
     cash: save.cash + tour.cashReward,
