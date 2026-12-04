@@ -63,4 +63,35 @@ describe('text-driven band simulation', () => {
     service.updateCareer(progressed);
     expect(getSimulation(new SaveService(storage).getSlot('A')!).songs).toHaveLength(1);
   });
+  it('recruits a musician, charges the fee and improves relationship through support', () => {
+    const initial = createCareer();
+    const candidate = getRecruitableMembers(initial)[0];
+    const recruited = recruitMember(initial, candidate.id);
+    expect(recruited.cash).toBe(160);
+    expect(getSimulation(recruited).members[0]).toMatchObject({ id: candidate.id, bond: 50 });
+    const supported = interactWithMember(recruited, candidate.id, 'encourage');
+    expect(getSimulation(supported).members[0].bond).toBe(57);
+  });
+
+  it('enforces recruitment funds and roster capacity', () => {
+    const initial = createCareer();
+    const poor = recruitMember({ ...initial, cash: 20 }, 'member-guitar');
+    expect(getSimulation(poor).members).toHaveLength(0);
+    let full = initial;
+    for (const id of ['member-guitar', 'member-bass', 'member-drums']) full = recruitMember(full, id);
+    expect(getSimulation(recruitMember(full, 'member-keys')).members).toHaveLength(3);
+  });
+
+  it('queues a branching event after a band activity cycle and applies a choice', () => {
+    let save = recruitMember(createCareer(), 'member-guitar');
+    save = beginActivity(save, 'socialize');
+    save = beginActivity(save, 'socialize');
+    save = beginActivity(save, 'socialize');
+    const event = getSimulation(save).pendingEvent;
+    expect(event).not.toBeNull();
+    const resolved = resolveBandEvent(save, event!.choices[0].id);
+    expect(getSimulation(resolved).pendingEvent).toBeNull();
+    expect(getSimulation(resolved).log[getSimulation(resolved).log.length - 1]).toContain('Decisão tomada');
+  });
+
 });
