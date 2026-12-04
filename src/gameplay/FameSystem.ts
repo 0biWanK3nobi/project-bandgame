@@ -1,0 +1,77 @@
+import type { BandSimulationState, CareerSave } from '../data/types';
+
+export type FameTier = { level: number; title: string; min: number; next: number | null; unlocks: string[] };
+
+export const FAME_TIERS: FameTier[] = [
+  { level: 1, title: 'Desconhecidos', min: 0, next: 100, unlocks: ['Circuito local'] },
+  { level: 2, title: 'Iniciantes', min: 100, next: 250, unlocks: ['Mais convites locais'] },
+  { level: 3, title: 'Conhecidos localmente', min: 250, next: 500, unlocks: ['Público recorrente', 'Entrevistas locais'] },
+  { level: 4, title: 'Promessas locais', min: 500, next: 900, unlocks: ['Contratações melhores', 'Novos eventos locais'] },
+  { level: 5, title: 'Revelação regional', min: 900, next: 1500, unlocks: ['Porto Vesper', 'Festivais regionais'] },
+  { level: 6, title: 'Em ascensão', min: 1500, next: 2400, unlocks: ['Turnês regionais', 'Patrocínios'] },
+  { level: 7, title: 'Nome nacional', min: 2400, next: 3500, unlocks: ['Serra Brava', 'Festivais nacionais'] },
+  { level: 8, title: 'Grandes nomes', min: 3500, next: 5000, unlocks: ['Grandes gravadoras', 'Contratos exclusivos'] },
+  { level: 9, title: 'Estrelas do cenário', min: 5000, next: 7500, unlocks: ['Turnês nacionais', 'Colaborações especiais'] },
+  { level: 10, title: 'Lendas', min: 7500, next: null, unlocks: ['Circuito internacional', 'Eventos históricos'] }
+];
+
+export type CityId = 'hometown' | 'porto-vesper' | 'serra-brava';
+export const CITY_MARKETS: Array<{ id: CityId; name: string; subtitle: string; description: string; unlockFame: number; travelCost: number; travelMinutes: number; identity: string }> = [
+  { id: 'hometown', name: 'Cidade natal', subtitle: 'O começo de tudo', description: 'A cena local onde a banda começou e conquistou seu primeiro público.', unlockFame: 0, travelCost: 0, travelMinutes: 0, identity: 'CIRCUITO LOCAL' },
+  { id: 'porto-vesper', name: 'Porto Vesper', subtitle: 'Noites, cais e cultura independente', description: 'Cidade portuária de vida noturna intensa, clubes pequenos, casas independentes e uma cena alternativa que valoriza identidade e experimentação.', unlockFame: 900, travelCost: 35, travelMinutes: 120, identity: 'MERCADO REGIONAL' },
+  { id: 'serra-brava', name: 'Serra Brava', subtitle: 'Indústria, universidade e grandes palcos', description: 'Polo industrial e universitário com circuito de rock e metal competitivo, festivais de grande porte, produtoras e gravadoras.', unlockFame: 2400, travelCost: 60, travelMinutes: 180, identity: 'MERCADO NACIONAL' }
+];
+
+export function getFameTier(fame: number): FameTier {
+  const safeFame = Number.isFinite(fame) ? Math.max(0, fame) : 0;
+  return [...FAME_TIERS].reverse().find((tier) => safeFame >= tier.min) ?? FAME_TIERS[0];
+}
+
+export function getFameProgress(fame: number): { tier: FameTier; progress: number; remaining: number; next: FameTier | null } {
+  const tier = getFameTier(fame);
+  if (tier.next === null) return { tier, progress: 100, remaining: 0, next: null };
+  const next = FAME_TIERS.find((item) => item.min === tier.next) ?? null;
+  const progress = Math.max(0, Math.min(100, ((fame - tier.min) / (tier.next - tier.min)) * 100));
+  return { tier, progress, remaining: Math.max(0, tier.next - fame), next };
+}
+
+export function getUnlockedCities(fame: number): CityId[] {
+  return CITY_MARKETS.filter((city) => fame >= city.unlockFame).map((city) => city.id);
+}
+
+export function awardFame(state: BandSimulationState, basePoints: number, day: number, source: string): BandSimulationState {
+  const currentFame = Number.isFinite(state.fame) ? Math.max(0, state.fame ?? 0) : 0;
+  const currentDay = state.fameDay ?? day;
+  const earnedToday = currentDay === day ? (state.fameEarnedToday ?? 0) : 0;
+  const dailyRemaining = Math.max(0, 80 - earnedToday);
+  if (dailyRemaining === 0 || !Number.isFinite(basePoints) || basePoints <= 0) return state;
+  const points = Math.min(dailyRemaining, Math.max(1, Math.round(basePoints * (earnedToday < 45 ? 1 : 0.5))));
+  if (points <= 0) return state;
+  const previousTier = getFameTier(currentFame);
+  const fame = currentFame + points;
+  const nextTier = getFameTier(fame);
+  const log = [...(state.log ?? []), `+${points} fama · ${source}.`];
+  if (nextTier.level > previousTier.level) {
+    log.push(`A banda alcançou o nível ${nextTier.level}: ${nextTier.title}.`);
+    if (nextTier.level === 5) log.push('Novo mercado desbloqueado: Porto Vesper.');
+    if (nextTier.level === 7) log.push('Novo mercado desbloqueado: Serra Brava.');
+  }
+  return { ...state, fame, fameDay: day, fameEarnedToday: earnedToday + points, log: log.slice(-8) };
+}
+
+export function travelToCity(save: CareerSave, cityId: string): CareerSave {
+  const state = save.gameplay;
+  const city = CITY_MARKETS.find((item) => item.id === cityId);
+  if (!state || !city) return save;
+  const fame = Number.isFinite(state.fame) ? state.fame ?? 0 : 0;
+  if (fame < city.unlockFame || state.challenge || state.pendingEvent || state.currentCity === city.id) return save;
+  if (save.cash < city.travelCost) {
+    return { ...save, gameplay: { ...state, log: [...state.log, `Você precisa de R$ ${city.travelCost} para viajar até ${city.name}.`].slice(-8) } };
+  }
+  return {
+    ...save,
+    cash: save.cash - city.travelCost,
+    gameplay: { ...state, currentCity: city.id, currentLocation: 'apartment', log: [...state.log, `Viagem concluída: a banda chegou a ${city.name}. O circuito musical local está disponível.`].slice(-8) },
+    updatedAt: new Date().toISOString()
+  };
+}
