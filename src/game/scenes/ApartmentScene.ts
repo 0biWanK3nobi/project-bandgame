@@ -279,18 +279,24 @@ export class ApartmentScene extends Phaser.Scene {
   }
   private snack(): void {
     if (this.state.fridgeStock <= 0) { this.showMessage('A geladeira está vazia. É hora de fazer compras.'); return; }
-    this.changeTime(10); this.state.fridgeStock -= 1; this.state.hunger = clamp(this.state.hunger + 24);
+    this.changeTime(10); this.state.fridgeStock -= 1; this.state.hunger = clamp(this.state.hunger + 24); this.state.energy = clamp(this.state.energy + 4);
     this.finishAction('Você pegou algo para comer na geladeira.');
   }
   private cook(): void {
     if (this.state.fridgeStock <= 0) { this.showMessage('Faltam ingredientes. A geladeira está vazia.'); return; }
     this.changeTime(35); this.state.fridgeStock -= 1; this.state.hunger = clamp(this.state.hunger + 48);
-    this.state.mood = clamp(this.state.mood + 5); this.finishAction('Refeição preparada. Você recuperou parte da energia.');
+    this.state.mood = clamp(this.state.mood + 5); this.state.energy = clamp(this.state.energy + 10); this.finishAction('Refeição preparada. Você recuperou parte da energia.');
   }
   private sleep(): void {
-    this.state.clockMinutes = 8 * 60; this.state.hunger = clamp(this.state.hunger - 20);
-    this.state.energy = 100; this.state.mood = clamp(this.state.mood + 5); this.save.day += 1;
-    this.save.playTimeSeconds += Math.max(0, 1440 - this.state.clockMinutes) * 60;
+    const elapsed = this.state.clockMinutes < 8 * 60
+      ? 8 * 60 - this.state.clockMinutes
+      : 1440 - this.state.clockMinutes + 8 * 60;
+    this.state.clockMinutes = 8 * 60;
+    this.state.hunger = clamp(this.state.hunger - 20);
+    this.state.energy = 100;
+    this.state.mood = clamp(this.state.mood + 5);
+    this.save.day += 1;
+    this.save.playTimeSeconds += elapsed * 60;
     this.finishAction('Você dormiu. Um novo dia começa no apartamento.');
   }
   private practice(): void { this.startCareerActivity('rehearse'); }
