@@ -36,6 +36,8 @@ O loop principal não depende de exploração livre nem de movimentação contí
 - **Palco / bar:** apresentações ao vivo são exclusivas destes locais.
 - **Loja de instrumentos:** compra equipamentos permanentes com dinheiro da carreira.
 - **Saúde do personagem:** saúde física e mental, coordenação, intoxicação e dependência são persistentes. Substâncias ficcionais podem produzir efeitos imediatos positivos e consequências negativas; intoxicação e coordenação também interferem na possibilidade de tocar ao vivo.
+- **Fama global da banda:** dez níveis persistentes de reconhecimento, ganhos por apresentações e lançamentos de álbuns, progressão com retornos decrescentes e limite diário contra repetição abusiva. Fama é separada da reputação já existente.
+- **Expansão para novas cidades:** Porto Vesper é desbloqueada com 900 pontos de fama e Serra Brava com 2.400. Cada mercado possui mapa, estabelecimentos e identidade musical próprios; a viagem exige pagamento e mantém o save compatível.
 
 ### Sistemas preservados
 

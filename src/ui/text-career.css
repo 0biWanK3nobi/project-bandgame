@@ -29,3 +29,9 @@
 .career-map-screen button:active:not(:disabled){transform:translateY(1px)}
 .career-map-screen button:disabled{cursor:not-allowed;opacity:.45}
 @media(prefers-reduced-motion:reduce){.career-map-screen button{transition:none!important;animation:none!important}}
+
+.sim-fame-panel{margin:14px 0;border-color:rgba(200,138,85,.32);background:linear-gradient(110deg,rgba(200,138,85,.07),rgba(255,255,255,.015))}
+.sim-fame-panel .sim-panel-heading{align-items:center}.sim-fame-panel .sim-panel-heading>b{color:var(--amber-light);font:700 13px var(--display);white-space:nowrap}
+.sim-fame-track{height:8px;margin:14px 0 8px;overflow:hidden;background:rgba(255,255,255,.1)}.sim-fame-track i{display:block;height:100%;background:var(--amber);transition:width .25s ease}
+.sim-fame-foot{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:9px}.sim-fame-foot span:last-child{color:var(--teal);text-align:right}
+@media(max-width:480px){.sim-fame-panel .sim-panel-heading{align-items:flex-start;flex-direction:column}.sim-fame-foot{flex-direction:column;gap:4px}.sim-fame-foot span:last-child{text-align:left}}
