@@ -235,7 +235,7 @@ export function resolveBandEvent(save: CareerSave, choiceId: string): CareerSave
   const state = getSimulation(save);
   const event = state.pendingEvent;
   if (!event || !event.choices.some((choice) => choice.id === choiceId)) return save;
-  let next = { ...state, pendingEvent: null };
+  let next: BandSimulationState = { ...state, pendingEvent: null };
   if (event.kind === 'creative-disagreement') {
     next = choiceId === 'compromise'
       ? { ...next, chemistry: Math.min(100, next.chemistry + 5), songwriting: Math.min(100, next.songwriting + 2), members: next.members.map((member) => ({ ...member, bond: Math.min(100, member.bond + 4) })) }
