@@ -1,4 +1,5 @@
-import type { BandMember, BandSimulationState, CareerSave } from '../data/types';
+import { DEFAULT_APARTMENT_STATE, type BandMember, type BandSimulationState, type CareerSave } from '../data/types';
+import { advanceApartmentTime } from './ApartmentTime';
 
 export type ChallengeType = 'rhythm' | 'composition' | 'mixing' | 'performance';
 export type Activity = 'rehearse' | 'compose' | 'record' | 'show' | 'rest' | 'socialize';
@@ -67,22 +68,23 @@ function maybeQueueEvent(state: BandSimulationState): BandSimulationState {
 }
 
 function spendTime(save: CareerSave, state: BandSimulationState, minutes: number): CareerSave {
-  const total = (save.day - 1) * 1440 + (stateTime(save) + minutes);
-  const day = Math.floor(total / 1440) + 1;
-  const minute = total % 1440;
   const progressed = maybeQueueEvent(state);
+  const advanced = advanceApartmentTime(
+    save,
+    save.apartment ?? { ...DEFAULT_APARTMENT_STATE },
+    minutes
+  );
   return {
-    ...save,
-    day,
+    ...advanced.save,
     gameplay: progressed,
-    playTimeSeconds: save.playTimeSeconds + minutes * 60,
     updatedAt: new Date().toISOString(),
-    apartment: save.apartment ? { ...save.apartment, energy: progressed.energy, mood: progressed.mood, bandChemistry: progressed.chemistry, clockMinutes: minute } : save.apartment
+    apartment: save.apartment ? {
+      ...advanced.apartment,
+      energy: progressed.energy,
+      mood: progressed.mood,
+      bandChemistry: progressed.chemistry
+    } : save.apartment
   };
-}
-
-function stateTime(save: CareerSave): number {
-  return save.apartment?.clockMinutes ?? 9 * 60;
 }
 
 export function beginActivity(save: CareerSave, activity: Activity): CareerSave {
