@@ -34,6 +34,7 @@ export class MenuApp {
   private selectedSlot: SlotId | null = null;
   private replacing = false;
   private activeSlot: SlotId | null = null;
+  private rhythmLastTapAt: number | null = null;
   private selectedMapPlace = 'home';
   private mapFilter = 'all';
   private selectedPortrait = 'peep-84';
@@ -266,14 +267,28 @@ export class MenuApp {
       case 'sim-activity': {
         if (this.activeSlot) {
           const save = this.saves.getSlot(this.activeSlot);
-          if (save) this.saves.updateCareer(beginActivity(save, target.dataset.value as Activity));
+          if (save) {
+            const activity = target.dataset.value as Activity;
+            const updated = beginActivity(save, activity);
+            if (updated !== save && (activity === 'rehearse' || activity === 'show')) this.rhythmLastTapAt = null;
+            this.saves.updateCareer(updated);
+          }
         }
         break;
       }
       case 'sim-note': {
         if (this.activeSlot) {
           const save = this.saves.getSlot(this.activeSlot);
-          if (save) this.saves.updateCareer(playRhythmNote(save, target.dataset.value ?? ''));
+          if (save) {
+            const now = performance.now();
+            const interval = this.rhythmLastTapAt === null ? 500 : now - this.rhythmLastTapAt;
+            this.rhythmLastTapAt = now;
+            const deviation = Math.abs(interval - 500);
+            const timingQuality = deviation <= 90 ? 1 : deviation <= 180 ? 0.75 : deviation <= 300 ? 0.4 : 0.1;
+            const updated = playRhythmNote(save, target.dataset.value ?? '', timingQuality);
+            if (updated !== save && !updated.gameplay?.challenge) this.rhythmLastTapAt = null;
+            this.saves.updateCareer(updated);
+          }
         }
         break;
       }
