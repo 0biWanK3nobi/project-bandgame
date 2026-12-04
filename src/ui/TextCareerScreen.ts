@@ -1,9 +1,8 @@
 import type { CareerSave } from '../data/types';
-import { getRecruitableMembers, getSimulation, getSongTitleSuggestions } from '../gameplay/Simulation';
+import { getRecruitableMembers, getSimulation, getSongTitleSuggestions, getShowEconomics } from '../gameplay/Simulation';
 import { renderPortrait } from './Portrait';
 import { PORTRAITS } from '../data/types';
 import { getFameProgress, CITY_MARKETS } from '../gameplay/FameSystem';
-import { getShowEconomics } from '../gameplay/Simulation';
 import { renderManagerPanel } from './ManagerPanel';
 import { INSTRUMENT_CATALOG, ALBUM_BASE_PRODUCTION_COST, ALBUM_PER_TRACK_PRODUCTION_COST, DEMO_RELEASE_COST, SINGLE_RELEASE_COST, getEquipmentQuality, getProductionGrade } from '../gameplay/MusicIndustry';
 
