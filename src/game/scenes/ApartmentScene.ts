@@ -318,11 +318,6 @@ export class ApartmentScene extends Phaser.Scene {
     }
   }
 
-  private returnToCareer(): void {
-    if (!this.persist()) return;
-    this.game.events.emit(GAME_EVENTS.APARTMENT_EXIT);
-  }
-
 
   private openSubstanceMenu(): void {
     const options=[{id:'energy-drink',label:'ENERGÉTICO'},{id:'alcohol',label:'BEBIDA ALCOÓLICA'},{id:'cannabis',label:'CANNABIS'},{id:'stimulant',label:'ESTIMULANTE'}];
@@ -334,62 +329,6 @@ export class ApartmentScene extends Phaser.Scene {
       button.on('pointerdown',()=>{const next=consumeSubstance(this.save,item.id);if(next===this.save){this.showMessage('Ação indisponível neste momento.');return;}try{this.save=this.saves.updateCareer(next);const state=getSimulation(this.save);this.state.energy=state.energy;this.state.mood=state.mood;overlay.destroy(true);this.refreshHud();this.showMessage('Consumo registrado. Os efeitos de saúde foram aplicados.');}catch(error){this.showMessage(error instanceof Error?error.message:'Falha ao salvar.');}});overlay.add(button);});
     const close=this.add.text(cx+135,cy-68,'FECHAR ×',{fontFamily:'monospace',fontSize:'8px',color:'#f0d8ba'}).setOrigin(1,0).setInteractive({useHandCursor:true});close.on('pointerdown',()=>overlay.destroy(true));overlay.add(close);
   }
-  private openWardrobe(): void {
-    const overlay = this.add.container(0, 0).setScrollFactor(0).setDepth(1200);
-    const centerX = this.scale.width / 2;
-    const centerY = this.scale.height / 2;
-    const backdrop = this.add.rectangle(centerX, centerY, this.scale.width, this.scale.height, 0x080b0d, .78)
-      .setInteractive();
-    backdrop.on('pointerdown', () => undefined);
-    overlay.add(backdrop);
-    const panel = this.add.rectangle(centerX, centerY, 320, 176, 0x202629, .98)
-      .setStrokeStyle(2, 0xd0a36e).setInteractive();
-    panel.on('pointerdown', () => undefined);
-    overlay.add(panel);
-    overlay.add(this.add.text(centerX - 140, centerY - 68, 'GUARDA-ROUPA', {
-      fontFamily: 'monospace', fontSize: '12px', color: '#e7bb85', fontStyle: 'bold'
-    }));
-    overlay.add(this.add.text(centerX - 140, centerY - 42, 'Escolha a cor da roupa de palco', {
-      fontFamily: 'monospace', fontSize: '8px', color: '#e8decc'
-    }));
-    const options = [
-      { label: 'AZUL', color: '#304f78' },
-      { label: 'VINHO', color: '#7b3e49' },
-      { label: 'VERDE', color: '#526b4f' },
-      { label: 'VIOLETA', color: '#66507f' },
-      { label: 'OCRE', color: '#8b7956' }
-    ];
-    options.forEach((option, index) => {
-      const x = centerX - 112 + index * 56;
-      const swatch = this.add.rectangle(x, centerY + 4, 38, 38, Number.parseInt(option.color.slice(1), 16))
-        .setStrokeStyle(2, 0xe8decc).setInteractive({ useHandCursor: true });
-      const label = this.add.text(x, centerY + 34, option.label, {
-        fontFamily: 'monospace', fontSize: '6px', color: '#e8decc'
-      }).setOrigin(.5);
-      swatch.on('pointerdown', () => {
-        const current = this.save.character.appearance ?? DEFAULT_OPEN_PEEPS_APPEARANCE;
-        this.save.character = {
-          ...this.save.character,
-          appearance: { ...current, clothingColor: option.color }
-        };
-        try {
-          if (!this.persist()) return;
-          overlay.destroy(true);
-          this.showMessage('Roupa de palco atualizada: ' + option.label + '.');
-        } catch (error) {
-          this.showMessage(error instanceof Error ? error.message : 'Não foi possível salvar a roupa.');
-        }
-      });
-      overlay.add([swatch, label]);
-    });
-    const close = this.add.text(centerX + 137, centerY - 69, 'FECHAR  ×', {
-      fontFamily: 'monospace', fontSize: '8px', color: '#f0d8ba',
-      backgroundColor: '#3a3030', padding: { x: 5, y: 4 }
-    }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
-    close.on('pointerdown', () => overlay.destroy(true));
-    overlay.add(close);
-  }
-
   private changeTime(minutes: number): void {
     const advanced = advanceApartmentTime(this.save, this.state, minutes);
     this.save = advanced.save;
