@@ -225,4 +225,41 @@ describe('text-driven band simulation', () => {
     expect(releaseAlbum(first,'Reedição')).toBe(first);
   });
 
+
+  it('builds a composition through theme, arrangement and hook stages', () => {
+    let save=beginActivity(createCareer(),'compose');
+    save=chooseSongTheme(save,'Cidade');
+    expect(getSimulation(save).challenge?.stage).toBe('arrangement');
+    save=chooseSongTheme(save,'Pesado');
+    expect(getSimulation(save).challenge?.stage).toBe('hook');
+    save=chooseSongTheme(save,'Refrão marcante');
+    expect(getSimulation(save).challenge).toBeNull();
+    expect(getSimulation(save).songs[0]).toMatchObject({theme:'Cidade',arrangement:'Pesado',hook:'Refrão marcante'});
+  });
+
+  it('records a track through balance, effects and mastering stages', () => {
+    let save=chooseSongTheme(chooseSongTheme(chooseSongTheme(beginActivity(createCareer(),'compose'),'Memórias'),'Acústico'),'Narrativa');
+    save=travelToLocation(save,'studio');
+    save=beginActivity(save,'record');
+    save=finishRecording(save,'Voz em destaque');
+    expect(getSimulation(save).challenge?.stage).toBe('effects');
+    save=finishRecording(save,'Ambiente');
+    expect(getSimulation(save).challenge?.stage).toBe('master');
+    save=finishRecording(save,'Dinâmica');
+    expect(getSimulation(save).challenge).toBeNull();
+    expect(getSimulation(save).songs[0]).toMatchObject({recorded:true,mix:'Voz em destaque · Ambiente · Dinâmica'});
+  });
+
+  it('tracks rhythm combos and penalizes broken streaks', () => {
+    let save=beginActivity(createCareer(),'rehearse');
+    const pattern=getSimulation(save).challenge!.pattern!;
+    save=playRhythmNote(save,pattern[0]);
+    save=playRhythmNote(save,pattern[1]);
+    expect(getSimulation(save).challenge?.streak).toBe(2);
+    save=playRhythmNote(save,pattern[2]==='E'?'A':'E');
+    expect(getSimulation(save).challenge?.streak).toBe(0);
+    expect(getSimulation(save).challenge?.mistakes).toBe(1);
+    expect(getSimulation(save).challenge?.bestStreak).toBe(2);
+  });
+
 });
