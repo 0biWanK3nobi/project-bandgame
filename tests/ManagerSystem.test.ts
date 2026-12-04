@@ -111,7 +111,7 @@ describe('band manager', () => {
     const withContract = { ...save, day:8, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[sponsorship], lastProcessedDay:1 } } };
     const result = advanceManagerDay({ ...withContract, day:29 });
     expect(result.cash).toBe(590);
-    expect(result.gameplay?.manager?.offers.find((item) => item.id === 'sponsor')?.status).toBe('completed');
+    expect(result.gameplay?.manager?.offers, JSON.stringify(result.gameplay?.manager?.offers)).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'sponsor', status: 'completed' })]));
     expect(result.gameplay?.manager?.lastMaintenanceDay).toBe(29);
     expect(result.gameplay?.manager?.maintenanceReport).toContain('sintonia da banda precisa de atenção');
   });
