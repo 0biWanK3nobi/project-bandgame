@@ -1,4 +1,5 @@
-import type { BandSimulationState, CareerSave } from '../data/types';
+import { DEFAULT_APARTMENT_STATE, type BandSimulationState, type CareerSave } from '../data/types';
+import { advanceApartmentTime } from './ApartmentTime';
 
 export type FameTier = { level: number; title: string; min: number; next: number | null; unlocks: string[] };
 
@@ -68,10 +69,12 @@ export function travelToCity(save: CareerSave, cityId: string): CareerSave {
   if (save.cash < city.travelCost) {
     return { ...save, gameplay: { ...state, log: [...state.log, `Você precisa de R$ ${city.travelCost} para viajar até ${city.name}.`].slice(-8) } };
   }
+  const advanced = advanceApartmentTime(save, save.apartment ?? { ...DEFAULT_APARTMENT_STATE }, city.travelMinutes);
   return {
-    ...save,
+    ...advanced.save,
     cash: save.cash - city.travelCost,
-    gameplay: { ...state, currentCity: city.id, currentLocation: 'apartment', log: [...state.log, `Viagem concluída: a banda chegou a ${city.name}. O circuito musical local está disponível.`].slice(-8) },
+    apartment: advanced.apartment,
+    gameplay: { ...state, currentCity: city.id, currentLocation: 'apartment', log: [...state.log, `Viagem de ${Math.round(city.travelMinutes / 60)}h concluída: a banda chegou a ${city.name}. O circuito musical local está disponível.`].slice(-8) },
     updatedAt: new Date().toISOString()
   };
 }
