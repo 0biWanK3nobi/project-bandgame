@@ -353,6 +353,11 @@ export class MenuApp {
     this.render();
   }
 
+  showCareerMapAfterApartment(): void {
+    this.screen = 'map';
+    this.render();
+  }
+
   private openCareer(slot: SlotId): void {
     if (!this.saves.getSlot(slot)) return;
     this.activeSlot = slot;
