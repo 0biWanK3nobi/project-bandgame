@@ -265,7 +265,7 @@ describe('text-driven band simulation', () => {
   it('does not release the same recorded tracks in multiple albums', () => {
     const initial=createCareer();
     const base=getSimulation(initial);
-    const ready={...initial,gameplay:{...base,currentLocation:'studio' as const,songs:[
+    const ready={...initial,cash:12000,gameplay:{...base,currentLocation:'studio' as const,songs:[
       {id:'track-1',title:'Faixa 1',theme:'Cidade',quality:70,recorded:true},
       {id:'track-2',title:'Faixa 2',theme:'Memórias',quality:80,recorded:true},
       {id:'track-3',title:'Faixa 3',theme:'Liberdade',quality:90,recorded:true}
