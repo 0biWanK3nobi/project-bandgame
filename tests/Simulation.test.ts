@@ -329,4 +329,31 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(save).challenge?.bestStreak).toBe(2);
   });
 
+
+  it('lets the band sell owned instruments at the music shop using condition-adjusted resale value', () => {
+    let save = travelToLocation({...createCareer(),cash:2000},'music-shop');
+    save = buyInstrument(save,'guitar-entry');
+    const afterBuy = save.cash;
+    save = sellInstrument(save,'guitar-entry');
+    expect(save.cash).toBeGreaterThan(afterBuy);
+    expect(getSimulation(save).instrumentInventory).toHaveLength(0);
+    expect(getSimulation(save).ownedInstruments).not.toContain('guitar-entry');
+  });
+
+  it('releases demos and singles as separate products with distinct costs and fame', () => {
+    const base=createCareer();
+    const state=getSimulation(base);
+    const studio={...base,cash:5000,gameplay:{...state,currentLocation:'studio' as const,songs:[
+      {id:'demo-1',title:'Rascunho',theme:'Cidade',quality:55,recorded:true,recordingType:'Demo'},
+      {id:'single-1',title:'Faixa Principal',theme:'Memórias',quality:88,recorded:true,recordingType:'Single',grade:'A'}
+    ]}};
+    const demo=releaseDemo(studio,'demo-1');
+    expect(demo.cash).toBe(4750);
+    expect(getSimulation(demo).songs[0].releaseStatus).toBe('demo');
+    const single=releaseSingle(studio,'single-1');
+    expect(single.cash).toBe(3750);
+    expect(getSimulation(single).songs[1].releaseStatus).toBe('single');
+    expect(getSimulation(single).fame).toBeGreaterThan(0);
+  });
+
 });
