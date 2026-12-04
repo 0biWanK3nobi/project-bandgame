@@ -157,7 +157,7 @@ describe('text-driven band simulation', () => {
     let save = chooseSongTitle(chooseSongTheme(chooseSongTheme(chooseSongTheme(beginActivity(createCareer(), 'compose'), 'Cidade'), 'Acústico'), 'Refrão marcante'), 'Luzes da Cidade');
     save = travelToLocation(save,'studio');
     const initialQuality = getSimulation(save).songs[0].quality;
-    save = finishRecording(finishRecording(finishRecording(beginActivity(save, 'record'), 'Equilibrada'), 'Ambiente'), 'Dinâmica');
+    save = finishRecording(finishRecording(finishRecording(finishRecording(beginActivity(save, 'record'), 'Demo'), 'Equilibrada'), 'Ambiente'), 'Dinâmica');
     expect(getSimulation(save).songs[0].recorded).toBe(true);
     expect(getSimulation(save).songs[0].quality).toBeGreaterThan(initialQuality);
   });
@@ -289,13 +289,15 @@ describe('text-driven band simulation', () => {
     let save=chooseSongTitle(chooseSongTheme(chooseSongTheme(chooseSongTheme(beginActivity(createCareer(),'compose'),'Memórias'),'Acústico'),'Narrativa'),'Fotografias');
     save=travelToLocation(save,'studio');
     save=beginActivity(save,'record');
+    save=finishRecording(save,'Single');
+    expect(getSimulation(save).challenge?.stage).toBe('balance');
     save=finishRecording(save,'Voz em destaque');
     expect(getSimulation(save).challenge?.stage).toBe('effects');
     save=finishRecording(save,'Ambiente');
     expect(getSimulation(save).challenge?.stage).toBe('master');
     save=finishRecording(save,'Dinâmica');
     expect(getSimulation(save).challenge).toBeNull();
-    expect(getSimulation(save).songs[0]).toMatchObject({recorded:true,mix:'Voz em destaque · Ambiente · Dinâmica'});
+    expect(getSimulation(save).songs[0]).toMatchObject({recorded:true,recordingType:'Single',mix:'Voz em destaque · Ambiente · Dinâmica'});
   });
 
   it('weights rhythm results by cadence timing as well as correct notes', () => {
