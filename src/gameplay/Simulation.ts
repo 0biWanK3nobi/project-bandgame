@@ -493,7 +493,8 @@ export function releaseSingle(save: CareerSave, songId: string): CareerSave {
   const advanced=spendTime({...save,cash:save.cash-SINGLE_RELEASE_COST},next,60);
   const fameState=awardFame(getSimulation(advanced),65+Math.round(song.quality*.12),advanced.day,'lançamento de single');
   const fanState=awardFans(fameState,8+Math.round(song.quality*.25),advanced.day,'lançamento de single');
-  return {...advanced,gameplay:fanState,reputation:Math.min(100,advanced.reputation+Math.round(song.quality/20))};
+  const singlePayout=Math.round(80+Math.min(1200,(fanState.fans??0)*.06)+song.quality*1.2);
+  return {...advanced,gameplay:pushLog(fanState,'Repasse inicial de vendas do single: R$ '+singlePayout.toLocaleString('pt-BR')+'.'),reputation:Math.min(100,advanced.reputation+Math.round(song.quality/20)),cash:advanced.cash+singlePayout};
 }
 
 export function releaseAlbum(save: CareerSave, title: string): CareerSave {
@@ -511,8 +512,8 @@ export function releaseAlbum(save: CareerSave, title: string): CareerSave {
   const fameState=awardReleaseFame(getSimulation(advanced),250+Math.round(quality*1.5),advanced.day,'lançamento de álbum');
   const fanState=awardFans(fameState,20+Math.round(quality*.7),advanced.day,'lançamento de álbum');
   const royalty=getManagerRoyaltyPercent(fanState);
-  const albumPayout=Math.round(900*(1-royalty/100));
-  return {...advanced,gameplay:fanState,reputation:Math.min(100,advanced.reputation+12),cash:advanced.cash+albumPayout};
+  const albumPayout=Math.round((900+Math.min(2500,(fanState.fans??0)*.12))*(1-royalty/100));
+  return {...advanced,gameplay:pushLog(fanState,'Repasse inicial de vendas do álbum: R$ '+albumPayout.toLocaleString('pt-BR')+'.'),reputation:Math.min(100,advanced.reputation+12),cash:advanced.cash+albumPayout};
 }
 
 export function saveSimulation(save: CareerSave): CareerSave {
