@@ -281,10 +281,11 @@ export class MenuApp {
           const save = this.saves.getSlot(this.activeSlot);
           if (save) {
             const now = performance.now();
-            const interval = this.rhythmLastTapAt === null ? 500 : now - this.rhythmLastTapAt;
+            const isFirstTap = this.rhythmLastTapAt === null;
+            const interval = isFirstTap ? 500 : now - this.rhythmLastTapAt!;
             this.rhythmLastTapAt = now;
             const deviation = Math.abs(interval - 500);
-            const timingQuality = deviation <= 90 ? 1 : deviation <= 180 ? 0.75 : deviation <= 300 ? 0.4 : 0.1;
+            const timingQuality = isFirstTap ? 0.75 : deviation <= 90 ? 1 : deviation <= 180 ? 0.75 : deviation <= 300 ? 0.4 : 0.1;
             const updated = playRhythmNote(save, target.dataset.value ?? '', timingQuality);
             if (updated !== save && !updated.gameplay?.challenge) this.rhythmLastTapAt = null;
             this.saves.updateCareer(updated);
