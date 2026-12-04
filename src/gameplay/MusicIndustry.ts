@@ -25,13 +25,18 @@ export const INSTRUMENT_CATALOG: InstrumentProduct[] = [
 {id:'pedal-drive',category:'effects',name:'Overdrive Classic',brand:'Toneworks',quality:52,price:740,description:'Drive orgânico para guitarras.'},
 {id:'pedal-multi',category:'effects',name:'Multi FX Studio',brand:'Toneworks',quality:78,price:2300,description:'Processamento versátil para palco e estúdio.'}
 ];
+export const ALBUM_BASE_PRODUCTION_COST = 6500;
+export const ALBUM_PER_TRACK_PRODUCTION_COST = 1100;
+export const DEMO_RELEASE_COST = 250;
+export const SINGLE_RELEASE_COST = 1250;
+
 export function getProductionGrade(score:number):string {
  const n=Math.max(0,Math.min(100,Number.isFinite(score)?score:0));
  return n>=97?'S':n>=92?'A+':n>=86?'A':n>=80?'B+':n>=72?'B':n>=64?'C+':n>=55?'C':n>=42?'D':'E';
 }
 export function getEquipmentQuality(inventory:Array<{quality:number;condition:number}>,legacyIds:string[]=[]):number {
  if(!inventory.length) return legacyIds.length?30:22;
- const weighted=inventory.map(item=>item.quality*(0.55+Math.max(0,Math.min(100,item.condition))/220));
+ const weighted=inventory.map(item=>Math.max(0,Math.min(100,item.quality))*(0.5+Math.max(0,Math.min(100,item.condition))/200));
  return Math.round(weighted.reduce((a,b)=>a+b,0)/weighted.length);
 }
 export function getProductionEquipmentBonus(inventory:Array<{quality:number;condition:number}>,legacyIds:string[]=[]):number {
