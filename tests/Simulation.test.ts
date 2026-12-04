@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SaveService, type StorageLike } from '../src/services/SaveService';
 import type { CharacterProfile } from '../src/data/types';
-import { beginActivity, chooseSongTheme, chooseSongTitle, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum } from '../src/gameplay/Simulation';
+import { beginActivity, chooseSongTheme, chooseSongTitle, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, releaseAlbum, releaseDemo, releaseSingle } from '../src/gameplay/Simulation';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -45,16 +45,17 @@ describe('text-driven band simulation', () => {
   it('allows instrument purchases only at the music shop', () => {
     const initial=createCareer();
     expect(buyInstrument(initial,'guitar')).toBe(initial);
-    const shop=travelToLocation(initial,'music-shop');
-    const bought=buyInstrument(shop,'guitar');
-    expect(getSimulation(bought).ownedInstruments).toContain('guitar');
-    expect(bought.cash).toBe(70);
+    const shop=travelToLocation({...initial,cash:1000},'music-shop');
+    const bought=buyInstrument(shop,'guitar-entry');
+    expect(getSimulation(bought).ownedInstruments).toContain('guitar-entry');
+    expect(getSimulation(bought).instrumentInventory?.[0]).toMatchObject({quality:28,condition:100});
+    expect(bought.cash).toBe(820);
   });
 
   it('releases an album only at a studio after three recorded tracks', () => {
     const initial=createCareer();
     const base=getSimulation(initial);
-    const ready={...initial,gameplay:{...base,currentLocation:'studio' as const,songs:[
+    const ready={...initial,cash:12000,gameplay:{...base,currentLocation:'studio' as const,songs:[
       {id:'track-1',title:'Faixa 1',theme:'Cidade',quality:70,recorded:true},
       {id:'track-2',title:'Faixa 2',theme:'Memórias',quality:80,recorded:true},
       {id:'track-3',title:'Faixa 3',theme:'Liberdade',quality:90,recorded:true}
@@ -62,6 +63,9 @@ describe('text-driven band simulation', () => {
     const album=releaseAlbum(ready,'Primeiro Álbum');
     expect(getSimulation(album).albums).toHaveLength(1);
     expect(getSimulation(album).albums![0].trackIds).toHaveLength(3);
+    expect(getSimulation(album).albums![0].productionCost).toBe(9800);
+    expect(getSimulation(album).fame).toBeGreaterThanOrEqual(250);
+    expect(album.cash).toBeLessThan(12000);
   });
   it('starts activities as explicit interactive challenges', () => {
     const save = beginActivity(createCareer(), 'rehearse');
