@@ -89,6 +89,9 @@ describe('text-driven band simulation', () => {
     save = beginActivity(save, 'socialize');
     const event = getSimulation(save).pendingEvent;
     expect(event).not.toBeNull();
+    const blocked = beginActivity(save, 'rest');
+    expect(getSimulation(blocked).pendingEvent).not.toBeNull();
+    expect(blocked.day).toBe(save.day);
     const resolved = resolveBandEvent(save, event!.choices[0].id);
     expect(getSimulation(resolved).pendingEvent).toBeNull();
     expect(getSimulation(resolved).log[getSimulation(resolved).log.length - 1]).toContain('Decisão tomada');
