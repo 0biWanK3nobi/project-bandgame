@@ -96,7 +96,7 @@ export interface BandSimulationState {
   musicianship: number;
   songwriting: number;
   production: number;
-  songs: Array<{ id: string; title: string; theme: string; quality: number; recorded: boolean }>;
+  songs: Array<{ id: string; title: string; theme: string; quality: number; recorded: boolean; arrangement?: string; hook?: string; mix?: string }>;
   members: BandMember[];
   activityCount: number;
   pendingEvent: BandEvent | null;
@@ -107,6 +107,11 @@ export interface BandSimulationState {
     score: number;
     pattern?: string[];
     theme?: string;
+    stage?: 'theme' | 'arrangement' | 'hook' | 'balance' | 'effects' | 'master';
+    selections?: string[];
+    streak?: number;
+    bestStreak?: number;
+    mistakes?: number;
   };
 }
 
