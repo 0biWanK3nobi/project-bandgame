@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import type { BandManagerOffer, CareerSave } from '../src/data/types';
+import { createInitialSimulation } from '../src/gameplay/Simulation';
+import {
+  advanceManagerDay,
+  ensureBandManager,
+  getManagerRoyaltyPercent,
+  recordManagerShow,
+  respondToManagerOffer,
+  unlockBandManager
+} from '../src/gameplay/ManagerSystem';
+
+const makeSave = (fame = 500, day = 1, cash = 250): CareerSave => ({
+  schemaVersion: 1,
+  slotId: 'A',
+  character: { realName: 'Teste', stageName: 'The Testers', age: 22, genre: 'Rock', instrument: 'Guitarra', portrait: 'ember', difficulty: 'Clássica' },
+  createdAt: '2026-12-04T00:00:00.000Z',
+  updatedAt: '2026-12-04T00:00:00.000Z',
+  day,
+  cash,
+  reputation: 0,
+  careerStage: 'Desconhecido',
+  playTimeSeconds: 0,
+  gameplay: { ...createInitialSimulation(), fame, fameDay: day, fameEarnedToday: 0 }
+});
+
+const offer = (overrides: Partial<BandManagerOffer> = {}): BandManagerOffer => ({
+  id: 'test-offer',
+  type: 'record-label',
+  title: 'Contrato de selo independente',
+  source: 'Selo Teste',
+  description: 'Contrato para um lançamento.',
+  terms: 'Adiantamento de R$ 400 e comissão de 18%.',
+  createdDay: 1,
+  expiresDay: 31,
+  status: 'active',
+  cashReward: 400,
+  fameReward: 20,
+  weeklyPayout: 0,
+  commissionPercent: 18,
+  durationDays: 30,
+  requiredShows: 0,
+  completedShows: 0,
+  ...overrides
+});
+
+describe('band manager', () => {
+  it('unlocks automatically at 500 fame and creates an initial inbox', () => {
+    const locked = unlockBandManager({ ...createInitialSimulation(), fame: 499 }, 1);
+    expect(locked.manager).toBeUndefined();
+
+    const unlocked = unlockBandManager({ ...createInitialSimulation(), fame: 500 }, 1);
+    expect(unlocked.manager?.name).toBe('Caio Valença');
+    expect(unlocked.manager?.offers.map((item) => item.type)).toEqual(['interview', 'radio']);
+  });
+
+  it('backfills the manager for older saves that already reached level four', () => {
+    const state = ensureBandManager({ ...createInitialSimulation(), fame: 620 }, 4);
+    expect(state.manager?.hiredDay).toBe(4);
+  });
+
+  it('accepts one-off opportunities and applies their cash and fame rewards', () => {
+    const save = makeSave();
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const result = respondToManagerOffer({ ...save, gameplay: { ...save.gameplay!, manager } }, manager.offers[0].id, 'accept');
+    expect(result.cash).toBe(320);
+    expect(result.gameplay?.fame).toBe(516);
+    expect(result.gameplay?.manager?.offers[0].status).toBe('completed');
+    expect(result.gameplay?.manager?.completedDeals).toBe(1);
+  });
+
+  it('allows proposals to be declined without paying or awarding fame', () => {
+    const save = makeSave();
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const result = respondToManagerOffer({ ...save, gameplay: { ...save.gameplay!, manager } }, manager.offers[0].id, 'decline');
+    expect(result.cash).toBe(save.cash);
+    expect(result.gameplay?.fame).toBe(500);
+    expect(result.gameplay?.manager?.trust).toBe(49);
+    expect(result.gameplay?.manager?.declinedDeals).toBe(1);
+  });
+
+  it('activates label contracts and applies their royalty to album revenue', () => {
+    const save = makeSave(900);
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const label = offer();
+    const withOffer = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers: [label] } } };
+    const accepted = respondToManagerOffer(withOffer, label.id, 'accept');
+    expect(accepted.cash).toBe(650);
+    expect(accepted.gameplay?.manager?.offers[0].status).toBe('active');
+    expect(getManagerRoyaltyPercent(accepted.gameplay!)).toBe(18);
+  });
+
+  it('pays sponsorship installments and performs weekly maintenance reviews', () => {
+    const save = makeSave();
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const sponsorship = offer({ id:'sponsor', type:'sponsorship', title:'Apoio semanal', status:'active', createdDay:1, expiresDay:29, cashReward:0, fameReward:0, weeklyPayout:85, commissionPercent:0, durationDays:28 });
+    const withContract = { ...save, day:8, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[sponsorship], lastProcessedDay:1 } } };
+    const result = advanceManagerDay(withContract);
+    expect(result.cash).toBe(335);
+    expect(result.gameplay?.manager?.lastMaintenanceDay).toBe(8);
+    expect(result.gameplay?.manager?.maintenanceReport).toContain('Revisão semanal concluída');
+  });
+
+  it('expires unanswered proposals and records the status', () => {
+    const save = makeSave();
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const pending = { ...manager.offers[0], expiresDay:2 };
+    const result = advanceManagerDay({ ...save, day:3, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[pending], lastProcessedDay:1 } } });
+    expect(result.gameplay?.manager?.offers.find((item) => item.id === pending.id)?.status).toBe('expired');
+  });
+
+  it('completes a three-show tour and pays the negotiated fee', () => {
+    const save = makeSave();
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const tour = offer({ id:'tour', type:'tour', title:'Mini turnê', status:'active', cashReward:620, fameReward:58, commissionPercent:0, durationDays:18, requiredShows:3 });
+    let result = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[tour] } } };
+    result = recordManagerShow(result);
+    expect(result.gameplay?.manager?.offers[0].completedShows).toBe(1);
+    result = recordManagerShow(result);
+    result = recordManagerShow(result);
+    expect(result.cash).toBe(870);
+    expect(result.gameplay?.manager?.offers[0].status).toBe('completed');
+    expect(result.gameplay?.fame).toBe(558);
+  });
+});
