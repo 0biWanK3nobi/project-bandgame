@@ -1,7 +1,7 @@
 import { DEFAULT_APARTMENT_STATE, type BandMember, type BandSimulationState, type CareerSave } from '../data/types';
 import { advanceApartmentTime } from './ApartmentTime';
 import { awardFame, awardReleaseFame } from './FameSystem';
-import { INSTRUMENT_CATALOG, getEquipmentQuality, getProductionGrade, getProductionEquipmentBonus, type OwnedInstrument } from './MusicIndustry';
+import { INSTRUMENT_CATALOG, ALBUM_BASE_PRODUCTION_COST, ALBUM_PER_TRACK_PRODUCTION_COST, DEMO_RELEASE_COST, SINGLE_RELEASE_COST, getEquipmentQuality, getProductionGrade, getProductionEquipmentBonus, type OwnedInstrument } from './MusicIndustry';
 import { advanceManagerDay, ensureBandManager, getManagerRoyaltyPercent, recordManagerShow } from './ManagerSystem';
 
 export type ChallengeType = 'rhythm' | 'composition' | 'mixing' | 'performance';
@@ -58,14 +58,34 @@ export function getSimulation(save: CareerSave): BandSimulationState {
     })(),
     substanceHistory: Array.isArray(state.substanceHistory) ? state.substanceHistory.slice(-20) : [],
     albums: Array.isArray(state.albums) ? state.albums : [],
-    ownedInstruments: Array.isArray(state.ownedInstruments) ? state.ownedInstruments : [],
-    instrumentInventory: Array.isArray(state.instrumentInventory) ? state.instrumentInventory.filter((item): item is OwnedInstrument => Boolean(item && typeof item.id === 'string' && Number.isFinite(item.quality) && Number.isFinite(item.condition))) : [],
+    ownedInstruments: [],
+    instrumentInventory: (() => {
+      const legacyIds: Record<string,string> = { guitar:'guitar-entry', bass:'bass-entry', drums:'drums-entry', keyboard:'keys-entry', keys:'keys-entry', microphone:'mic-entry' };
+      const rawIds = Array.isArray(state.ownedInstruments) ? state.ownedInstruments.filter((id): id is string => typeof id === 'string') : [];
+      const rawInventory = Array.isArray(state.instrumentInventory) ? state.instrumentInventory : [];
+      const migrated = rawIds.map(id => legacyIds[id] ?? id);
+      const inventory = new Map<string,OwnedInstrument>();
+      for (const raw of rawInventory) {
+        if (!raw || typeof raw.id !== 'string') continue;
+        const product = INSTRUMENT_CATALOG.find(item => item.id === raw.id);
+        if (!product) continue;
+        const condition = Number.isFinite(raw.condition) ? Math.max(0,Math.min(100,Math.round(raw.condition))) : 75;
+        const acquiredDay = Number.isInteger(raw.acquiredDay) && raw.acquiredDay >= 0 ? raw.acquiredDay : save.day;
+        inventory.set(product.id,{...product,condition,acquiredDay});
+      }
+      for (const id of migrated) {
+        const product = INSTRUMENT_CATALOG.find(item => item.id === id);
+        if (product && !inventory.has(id)) inventory.set(id,{...product,condition:75,acquiredDay:save.day});
+      }
+      return [...inventory.values()];
+    })(),
     songs: Array.isArray(state.songs) ? state.songs : [],
     members: Array.isArray(state.members) ? state.members : [],
     activityCount: Number.isInteger(state.activityCount) ? state.activityCount : 0,
     pendingEvent: state.pendingEvent ?? null,
     log: Array.isArray(state.log) ? state.log.slice(-8) : []
   };
+  normalized.ownedInstruments = normalized.instrumentInventory.map(item => item.id);
   return ensureBandManager(normalized, save.day);
 }
 
@@ -414,18 +434,18 @@ export function sellInstrument(save: CareerSave, id: string): CareerSave {
 
 export function releaseDemo(save: CareerSave, songId: string): CareerSave {
   const state=getSimulation(save), song=state.songs.find(item=>item.id===songId);
-  if(state.currentLocation!=='studio'||state.challenge||state.pendingEvent||!song?.recorded||song.recordingType!=='Demo'||song.releaseStatus||save.cash<250)return save;
+  if(state.currentLocation!=='studio'||state.challenge||state.pendingEvent||!song?.recorded||song.recordingType!=='Demo'||song.releaseStatus||save.cash<DEMO_RELEASE_COST)return save;
   const next=pushLog({...state,songs:state.songs.map(item=>item.id===songId?{...item,releaseStatus:'demo' as const}:item)},'Demo "'+song.title+'" lançada de forma independente. A resposta do público começa a ser medida.');
-  const advanced=spendTime({...save,cash:save.cash-250},next,30);
+  const advanced=spendTime({...save,cash:save.cash-DEMO_RELEASE_COST},next,30);
   const fameState=awardFame(getSimulation(advanced),10,advanced.day,'lançamento de demo');
   return {...advanced,gameplay:fameState,reputation:Math.min(100,advanced.reputation+1)};
 }
 
 export function releaseSingle(save: CareerSave, songId: string): CareerSave {
   const state=getSimulation(save), song=state.songs.find(item=>item.id===songId);
-  if(state.currentLocation!=='studio'||state.challenge||state.pendingEvent||!song?.recorded||song.recordingType!=='Single'||song.releaseStatus||save.cash<1250)return save;
+  if(state.currentLocation!=='studio'||state.challenge||state.pendingEvent||!song?.recorded||song.recordingType!=='Single'||song.releaseStatus||save.cash<SINGLE_RELEASE_COST)return save;
   const next=pushLog({...state,songs:state.songs.map(item=>item.id===songId?{...item,releaseStatus:'single' as const}:item)},'Single "'+song.title+'" lançado. Nota '+(song.grade??getProductionGrade(song.quality))+'.');
-  const advanced=spendTime({...save,cash:save.cash-1250},next,60);
+  const advanced=spendTime({...save,cash:save.cash-SINGLE_RELEASE_COST},next,60);
   const fameState=awardFame(getSimulation(advanced),65+Math.round(song.quality*.12),advanced.day,'lançamento de single');
   return {...advanced,gameplay:fameState,reputation:Math.min(100,advanced.reputation+Math.round(song.quality/20))};
 }
@@ -434,7 +454,7 @@ export function releaseAlbum(save: CareerSave, title: string): CareerSave {
   const state=getSimulation(save);
   const alreadyReleased = new Set((state.albums ?? []).flatMap(album => album.trackIds));
   const tracks=state.songs.filter(song=>song.recorded&&song.recordingType!=='Single'&&song.recordingType!=='Demo'&&!song.releaseStatus&&!alreadyReleased.has(song.id)).slice(-3);
-  const cost=6500+tracks.length*1100;
+  const cost=ALBUM_BASE_PRODUCTION_COST+tracks.length*ALBUM_PER_TRACK_PRODUCTION_COST;
   if(state.currentLocation!=='studio'||state.challenge||state.pendingEvent||tracks.length<3||!title.trim()||title.trim().length>40)return save;
   if(save.cash<cost)return {...save,gameplay:pushLog(state,'Produzir e lançar um álbum exige R$ '+cost.toLocaleString('pt-BR')+'. Faltam R$ '+(cost-save.cash).toLocaleString('pt-BR')+'.')};
   const quality=Math.round(tracks.reduce((sum,song)=>sum+song.quality,0)/tracks.length);
