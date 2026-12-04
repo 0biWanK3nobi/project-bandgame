@@ -223,7 +223,7 @@ export class ApartmentScene extends Phaser.Scene {
     this.addHotspot('Gravar uma demo', 22 * TILE + 4, 16 * TILE + 8, () => this.recordDemo());
     this.addHotspot('Mixar uma gravação', 25 * TILE, 19 * TILE + 8, () => this.mixTrack());
     this.addHotspot('Usar o banheiro', 20 * TILE, 16 * TILE, () => this.refresh());
-    this.addHotspot('Planejar a carreira', 4 * TILE, 18 * TILE, () => this.showMessage('Agenda e planejamento serão aprofundados no sistema de carreira.'));
+    this.addHotspot('Planejar a carreira', 4 * TILE, 18 * TILE, () => this.openCareerMap());
   }
 
   private addHotspot(label: string, x: number, y: number, action: () => void): void {
@@ -330,6 +330,11 @@ export class ApartmentScene extends Phaser.Scene {
   private returnToCareer(): void {
     this.persist();
     this.game.events.emit(GAME_EVENTS.APARTMENT_EXIT);
+  }
+
+  private openCareerMap(): void {
+    this.persist();
+    this.game.events.emit(GAME_EVENTS.APARTMENT_MAP);
   }
 
   private changeTime(minutes: number): void {
