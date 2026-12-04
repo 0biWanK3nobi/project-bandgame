@@ -386,7 +386,8 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(released).fameEarnedToday).toBeGreaterThan(80);
     const storage = new MemoryStorage();
     const service = new SaveService(storage);
-    service.saveSlot(released);
+    service.createCareer('A', character);
+    service.updateCareer(released);
     expect(service.getSlot(released.slotId)).not.toBeNull();
   });
 
