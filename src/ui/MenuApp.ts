@@ -15,7 +15,7 @@ import { renderCareerMap } from './CareerMap';
 import type { OpenPeepsAppearance } from '../data/types';
 import { KENNEY_ASSET_URLS, renderKenneyPrompt } from './KenneyAssets';
 import { GAME_EVENTS } from '../game/SceneKeys';
-import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, recruitMember, interactWithMember, resolveBandEvent, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum, type Activity } from '../gameplay/Simulation';
+import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, recruitMember, interactWithMember, resolveBandEvent, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum, interactWithRomance, type Activity } from '../gameplay/Simulation';
 import { renderTextCareer } from './TextCareerScreen';
 
 type Screen = 'home' | 'new-career' | 'load' | 'character' | 'career' | 'map' | 'settings' | 'credits';
@@ -329,6 +329,15 @@ export class MenuApp {
         if (this.activeSlot) {
           const save = this.saves.getSlot(this.activeSlot);
           if (save) this.saves.updateCareer(resolveBandEvent(save, target.dataset.value ?? ''));
+        }
+        break;
+      }
+      case 'romance-action': {
+        if (this.activeSlot) {
+          const save = this.saves.getSlot(this.activeSlot);
+          const characterId = target.dataset.character ?? '';
+          const romanceAction = target.dataset.value ?? '';
+          if (save) this.saves.updateCareer(interactWithRomance(save, characterId, romanceAction));
         }
         break;
       }
