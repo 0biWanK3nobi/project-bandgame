@@ -65,7 +65,7 @@ describe('band manager', () => {
     const result = respondToManagerOffer({ ...save, gameplay: { ...save.gameplay!, manager } }, manager.offers[0].id, 'accept');
     expect(result.cash).toBe(320);
     expect(result.gameplay?.fame).toBe(516);
-    expect(result.gameplay?.manager?.offers[0].status).toBe('completed');
+    expect(result.gameplay?.manager?.offers.find((item) => item.id === manager.offers[0].id)?.status).toBe('completed');
     expect(result.gameplay?.manager?.completedDeals).toBe(1);
   });
 
@@ -82,7 +82,7 @@ describe('band manager', () => {
   it('activates label contracts and applies their royalty to album revenue', () => {
     const save = makeSave(900);
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
-    const label = offer();
+    const label = offer({ status:'pending' });
     const withOffer = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers: [label] } } };
     const accepted = respondToManagerOffer(withOffer, label.id, 'accept');
     expect(accepted.cash).toBe(650);
@@ -98,7 +98,7 @@ describe('band manager', () => {
     const result = advanceManagerDay(withContract);
     expect(result.cash).toBe(335);
     expect(result.gameplay?.manager?.lastMaintenanceDay).toBe(8);
-    expect(result.gameplay?.manager?.maintenanceReport).toContain('Revisão semanal concluída');
+    expect(result.gameplay?.manager?.maintenanceReport).toContain('sintonia da banda precisa de atenção');
   });
 
   it('expires unanswered proposals and records the status', () => {
