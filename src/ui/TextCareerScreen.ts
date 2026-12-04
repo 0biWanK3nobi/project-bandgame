@@ -47,6 +47,6 @@ export function renderTextCareer(save: CareerSave): string {
       </div>
       <div class="sim-main-grid sim-band-grid"><section class="sim-panel"><div class="sim-panel-heading"><div><p class="sim-kicker">FORMAÇÃO</p><h2>Integrantes</h2></div><b>${state.members.length}/3</b></div><div class="sim-member-list">${members}</div></section><section class="sim-panel"><div class="sim-panel-heading"><div><p class="sim-kicker">RECRUTAMENTO</p><h2>Conheça músicos</h2></div></div><div class="sim-recruit-list">${recruitment}</div><small class="sim-hint">Entrada: R$ 90 · máximo de três integrantes além do protagonista.</small></section></div>
       <section class="sim-panel sim-journal"><div class="sim-panel-heading"><div><p class="sim-kicker">REGISTRO DA CARREIRA</p><h2>Últimos acontecimentos</h2></div></div><ol>${state.log.slice().reverse().map((entry) => `<li>${safe(entry)}</li>`).join('')}</ol></section>
-      <footer class="sim-footer"><span>SEU PROGRESSO É SALVO AUTOMATICAMENTE NESTE NAVEGADOR.</span><button class="text-button" data-action="career-map">MAPA DA CIDADE <span>→</span></button></footer>
+      <footer class="sim-footer"><span>SEU PROGRESSO É SALVO AUTOMATICAMENTE NESTE NAVEGADOR.</span><div class="sim-footer-actions"><button class="text-button" data-action="enter-apartment">APARTAMENTO DA BANDA <span>↗</span></button><button class="text-button" data-action="career-map">MAPA DA CIDADE <span>→</span></button></div></footer>
     </div>`;
 }
