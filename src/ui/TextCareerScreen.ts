@@ -1,5 +1,5 @@
 import type { CareerSave } from '../data/types';
-import { getSimulation } from '../gameplay/Simulation';
+import { getRecruitableMembers, getSimulation } from '../gameplay/Simulation';
 import { renderPortrait } from './Portrait';
 import { PORTRAITS } from '../data/types';
 
@@ -10,6 +10,10 @@ export function renderTextCareer(save: CareerSave): string {
   const state = getSimulation(save);
   const portrait = PORTRAITS.find((item) => item.id === save.character.portrait) ?? PORTRAITS[0];
   const challenge = state.challenge;
+  const recruitable = getRecruitableMembers(save);
+  const eventPanel = state.pendingEvent ? `<section class="sim-challenge sim-event"><p class="sim-kicker">ACONTECIMENTO DA BANDA</p><h3>${safe(state.pendingEvent.title)}</h3><p>${safe(state.pendingEvent.description)}</p><div class="sim-choice-grid">${state.pendingEvent.choices.map((choice) => `<button class="sim-choice" data-action="sim-event" data-value="${choice.id}">${safe(choice.label)}</button>`).join('')}</div></section>` : '';
+  const members = state.members.length ? state.members.map((member) => `<article class="sim-member"><div class="sim-member-head"><div><strong>${safe(member.name)}</strong><small>${safe(member.instrument)} · ${safe(member.trait)}</small></div><b>${member.bond}%</b></div><div class="sim-member-bond"><i style="width:${member.bond}%"></i></div><div class="sim-member-actions"><button data-action="sim-member" data-member="${member.id}" data-value="talk">Conversar</button><button data-action="sim-member" data-member="${member.id}" data-value="encourage">Apoiar</button><button data-action="sim-member" data-member="${member.id}" data-value="practice">Praticar</button></div></article>`).join('') : '<p class="sim-empty">Você ainda não recrutou ninguém. Comece a montar sua formação.</p>';
+  const recruitment = recruitable.length && state.members.length < 3 ? recruitable.map((member) => `<button class="sim-recruit" data-action="sim-recruit" data-value="${member.id}"><span><strong>${safe(member.name)}</strong><small>${safe(member.instrument)} · ${safe(member.trait)}</small></span><b>R$ 90 +</b></button>`).join('') : '<p class="sim-empty">Limite de integrantes atingido ou todos os músicos disponíveis já foram convidados.</p>';
   const challengePanel = !challenge ? '' : challenge.type === 'composition'
     ? `<section class="sim-challenge"><p class="sim-kicker">OFICINA DE COMPOSIÇÃO</p><h3>Qual ideia vai guiar a música?</h3><p>Escolha um tema. O resultado será influenciado pelo seu estado atual e pela habilidade de composição.</p><div class="sim-choice-grid">${['Cidade','Liberdade','Memórias','Conflito'].map((theme) => `<button class="sim-choice" data-action="sim-theme" data-value="${theme}">${theme}</button>`).join('')}</div></section>`
     : challenge.type === 'mixing'
@@ -41,6 +45,7 @@ export function renderTextCareer(save: CareerSave): string {
         </section>
         <section class="sim-panel sim-songs"><div class="sim-panel-heading"><div><p class="sim-kicker">REPERTÓRIO</p><h2>Suas músicas</h2></div><b>${state.songs.length}</b></div><div class="sim-song-list">${songs}</div></section>
       </div>
+      <div class="sim-main-grid sim-band-grid"><section class="sim-panel"><div class="sim-panel-heading"><div><p class="sim-kicker">FORMAÇÃO</p><h2>Integrantes</h2></div><b>${state.members.length}/3</b></div><div class="sim-member-list">${members}</div></section><section class="sim-panel"><div class="sim-panel-heading"><div><p class="sim-kicker">RECRUTAMENTO</p><h2>Conheça músicos</h2></div></div><div class="sim-recruit-list">${recruitment}</div><small class="sim-hint">Entrada: R$ 90 · máximo de três integrantes além do protagonista.</small></section></div>
       <section class="sim-panel sim-journal"><div class="sim-panel-heading"><div><p class="sim-kicker">REGISTRO DA CARREIRA</p><h2>Últimos acontecimentos</h2></div></div><ol>${state.log.slice().reverse().map((entry) => `<li>${safe(entry)}</li>`).join('')}</ol></section>
       <footer class="sim-footer"><span>SEU PROGRESSO É SALVO AUTOMATICAMENTE NESTE NAVEGADOR.</span><button class="text-button" data-action="career-map">MAPA DA CIDADE <span>→</span></button></footer>
     </div>`;
