@@ -250,6 +250,18 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(save).songs[0]).toMatchObject({recorded:true,mix:'Voz em destaque · Ambiente · Dinâmica'});
   });
 
+  it('weights rhythm results by cadence timing as well as correct notes', () => {
+    let save = beginActivity(createCareer(), 'rehearse');
+    const pattern = getSimulation(save).challenge!.pattern!;
+    for (const note of pattern) save = playRhythmNote(save, note, 0.1);
+    expect(getSimulation(save).challenge).toBeNull();
+    expect(getSimulation(save).log.at(-1)).toContain('timing');
+    const poorTimingReward = getSimulation(save).musicianship;
+    let precise = beginActivity(createCareer(), 'rehearse');
+    for (const note of getSimulation(precise).challenge!.pattern!) precise = playRhythmNote(precise, note, 1);
+    expect(getSimulation(precise).musicianship).toBeGreaterThanOrEqual(poorTimingReward);
+  });
+
   it('tracks rhythm combos and penalizes broken streaks', () => {
     let save=beginActivity(createCareer(),'rehearse');
     const pattern=getSimulation(save).challenge!.pattern!;
