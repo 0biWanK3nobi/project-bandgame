@@ -94,7 +94,7 @@ export class ApartmentScene extends Phaser.Scene {
     this.addRoomLabel('QUARTO', 2, 11);
     this.addRoomLabel('QUARTO DOS INTEGRANTES', 9, 11);
     this.addRoomLabel('BANHEIRO', 18, 11);
-    this.addRoomLabel('ESTÚDIO CASEIRO', 24, 11);
+    this.addRoomLabel('ESPAÇO DE ENSAIO', 24, 11);
     this.placeFurniture();
     this.drawCustomFurniture();
     this.addHotspots();
@@ -179,8 +179,6 @@ export class ApartmentScene extends Phaser.Scene {
     this.placeMusicAsset('electric_guitar', 27 * TILE + 4, 14 * TILE + 8, 32);
     this.placeMusicAsset('drums', 26 * TILE + 4, 18 * TILE + 2, 40);
     this.placeMusicAsset('microphone', 28 * TILE + 3, 14 * TILE + 6, 26);
-    this.placeMusicAsset('mixer', 24 * TILE + 6, 19 * TILE + 2, 28);
-    this.placeMusicAsset('speaker', 28 * TILE + 5, 19 * TILE + 2, 28);
   }
 
   private drawBed(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number): void {
