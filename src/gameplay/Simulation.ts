@@ -372,14 +372,15 @@ export function saveSimulation(save: CareerSave): CareerSave {
 
 
 export type RomanceAction = 'meet' | 'talk' | 'flirt' | 'date' | 'gift' | 'commit' | 'serious' | 'apologize' | 'breakup';
-export interface RomanceCharacter { id: string; name: string; age: number; occupation: string; style: string; bio: string; location: 'venue' | 'record-store'; }
+export type RomanceApproach = 'talk' | 'flirt' | 'date';
+export interface RomanceCharacter { id: string; name: string; age: number; occupation: string; style: string; bio: string; location: 'venue' | 'record-store'; preferredApproach: RomanceApproach; preferredGenres: string[]; }
 export const ROMANCE_CHARACTERS: RomanceCharacter[] = [
-  { id: 'romance-luna', name: 'Luna', age: 23, occupation: 'Fotógrafa de shows', style: 'Alternativa', bio: 'Costuma fotografar bandas independentes e prefere conversas sinceras.', location: 'venue' },
-  { id: 'romance-marina', name: 'Marina', age: 25, occupation: 'Ilustradora', style: 'Indie', bio: 'Trabalha com capas de discos e frequenta a loja em busca de raridades.', location: 'record-store' },
-  { id: 'romance-bianca', name: 'Bianca', age: 24, occupation: 'Bartender e estudante de música', style: 'Rock', bio: 'Conhece a cena local e gosta de pessoas que cumprem o que prometem.', location: 'venue' },
-  { id: 'romance-enzo', name: 'Enzo', age: 24, occupation: 'Baixista', style: 'Punk', bio: 'Toca em uma banda de garagem e tem humor direto, mas leal.', location: 'record-store' },
-  { id: 'romance-theo', name: 'Theo', age: 26, occupation: 'Técnico de som', style: 'Heavy Metal', bio: 'Trabalha nos bastidores dos shows e valoriza dedicação e respeito.', location: 'venue' },
-  { id: 'romance-davi', name: 'Davi', age: 22, occupation: 'DJ e colecionador', style: 'Alternativo', bio: 'Garimpa vinis e organiza pequenas festas independentes.', location: 'record-store' }
+  { id: 'romance-luna', name: 'Luna', age: 23, occupation: 'Fotógrafa de shows', style: 'Alternativa', bio: 'Costuma fotografar bandas independentes e prefere conversas sinceras.', location: 'venue', preferredApproach: 'talk', preferredGenres: ['Rock', 'Alternative', 'Indie'] },
+  { id: 'romance-marina', name: 'Marina', age: 25, occupation: 'Ilustradora', style: 'Indie', bio: 'Trabalha com capas de discos e frequenta a loja em busca de raridades.', location: 'record-store', preferredApproach: 'date', preferredGenres: ['Indie', 'MPB', 'Alternative'] },
+  { id: 'romance-bianca', name: 'Bianca', age: 24, occupation: 'Bartender e estudante de música', style: 'Rock', bio: 'Conhece a cena local e gosta de pessoas que cumprem o que prometem.', location: 'venue', preferredApproach: 'talk', preferredGenres: ['Rock', 'Punk', 'Heavy Metal'] },
+  { id: 'romance-enzo', name: 'Enzo', age: 24, occupation: 'Baixista', style: 'Punk', bio: 'Toca em uma banda de garagem e tem humor direto, mas leal.', location: 'record-store', preferredApproach: 'flirt', preferredGenres: ['Punk', 'Alternative', 'Heavy Metal'] },
+  { id: 'romance-theo', name: 'Theo', age: 26, occupation: 'Técnico de som', style: 'Heavy Metal', bio: 'Trabalha nos bastidores dos shows e valoriza dedicação e respeito.', location: 'venue', preferredApproach: 'talk', preferredGenres: ['Heavy Metal', 'Rock'] },
+  { id: 'romance-davi', name: 'Davi', age: 22, occupation: 'DJ e colecionador', style: 'Alternativo', bio: 'Garimpa vinis e organiza pequenas festas independentes.', location: 'record-store', preferredApproach: 'date', preferredGenres: ['Electronic', 'Hip-hop', 'Pop'] }
 ];
 
 export function getRomanceRoster(save: CareerSave) {
@@ -420,15 +421,18 @@ export function interactWithRomance(save: CareerSave, characterId: string, actio
       updatedBond.affection = Math.min(100, updatedBond.affection + 4);
       updatedBond.trust = Math.min(100, updatedBond.trust + 6);
       updatedBond.chemistry = Math.min(100, updatedBond.chemistry + 2);
-      message = 'Você teve uma conversa tranquila com ' + character.name + '. A confiança cresceu.';
+      if (character.preferredApproach === 'talk') { updatedBond.trust = Math.min(100, updatedBond.trust + 3); updatedBond.affection = Math.min(100, updatedBond.affection + 1); }
+      message = character.preferredApproach === 'talk' ? character.name + ' aprecia conversas sinceras. Vocês se entenderam melhor.' : 'Você teve uma conversa tranquila com ' + character.name + '. A confiança cresceu.';
       break;
     case 'flirt':
       if (!atSocialLocation || updatedBond.status === 'ex') return save;
       updatedBond.affection = Math.min(100, updatedBond.affection + 9);
       updatedBond.chemistry = Math.min(100, updatedBond.chemistry + 7);
       updatedBond.trust = Math.min(100, updatedBond.trust + 1);
+      if (character.preferredApproach === 'flirt') updatedBond.chemistry = Math.min(100, updatedBond.chemistry + 4);
+      else if (character.preferredApproach === 'talk') updatedBond.trust = Math.max(0, updatedBond.trust - 2);
       if (updatedBond.affection >= 25) updatedBond.status = 'crush';
-      message = 'Você flertou com ' + character.name + '. A aproximação foi correspondida.';
+      message = character.preferredApproach === 'flirt' ? character.name + ' entrou no clima. A química entre vocês aumentou.' : character.preferredApproach === 'talk' ? character.name + ' prefere ir com calma e conversar antes de flertar.' : 'O flerte abriu espaço para vocês se conhecerem melhor.';
       break;
     case 'date':
       if (!atDateLocation) return fail('Encontros acontecem no apartamento, no Porão 84 ou na Discos & Ruído.');
@@ -438,7 +442,8 @@ export function interactWithRomance(save: CareerSave, characterId: string, actio
       updatedBond.affection = Math.min(100, updatedBond.affection + 12);
       updatedBond.trust = Math.min(100, updatedBond.trust + 10);
       updatedBond.chemistry = Math.min(100, updatedBond.chemistry + 12);
-      message = 'O encontro com ' + character.name + ' foi especial. Vocês conversaram sem pressa e se conheceram melhor.';
+      if (character.preferredApproach === 'date') { updatedBond.affection = Math.min(100, updatedBond.affection + 3); updatedBond.trust = Math.min(100, updatedBond.trust + 2); }
+      message = character.preferredApproach === 'date' ? 'O encontro foi exatamente o tipo de programa que ' + character.name + ' aprecia. A conexão cresceu.' : 'O encontro com ' + character.name + ' foi especial. Vocês conversaram sem pressa e se conheceram melhor.';
       break;
     case 'gift':
       if (updatedBond.status === 'ex' || save.cash < 35) return fail('Um presente simples custa R$ 35. Verifique seu dinheiro e o estado da relação.');
@@ -450,8 +455,17 @@ export function interactWithRomance(save: CareerSave, characterId: string, actio
       break;
     case 'commit':
       if (romance.partnerId || updatedBond.status === 'ex' || updatedBond.affection < 45 || updatedBond.trust < 35 || updatedBond.chemistry < 25) return fail('É preciso construir afeto, confiança e química antes de propor um namoro. Também não é possível manter dois relacionamentos ao mesmo tempo.');
-      updatedBond.status = 'dating';
-      message = 'Você pediu ' + character.name + ' em namoro. A resposta foi sim. Vocês decidiram construir uma relação juntos.';
+      const compatibility = updatedBond.affection * 0.35 + updatedBond.trust * 0.4 + updatedBond.chemistry * 0.25;
+      const mutualInterest = compatibility + (character.preferredGenres.includes(save.character.genre) ? 5 : 0);
+      minutes = 20;
+      if (mutualInterest < 62) {
+        updatedBond.chemistry = Math.max(0, updatedBond.chemistry - 4);
+        updatedBond.conflicts = Math.min(10, updatedBond.conflicts + 1);
+        message = character.name + ' não está pronto(a) para assumir um namoro. A pessoa prefere continuar se conhecendo, sem pressão.';
+      } else {
+        updatedBond.status = 'dating';
+        message = character.name + ' aceitou o pedido. Vocês decidiram começar um namoro.';
+      }
       break;
     case 'serious':
       if (romance.partnerId !== characterId || updatedBond.status !== 'dating' || updatedBond.affection < 65 || updatedBond.trust < 60 || updatedBond.chemistry < 55) return fail('A relação ainda precisa de mais afeto, confiança e experiências compartilhadas para dar esse passo.');
@@ -476,7 +490,7 @@ export function interactWithRomance(save: CareerSave, characterId: string, actio
     bonds: romance.bonds.some((item) => item.characterId === characterId)
       ? romance.bonds.map((item) => item.characterId === characterId ? updatedBond : item)
       : [...romance.bonds, updatedBond],
-    partnerId: action === 'commit' ? characterId : action === 'breakup' ? null : romance.partnerId
+    partnerId: action === 'commit' && updatedBond.status === 'dating' ? characterId : action === 'breakup' ? null : romance.partnerId
   };
   return spendTime({ ...save, cash }, pushLog({ ...state, romance: nextRomance }, message), minutes);
 }
