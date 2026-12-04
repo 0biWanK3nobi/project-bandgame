@@ -408,7 +408,8 @@ export function interactWithRomance(save: CareerSave, characterId: string, actio
   if (!existing && action !== 'meet') return save;
   if (action === 'meet') {
     if (existing || !atSocialLocation || (romance.partnerId && romance.partnerId !== characterId)) return save;
-    const nextBond: RomanceBond = { ...bond, affection: 8, trust: 10, chemistry: 7, lastInteractionDay: save.day, lastDecayDay: save.day };
+    const genreMatch = character.preferredGenres.includes(save.character.genre);
+    const nextBond: RomanceBond = { ...bond, affection: 8, trust: 10, chemistry: genreMatch ? 12 : 7, lastInteractionDay: save.day, lastDecayDay: save.day };
     const next = pushLog({ ...state, romance: { ...romance, bonds: [...romance.bonds, nextBond] } }, 'Você conheceu ' + character.name + ', ' + character.occupation.toLowerCase() + '. A conversa foi breve, mas deixou uma boa impressão.');
     return spendTime(save, next, 15);
   }
