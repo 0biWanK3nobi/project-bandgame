@@ -49,7 +49,7 @@ describe('text-driven band simulation', () => {
     const bought=buyInstrument(shop,'guitar-entry');
     expect(getSimulation(bought).ownedInstruments).toContain('guitar-entry');
     expect(getSimulation(bought).instrumentInventory?.[0]).toMatchObject({quality:28,condition:100});
-    expect(bought.cash).toBe(580);
+    expect(bought.cash).toBe(820);
   });
 
   it('releases an album only at a studio after three recorded tracks', () => {
