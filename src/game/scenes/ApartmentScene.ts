@@ -3,6 +3,7 @@ import { DEFAULT_APARTMENT_STATE, type ApartmentState, type CareerSave } from '.
 import { createBrowserSaveService, type SaveService } from '../../services/SaveService';
 import { GAME_EVENTS, SCENE_KEYS } from '../SceneKeys';
 import { APARTMENT_FURNITURE_FRAMES } from './ApartmentAssets';
+import { beginActivity, getSimulation, type Activity } from '../../gameplay/Simulation';
 
 const TILE = 16;
 const COLS = 30;
@@ -36,7 +37,14 @@ export class ApartmentScene extends Phaser.Scene {
     this.scene.stop(SCENE_KEYS.ATMOSPHERE);
     this.save = data.save;
     this.saves = createBrowserSaveService();
-    this.state = { ...DEFAULT_APARTMENT_STATE, ...(data.save.apartment ?? {}) };
+    const gameplay = getSimulation(this.save);
+    this.state = {
+      ...DEFAULT_APARTMENT_STATE,
+      ...(data.save.apartment ?? {}),
+      energy: gameplay.energy,
+      mood: gameplay.mood,
+      bandChemistry: gameplay.chemistry
+    };
     this.textures.get('apartment-furniture').setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.textures.get('apartment-floors').setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.registerMusicFrames();
@@ -185,8 +193,8 @@ export class ApartmentScene extends Phaser.Scene {
   private createBandmates(): void {
     const a = this.makePerson(8 * TILE, 8 * TILE, 0x8a6656, 0x596c62, 'INTEGRANTE');
     const b = this.makePerson(15 * TILE, 8 * TILE, 0x6b7888, 0x7a574c, 'INTEGRANTE');
-    this.addHotspot('mate-a', 'Conversar com integrante', 8 * TILE, 8 * TILE + 8, () => this.chat());
-    this.addHotspot('mate-b', 'Conversar com integrante', 15 * TILE, 8 * TILE + 8, () => this.chat());
+    this.addHotspot('Conversar com integrante', 8 * TILE, 8 * TILE + 8, () => this.chat());
+    this.addHotspot('Conversar com integrante', 15 * TILE, 8 * TILE + 8, () => this.chat());
   }
 
   private makePerson(x: number, y: number, skin: number, clothes: number, label: string): Phaser.GameObjects.Container {
@@ -203,22 +211,22 @@ export class ApartmentScene extends Phaser.Scene {
   }
 
   private addHotspots(): void {
-    this.addHotspot('sofa', 'Descansar no sofá', 5 * TILE, 5 * TILE, () => this.relax());
-    this.addHotspot('tv', 'Assistir televisão', 7 * TILE + 8, 3 * TILE, () => this.watchTv());
-    this.addHotspot('fridge', 'Abrir geladeira', 12 * TILE + 8, 4 * TILE, () => this.snack());
-    this.addHotspot('stove', 'Preparar uma refeição', 15 * TILE + 8, 4 * TILE, () => this.cook());
-    this.addHotspot('bed', 'Dormir e começar outro dia', 5 * TILE + 8, 16 * TILE, () => this.sleep());
-    this.addHotspot('wardrobe', 'Consultar guarda-roupa', 6 * TILE + 8, 17 * TILE, () => this.showMessage('O guarda-roupa será conectado à personalização de roupas da carreira.'));
-    this.addHotspot('piano', 'Compor ao piano', 24 * TILE + 8, 15 * TILE + 8, () => this.compose());
-    this.addHotspot('guitar', 'Praticar guitarra', 27 * TILE + 8, 15 * TILE + 8, () => this.practice());
-    this.addHotspot('drums', 'Ensaiar na bateria', 26 * TILE + 8, 19 * TILE + 8, () => this.jam());
-    this.addHotspot('microphone', 'Gravar uma demo', 28 * TILE + 8, 15 * TILE + 8, () => this.recordDemo());
-    this.addHotspot('mixer', 'Mixar uma gravação', 24 * TILE + 8, 20 * TILE - 4, () => this.mixTrack());
-    this.addHotspot('bathroom', 'Usar o banheiro', 20 * TILE, 16 * TILE, () => this.refresh());
-    this.addHotspot('desk', 'Planejar a carreira', 4 * TILE, 18 * TILE, () => this.showMessage('Agenda e planejamento serão aprofundados no sistema de carreira.'));
+    this.addHotspot('Descansar no sofá', 5 * TILE, 5 * TILE, () => this.relax());
+    this.addHotspot('Assistir televisão', 7 * TILE + 8, 3 * TILE, () => this.watchTv());
+    this.addHotspot('Abrir geladeira', 12 * TILE + 8, 4 * TILE, () => this.snack());
+    this.addHotspot('Preparar uma refeição', 15 * TILE + 8, 4 * TILE, () => this.cook());
+    this.addHotspot('Dormir e começar outro dia', 5 * TILE + 8, 16 * TILE, () => this.sleep());
+    this.addHotspot('Consultar guarda-roupa', 6 * TILE + 8, 17 * TILE, () => this.showMessage('O guarda-roupa será conectado à personalização de roupas da carreira.'));
+    this.addHotspot('Compor ao piano', 24 * TILE + 8, 15 * TILE + 8, () => this.compose());
+    this.addHotspot('Praticar guitarra', 27 * TILE + 8, 15 * TILE + 8, () => this.practice());
+    this.addHotspot('Ensaiar na bateria', 26 * TILE + 8, 19 * TILE + 8, () => this.jam());
+    this.addHotspot('Gravar uma demo', 28 * TILE + 8, 15 * TILE + 8, () => this.recordDemo());
+    this.addHotspot('Mixar uma gravação', 24 * TILE + 8, 20 * TILE - 4, () => this.mixTrack());
+    this.addHotspot('Usar o banheiro', 20 * TILE, 16 * TILE, () => this.refresh());
+    this.addHotspot('Planejar a carreira', 4 * TILE, 18 * TILE, () => this.showMessage('Agenda e planejamento serão aprofundados no sistema de carreira.'));
   }
 
-  private addHotspot(id: string, label: string, x: number, y: number, action: () => void): void {
+  private addHotspot(label: string, x: number, y: number, action: () => void): void {
     const marker = this.add.container(x, y).setDepth(45).setSize(64, 20).setInteractive({ useHandCursor: true });
     const plate = this.add.rectangle(0, 0, 64, 20, 0x202629, .94).setStrokeStyle(1, 0xe0b47c, .9);
     const caption = this.add.text(0, 0, label.toUpperCase(), { fontFamily: 'monospace', fontSize: '5px', color: '#f4e7d3', align: 'center', wordWrap: { width: 56 } }).setOrigin(.5);
@@ -264,10 +272,7 @@ export class ApartmentScene extends Phaser.Scene {
 
   update(): void { /* Static apartment; actions are triggered by on-screen controls. */ }
 
-  private relax(): void {
-    this.changeTime(25); this.state.energy = clamp(this.state.energy + 8); this.state.mood = clamp(this.state.mood + 7);
-    this.finishAction('Você descansou um pouco na sala.');
-  }
+  private relax(): void { this.startCareerActivity('rest'); }
   private watchTv(): void {
     this.changeTime(30); this.state.energy = clamp(this.state.energy - 3); this.state.mood = clamp(this.state.mood + 10);
     this.finishAction('Uma pausa diante da televisão melhorou seu humor.');
@@ -285,46 +290,64 @@ export class ApartmentScene extends Phaser.Scene {
   private sleep(): void {
     this.state.clockMinutes = 8 * 60; this.state.hunger = clamp(this.state.hunger - 20);
     this.state.energy = 100; this.state.mood = clamp(this.state.mood + 5); this.save.day += 1;
+    this.save.playTimeSeconds += Math.max(0, 1440 - this.state.clockMinutes) * 60;
     this.finishAction('Você dormiu. Um novo dia começa no apartamento.');
   }
-  private practice(): void {
-    this.changeTime(45); this.state.energy = clamp(this.state.energy - 8);
-    this.state.mood = clamp(this.state.mood + 6); this.state.practiceSessions += 1;
-    this.finishAction('Sessão de prática concluída. Seu domínio musical está em construção.');
-  }
-  private compose(): void {
-    this.changeTime(35); this.state.energy = clamp(this.state.energy - 6);
-    this.state.mood = clamp(this.state.mood + 8); this.state.practiceSessions += 1;
-    this.finishAction('Você trabalhou em uma nova ideia musical ao piano.');
-  }
-  private recordDemo(): void {
-    this.changeTime(30); this.state.energy = clamp(this.state.energy - 8);
-    this.state.mood = clamp(this.state.mood + 4); this.state.bandChemistry = clamp(this.state.bandChemistry + 2);
-    this.finishAction('Demo gravada. A banda já tem material para avaliar.');
-  }
+  private practice(): void { this.startCareerActivity('rehearse'); }
+  private compose(): void { this.startCareerActivity('compose'); }
+  private recordDemo(): void { this.startCareerActivity('record'); }
   private mixTrack(): void {
-    this.changeTime(25); this.state.energy = clamp(this.state.energy - 4);
-    this.state.mood = clamp(this.state.mood + 5);
-    this.finishAction('Mixagem concluída. A gravação ganhou uma primeira versão.');
+    if (getSimulation(this.save).challenge?.type === 'mixing') this.returnToCareer();
+    else this.showMessage('Inicie uma gravação pela carreira para abrir a etapa de mixagem.');
   }
-  private jam(): void {
-    this.changeTime(50); this.state.energy = clamp(this.state.energy - 10);
-    this.state.mood = clamp(this.state.mood + 9); this.state.bandChemistry = clamp(this.state.bandChemistry + 4);
-    this.finishAction('Ensaio realizado. A sintonia da banda melhorou.');
-  }
-  private chat(): void {
-    this.changeTime(12); this.state.mood = clamp(this.state.mood + 5);
-    this.state.bandChemistry = clamp(this.state.bandChemistry + 3);
-    this.finishAction('A conversa fortaleceu a convivência entre vocês.');
-  }
+  private jam(): void { this.startCareerActivity('rehearse'); }
+  private chat(): void { this.startCareerActivity('socialize'); }
   private refresh(): void {
     this.changeTime(15); this.state.mood = clamp(this.state.mood + 3);
     this.finishAction('Você tirou alguns minutos para se cuidar.');
   }
+  private startCareerActivity(activity: Activity): void {
+    const next = beginActivity(this.save, activity);
+    if (next === this.save) {
+      const state = getSimulation(this.save);
+      this.showMessage(state.pendingEvent ? 'Resolva o acontecimento da banda na tela de carreira.' :
+        state.challenge ? 'Conclua a atividade em andamento na tela de carreira.' :
+        'Não há condições suficientes para iniciar essa atividade.');
+      return;
+    }
+    try {
+      this.save = this.saves.updateCareer(next);
+      this.game.events.emit(GAME_EVENTS.APARTMENT_EXIT);
+    } catch (error) {
+      this.showMessage(error instanceof Error ? error.message : 'Não foi possível iniciar a atividade.');
+    }
+  }
+
+  private returnToCareer(): void {
+    this.persist();
+    this.game.events.emit(GAME_EVENTS.APARTMENT_EXIT);
+  }
+
+  private changeTime(minutes: number): void {
+    const total = this.state.clockMinutes + minutes;
+    this.save.day += Math.floor(total / 1440);
+    this.state.clockMinutes = total % 1440;
+    this.save.playTimeSeconds += minutes * 60;
+  }
+
   private finishAction(message: string): void { this.persist(); this.refreshHud(); this.showMessage(message); }
   private persist(): void {
-    try { this.save.apartment = { ...this.state }; this.save = this.saves.updateCareer(this.save); }
-    catch (error) { this.showMessage(error instanceof Error ? error.message : 'Não foi possível salvar o apartamento.'); }
+    try {
+      const gameplay = getSimulation(this.save);
+      this.save.gameplay = {
+        ...gameplay,
+        energy: this.state.energy,
+        mood: this.state.mood,
+        chemistry: this.state.bandChemistry
+      };
+      this.save.apartment = { ...this.state };
+      this.save = this.saves.updateCareer(this.save);
+    } catch (error) { this.showMessage(error instanceof Error ? error.message : 'Não foi possível salvar o apartamento.'); }
   }
   private refreshHud(): void {
     const hh = String(Math.floor(this.state.clockMinutes / 60)).padStart(2, '0');
