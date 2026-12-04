@@ -86,6 +86,7 @@ function stateTime(save: CareerSave): number {
 }
 
 export function beginActivity(save: CareerSave, activity: Activity): CareerSave {
+  if (!['rehearse', 'compose', 'record', 'show', 'rest', 'socialize'].includes(activity)) return save;
   let state = getSimulation(save);
   if (state.challenge || state.pendingEvent) return save;
   if (activity === 'rest') {
@@ -120,7 +121,7 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
 export function playRhythmNote(save: CareerSave, note: string): CareerSave {
   const state = getSimulation(save);
   const challenge = state.challenge;
-  if (!challenge || !['rhythm', 'performance'].includes(challenge.type) || !challenge.pattern) return save;
+  if (!challenge || !['rhythm', 'performance'].includes(challenge.type) || !challenge.pattern || !['E', 'A', 'D', 'G'].includes(note)) return save;
   const correct = challenge.pattern[challenge.step] === note;
   const step = challenge.step + 1;
   const score = challenge.score + (correct ? 1 : 0);
@@ -145,7 +146,7 @@ export function playRhythmNote(save: CareerSave, note: string): CareerSave {
 
 export function chooseSongTheme(save: CareerSave, theme: string): CareerSave {
   const state = getSimulation(save);
-  if (state.challenge?.type !== 'composition') return save;
+  if (state.challenge?.type !== 'composition' || !['Cidade', 'Liberdade', 'Memórias', 'Conflito'].includes(theme)) return save;
   const title = theme === 'Cidade' ? 'Luzes da Cidade' : theme === 'Liberdade' ? 'Sem Correntes' : theme === 'Memórias' ? 'O Que Ficou' : 'Vozes em Choque';
   const quality = Math.min(100, Math.round(25 + state.songwriting * 0.45 + state.mood * 0.2));
   const song = { id: `song-${Date.now()}`, title, theme, quality, recorded: false };
@@ -162,7 +163,7 @@ export function chooseSongTheme(save: CareerSave, theme: string): CareerSave {
 
 export function finishRecording(save: CareerSave, mix: string): CareerSave {
   const state = getSimulation(save);
-  if (state.challenge?.type !== 'mixing') return save;
+  if (state.challenge?.type !== 'mixing' || !['Equilibrada', 'Voz em destaque', 'Guitarras à frente'].includes(mix)) return save;
   const index = state.songs.findIndex((song) => !song.recorded);
   if (index < 0) {
     const next = pushLog({ ...state, challenge: null }, 'Não há uma composição pronta para gravar. Componha uma música primeiro.');
