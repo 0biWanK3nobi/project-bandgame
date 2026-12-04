@@ -36,6 +36,7 @@ O loop principal não depende de exploração livre nem de movimentação contí
 - **Palco / bar:** apresentações ao vivo são exclusivas destes locais.
 - **Loja de instrumentos:** compra equipamentos permanentes com dinheiro da carreira.
 - **Saúde do personagem:** saúde física e mental, coordenação, intoxicação e dependência são persistentes. Substâncias ficcionais podem produzir efeitos imediatos positivos e consequências negativas; intoxicação e coordenação também interferem na possibilidade de tocar ao vivo.
+- **Relacionamentos amorosos:** seis personagens adultos com ocupações, estilos e locais de encontro próprios. Conhecer, conversar, flertar, marcar encontros, presentear, pedir em namoro, aprofundar o compromisso, pedir desculpas e terminar. Afeto, confiança e química evoluem separadamente; encontros e presentes consomem dinheiro; relações exclusivas exigem critérios mínimos e podem perder confiança quando ficam sem contato por vários dias. O histórico permanece no save, inclusive após um término.
 
 ### Sistemas preservados
 
@@ -50,6 +51,7 @@ O loop principal não depende de exploração livre nem de movimentação contí
 
 - Adicionar feedback audiovisual opcional, calibração de latência e níveis de dificuldade para o timing dos minigames sem comprometer acessibilidade e controles móveis.
 - Expandir calendário, compromissos, contratos, despesas e progressão de carreira.
+- Ampliar eventos narrativos de relacionamentos, preferências individuais, encontros especiais e integração com a agenda da banda.
 - Substituir nomes e eventos genéricos por conteúdo narrativo autoral quando definido pelo responsável pelo jogo.
 - Adicionar testes de integração para sequências de dias, integração apartamento-carreira e equilíbrio da economia.
 - Realizar validação visual e de usabilidade em dispositivos móveis.
