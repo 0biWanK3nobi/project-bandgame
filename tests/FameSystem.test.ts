@@ -25,6 +25,14 @@ describe('global band fame', () => {
     expect(getFameTier(7500).level).toBe(10);
   });
 
+  it('unlocks the band manager when global fame reaches level four', () => {
+    const state = { ...createInitialSimulation(), fame: 499, fameDay: 1, fameEarnedToday: 0 };
+    const result = awardFame(state, 1, 1, 'show');
+    expect(result.fame).toBe(500);
+    expect(result.manager?.name).toBe('Caio Valença');
+    expect(result.manager?.offers).toHaveLength(2);
+  });
+
   it('calculates progress to the next tier without resetting total fame', () => {
     const progress = getFameProgress(450);
     expect(progress.tier.level).toBe(3);

@@ -84,6 +84,41 @@ export interface HealthState { physical: number; mental: number; dependency: num
 export interface SubstanceRecord { id: SubstanceId; day: number; label: string; }
 export interface BandAlbum { id: string; title: string; trackIds: string[]; quality: number; released: boolean; }
 
+
+export type ManagerOfferType = 'interview' | 'radio' | 'showcase' | 'private-event' | 'record-label' | 'distribution' | 'festival' | 'sponsorship' | 'tour' | 'collaboration' | 'advertising';
+export type ManagerOfferStatus = 'pending' | 'active' | 'completed' | 'declined' | 'expired';
+export interface BandManagerOffer {
+  id: string;
+  type: ManagerOfferType;
+  title: string;
+  source: string;
+  description: string;
+  terms: string;
+  createdDay: number;
+  expiresDay: number;
+  status: ManagerOfferStatus;
+  cashReward: number;
+  fameReward: number;
+  weeklyPayout: number;
+  commissionPercent: number;
+  durationDays: number;
+  requiredShows: number;
+  completedShows: number;
+}
+export interface BandManagerState {
+  name: string;
+  agency: string;
+  hiredDay: number;
+  trust: number;
+  offers: BandManagerOffer[];
+  nextOfferDay: number;
+  lastProcessedDay: number;
+  lastMaintenanceDay: number;
+  maintenanceReport: string;
+  completedDeals: number;
+  declinedDeals: number;
+}
+
 export interface BandSimulationState {
   version: 1;
   currentLocation?: CareerLocation;
@@ -95,6 +130,7 @@ export interface BandSimulationState {
   substanceHistory?: SubstanceRecord[];
   albums?: BandAlbum[];
   ownedInstruments?: string[];
+  manager?: BandManagerState;
   energy: number;
   mood: number;
   chemistry: number;

@@ -1,5 +1,6 @@
 import { DEFAULT_APARTMENT_STATE, type BandSimulationState, type CareerSave } from '../data/types';
 import { advanceApartmentTime } from './ApartmentTime';
+import { advanceManagerDay, unlockBandManager } from './ManagerSystem';
 
 export type FameTier = { level: number; title: string; min: number; next: number | null; unlocks: string[] };
 
@@ -7,7 +8,7 @@ export const FAME_TIERS: FameTier[] = [
   { level: 1, title: 'Desconhecidos', min: 0, next: 100, unlocks: ['Circuito local'] },
   { level: 2, title: 'Iniciantes', min: 100, next: 250, unlocks: ['Mais convites locais'] },
   { level: 3, title: 'Conhecidos localmente', min: 250, next: 500, unlocks: ['Público recorrente', 'Entrevistas locais'] },
-  { level: 4, title: 'Promessas locais', min: 500, next: 900, unlocks: ['Contratações melhores', 'Novos eventos locais'] },
+  { level: 4, title: 'Promessas locais', min: 500, next: 900, unlocks: ['Empresário da banda', 'Contratações melhores', 'Novos eventos locais'] },
   { level: 5, title: 'Revelação regional', min: 900, next: 1500, unlocks: ['Porto Vesper', 'Festivais regionais'] },
   { level: 6, title: 'Em ascensão', min: 1500, next: 2400, unlocks: ['Turnês regionais', 'Patrocínios'] },
   { level: 7, title: 'Nome nacional', min: 2400, next: 3500, unlocks: ['Serra Brava', 'Festivais nacionais'] },
@@ -57,7 +58,9 @@ export function awardFame(state: BandSimulationState, basePoints: number, day: n
     if (nextTier.level === 5) log.push('Novo mercado desbloqueado: Porto Vesper.');
     if (nextTier.level === 7) log.push('Novo mercado desbloqueado: Serra Brava.');
   }
-  return { ...state, fame, fameDay: day, fameEarnedToday: earnedToday + points, log: log.slice(-8) };
+  let updated: BandSimulationState = { ...state, fame, fameDay: day, fameEarnedToday: earnedToday + points, log: log.slice(-8) };
+  if (fame >= 500 && !updated.manager) updated = unlockBandManager(updated, day);
+  return updated;
 }
 
 export function travelToCity(save: CareerSave, cityId: string): CareerSave {
@@ -70,11 +73,12 @@ export function travelToCity(save: CareerSave, cityId: string): CareerSave {
     return { ...save, gameplay: { ...state, log: [...state.log, `Você precisa de R$ ${city.travelCost} para viajar até ${city.name}.`].slice(-8) } };
   }
   const advanced = advanceApartmentTime(save, save.apartment ?? { ...DEFAULT_APARTMENT_STATE }, city.travelMinutes);
-  return {
+  const traveled: CareerSave = {
     ...advanced.save,
     cash: save.cash - city.travelCost,
     apartment: advanced.apartment,
     gameplay: { ...state, currentCity: city.id, currentLocation: 'apartment', log: [...state.log, `Viagem de ${Math.round(city.travelMinutes / 60)}h concluída: a banda chegou a ${city.name}. O circuito musical local está disponível.`].slice(-8) },
     updatedAt: new Date().toISOString()
   };
+  return advanceManagerDay(traveled);
 }

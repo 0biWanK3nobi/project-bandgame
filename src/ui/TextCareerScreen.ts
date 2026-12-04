@@ -3,6 +3,7 @@ import { getRecruitableMembers, getSimulation, getSongTitleSuggestions } from '.
 import { renderPortrait } from './Portrait';
 import { PORTRAITS } from '../data/types';
 import { getFameProgress, CITY_MARKETS } from '../gameplay/FameSystem';
+import { renderManagerPanel } from './ManagerPanel';
 
 const safe = (value: string): string => value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ?? character);
 const clock = (minutes: number): string => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
@@ -73,6 +74,7 @@ export function renderTextCareer(save: CareerSave): string {
         ${[['ENERGIA',state.energy],['HUMOR',state.mood],['SINTONIA',state.chemistry],['TÉCNICA',state.musicianship]].map(([label,value]) => `<div class="sim-vital"><div><small>${label}</small><b>${value}%</b></div><span><i style="width:${value}%"></i></span></div>`).join('')}
       </section>
       ${famePanel}
+      ${renderManagerPanel({ ...save, gameplay: state })}
       ${locationPanel}
       ${healthPanel}
       ${substancePanel}

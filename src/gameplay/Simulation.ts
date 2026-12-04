@@ -1,6 +1,7 @@
 import { DEFAULT_APARTMENT_STATE, type BandMember, type BandSimulationState, type CareerSave } from '../data/types';
 import { advanceApartmentTime } from './ApartmentTime';
 import { awardFame } from './FameSystem';
+import { advanceManagerDay, ensureBandManager, getManagerRoyaltyPercent, recordManagerShow } from './ManagerSystem';
 
 export type ChallengeType = 'rhythm' | 'composition' | 'mixing' | 'performance';
 export type Activity = 'rehearse' | 'compose' | 'record' | 'show' | 'rest' | 'socialize' | 'network' | 'discover' | 'soundcheck';
@@ -34,7 +35,7 @@ export const createInitialSimulation = (): BandSimulationState => ({
 export function getSimulation(save: CareerSave): BandSimulationState {
   const state = save.gameplay;
   if (!state || state.version !== 1) return createInitialSimulation();
-  return {
+  const normalized: BandSimulationState = {
     ...createInitialSimulation(),
     ...state,
     currentLocation: LOCATIONS.includes(state.currentLocation as CareerLocation) ? state.currentLocation : 'apartment',
@@ -63,6 +64,7 @@ export function getSimulation(save: CareerSave): BandSimulationState {
     pendingEvent: state.pendingEvent ?? null,
     log: Array.isArray(state.log) ? state.log.slice(-8) : []
   };
+  return ensureBandManager(normalized, save.day);
 }
 
 function pushLog(state: BandSimulationState, message: string): BandSimulationState {
@@ -112,7 +114,7 @@ function spendTime(save: CareerSave, state: BandSimulationState, minutes: number
     save.apartment ?? { ...DEFAULT_APARTMENT_STATE },
     minutes
   );
-  return {
+  const updated: CareerSave = {
     ...advanced.save,
     gameplay: progressed,
     updatedAt: new Date().toISOString(),
@@ -123,6 +125,7 @@ function spendTime(save: CareerSave, state: BandSimulationState, minutes: number
       bandChemistry: progressed.chemistry
     } : save.apartment
   };
+  return advanceManagerDay(updated);
 }
 
 export function beginActivity(save: CareerSave, activity: Activity): CareerSave {
@@ -217,7 +220,7 @@ export function playRhythmNote(save: CareerSave, note: string, timingQuality = 1
   if (!isShow) return updated;
   const repertoireQuality = state.songs.length ? Math.round(state.songs.reduce((sum, song) => sum + song.quality, 0) / state.songs.length / 20) : 0;
   const fameState = awardFame(getSimulation(updated), 5 + Math.round(finalScore * 0.22) + repertoireQuality, updated.day, 'apresentação ao vivo');
-  return { ...updated, gameplay: fameState, reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + Math.round(finalScore * 0.5) };
+  return recordManagerShow({ ...updated, gameplay: fameState, reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + Math.round(finalScore * 0.5) });
 }
 
 export const SONG_TITLE_PRESETS: Record<string, string[]> = {
@@ -397,7 +400,9 @@ export function releaseAlbum(save: CareerSave, title: string): CareerSave {
   const next=pushLog({...state,albums:[...(state.albums??[]),album]},'Álbum lançado: '+album.title+'.');
   const advanced=spendTime(save,next,120);
   const fameState=awardFame(getSimulation(advanced),15+Math.round(album.quality*0.25),advanced.day,'lançamento de álbum');
-  return {...advanced,gameplay:fameState,reputation:Math.min(100,advanced.reputation+8),cash:advanced.cash+250};
+  const royalty = getManagerRoyaltyPercent(fameState);
+  const albumPayout = Math.round(250 * (1 - royalty / 100));
+  return {...advanced,gameplay:fameState,reputation:Math.min(100,advanced.reputation+8),cash:advanced.cash+albumPayout};
 }
 
 export function saveSimulation(save: CareerSave): CareerSave {

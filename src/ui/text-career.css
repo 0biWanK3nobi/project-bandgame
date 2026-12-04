@@ -35,3 +35,49 @@
 .sim-fame-track{height:8px;margin:14px 0 8px;overflow:hidden;background:rgba(255,255,255,.1)}.sim-fame-track i{display:block;height:100%;background:var(--amber);transition:width .25s ease}
 .sim-fame-foot{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:9px}.sim-fame-foot span:last-child{color:var(--teal);text-align:right}
 @media(max-width:480px){.sim-fame-panel .sim-panel-heading{align-items:flex-start;flex-direction:column}.sim-fame-foot{flex-direction:column;gap:4px}.sim-fame-foot span:last-child{text-align:left}}
+
+/* Band manager: professional representation, inbox and contract operations */
+.manager-locked{margin:14px 0;border-color:rgba(200,138,85,.28);background:rgba(200,138,85,.035)}
+.manager-locked .sim-panel-heading>b{color:var(--amber-light);font:700 11px var(--display);letter-spacing:.1em}
+.manager-locked>p,.manager-intro{color:var(--muted);font-size:10px;line-height:1.65}
+.manager-locked>small{display:block;color:var(--amber-light);font-size:8px;letter-spacing:.1em}
+.sim-manager{margin:14px 0;border-color:rgba(94,153,139,.3);background:linear-gradient(135deg,rgba(94,153,139,.055),rgba(255,255,255,.012))}
+.sim-manager .sim-panel-heading>div>small{display:block;margin-top:4px;color:var(--muted);font-size:9px}
+.manager-trust{padding:7px 9px;border:1px solid rgba(94,153,139,.35);color:var(--teal);font-size:8px;font-weight:700;letter-spacing:.08em;white-space:nowrap}
+.manager-intro{margin:8px 0 14px}
+.manager-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.manager-stats>div{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid var(--line);background:rgba(0,0,0,.12)}
+.manager-stats small{color:var(--muted);font-size:7px;letter-spacing:.08em}
+.manager-stats b{font:700 19px var(--display);color:var(--amber-light)}
+.manager-maintenance{padding:12px 14px;border-left:3px solid var(--teal);background:rgba(94,153,139,.07)}
+.manager-maintenance>small{color:var(--teal);font-size:7px;font-weight:700;letter-spacing:.1em}
+.manager-maintenance p{margin:7px 0;color:var(--ink);font-size:10px;line-height:1.6}
+.manager-maintenance>span{color:var(--muted);font-size:8px;letter-spacing:.05em}
+.manager-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 0 10px}
+.manager-section-heading h3{margin:2px 0 0;font:700 15px var(--display)}
+.manager-section-heading>b{color:var(--amber-light);font:700 14px var(--display)}
+.manager-offer-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.manager-offer-card{min-width:0;padding:12px;border:1px solid var(--line);background:rgba(0,0,0,.12)}
+.manager-offer-card.is-pending{border-color:rgba(200,138,85,.3)}
+.manager-offer-card.is-active{border-color:rgba(94,153,139,.32)}
+.manager-offer-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.manager-offer-heading>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.manager-offer-heading small{color:var(--teal);font-size:7px;letter-spacing:.09em;text-transform:uppercase}
+.manager-offer-heading strong{font-size:11px;line-height:1.4}
+.manager-offer-heading>span{padding:4px 6px;border:1px solid var(--line);color:var(--muted);font-size:7px;letter-spacing:.08em;white-space:nowrap}
+.manager-offer-card>p{color:var(--muted);font-size:9px;line-height:1.55}
+.manager-offer-card .manager-offer-terms{padding:8px;border-left:2px solid rgba(200,138,85,.45);background:rgba(200,138,85,.045);color:var(--ink);font-size:8px}
+.manager-offer-meta{display:flex;flex-direction:column;gap:4px;margin:10px 0}
+.manager-offer-meta b{color:var(--amber-light);font-size:10px}
+.manager-offer-meta small,.manager-contract-status{color:var(--muted);font-size:8px;letter-spacing:.04em}
+.manager-offer-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.manager-offer-actions button{padding:8px 10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:8px;font-weight:700;cursor:pointer}
+.manager-offer-actions button:first-child{border-color:rgba(94,153,139,.45);background:rgba(94,153,139,.1);color:var(--teal)}
+.manager-offer-actions button:hover{border-color:var(--amber)}
+.manager-tour-progress{margin:10px 0}
+.manager-tour-progress span{display:block;margin-bottom:5px;color:var(--muted);font-size:8px}
+.manager-tour-progress>i{display:block;height:5px;background:rgba(255,255,255,.1)}
+.manager-tour-progress>i>b{display:block;height:100%;background:var(--teal)}
+.manager-empty{grid-column:1/-1;padding:12px;border:1px dashed var(--line);color:var(--muted);font-size:9px;line-height:1.5}
+@media(max-width:760px){.manager-offer-list{grid-template-columns:1fr}}
+@media(max-width:420px){.manager-stats{gap:5px}.manager-stats>div{padding:8px}.manager-stats small{font-size:6px}.manager-trust{font-size:7px;padding:6px}}
