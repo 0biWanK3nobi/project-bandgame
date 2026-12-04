@@ -15,7 +15,7 @@ const SUBSTANCES: Record<SubstanceId,{label:string;energy:number;mood:number;phy
 
 export const createInitialSimulation = (): BandSimulationState => ({
   version: 1,
-  currentLocation: 'apartment', health: { ...INITIAL_HEALTH }, substanceHistory: [], albums: [], ownedInstruments: [],
+  currentLocation: 'apartment', health: { ...INITIAL_HEALTH }, substanceHistory: [], albums: [], ownedInstruments: [], romance: { bonds: [], partnerId: null },
   energy: 82,
   mood: 68,
   chemistry: 10,
@@ -52,6 +52,7 @@ export function getSimulation(save: CareerSave): BandSimulationState {
     substanceHistory: Array.isArray(state.substanceHistory) ? state.substanceHistory.slice(-20) : [],
     albums: Array.isArray(state.albums) ? state.albums : [],
     ownedInstruments: Array.isArray(state.ownedInstruments) ? state.ownedInstruments : [],
+    romance: state.romance && Array.isArray(state.romance.bonds) ? state.romance : { bonds: [], partnerId: null },
     songs: Array.isArray(state.songs) ? state.songs : [],
     members: Array.isArray(state.members) ? state.members : [],
     activityCount: Number.isInteger(state.activityCount) ? state.activityCount : 0,
@@ -101,12 +102,26 @@ function spendTime(save: CareerSave, state: BandSimulationState, minutes: number
   health.physical = Math.min(100, health.physical + Math.round(hours * .8));
   health.mental = Math.min(100, health.mental + Math.round(hours * .5));
   health.dependency = Math.max(0, Math.round(health.dependency - hours * .25));
-  const progressed = maybeQueueEvent({ ...state, health });
+  let progressed = maybeQueueEvent({ ...state, health });
   const advanced = advanceApartmentTime(
     save,
     save.apartment ?? { ...DEFAULT_APARTMENT_STATE },
     minutes
   );
+
+  if (progressed.romance?.partnerId && advanced.save.day > save.day) {
+    const romance = progressed.romance;
+    const bonds = romance.bonds.map((bond) => {
+      if (bond.characterId !== romance.partnerId || !['dating', 'serious'].includes(bond.status)) return bond;
+      const lastDecayDay = bond.lastDecayDay ?? bond.lastInteractionDay;
+      const firstNeglectDay = bond.lastInteractionDay + 3;
+      const decayDays = Math.max(0, advanced.save.day - Math.max(lastDecayDay, firstNeglectDay - 1));
+      if (decayDays < 1) return bond;
+      const trust = Math.max(0, bond.trust - decayDays * 2);
+      return { ...bond, trust, affection: Math.max(0, bond.affection - decayDays), lastDecayDay: advanced.save.day, conflicts: trust < 25 ? Math.min(10, bond.conflicts + 1) : bond.conflicts };
+    });
+    progressed = { ...progressed, romance: { ...romance, bonds } };
+  }
   return {
     ...advanced.save,
     gameplay: progressed,
