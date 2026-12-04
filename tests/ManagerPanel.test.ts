@@ -30,7 +30,7 @@ describe('manager panel', () => {
   it('shows completed, declined and expired deals in recent history', () => {
     const save = makeSave(500);
     const unlocked = unlockBandManager(save.gameplay!, save.day);
-    const manager = { ...unlocked.manager!, offers: unlocked.manager!.offers.map((item, index) => ({ ...item, status: (['completed', 'declined', 'expired'] as const)[index] })) };
+    const manager = { ...unlocked.manager!, offers: [...unlocked.manager!.offers, { ...unlocked.manager!.offers[0], id: 'expired-test' }].map((item, index) => ({ ...item, status: (['completed', 'declined', 'expired'] as const)[index] })) };
     const html = renderManagerPanel({ ...save, gameplay: { ...unlocked, manager } });
     expect(html).toContain('Histórico recente');
     expect(html).toContain('CONCLUÍDO');
