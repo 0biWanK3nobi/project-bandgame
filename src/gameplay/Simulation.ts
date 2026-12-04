@@ -3,9 +3,19 @@ import { advanceApartmentTime } from './ApartmentTime';
 
 export type ChallengeType = 'rhythm' | 'composition' | 'mixing' | 'performance';
 export type Activity = 'rehearse' | 'compose' | 'record' | 'show' | 'rest' | 'socialize';
+import type { CareerLocation, SubstanceId, HealthState } from '../data/types';
+const INITIAL_HEALTH: HealthState = { physical:100, mental:100, dependency:0, intoxication:0, coordination:100, lastUseDay:0 };
+const LOCATIONS: CareerLocation[] = ['apartment','rehearsal','studio','venue','music-shop','record-store'];
+const SUBSTANCES: Record<SubstanceId,{label:string;energy:number;mood:number;physical:number;mental:number;dependency:number;intoxication:number;coordination:number}> = {
+ 'energy-drink':{label:'Energético',energy:18,mood:2,physical:-3,mental:-1,dependency:1,intoxication:0,coordination:0},
+ alcohol:{label:'Bebida alcoólica',energy:-8,mood:12,physical:-8,mental:-5,dependency:3,intoxication:24,coordination:-18},
+ cannabis:{label:'Cannabis',energy:-3,mood:10,physical:-3,mental:-4,dependency:2,intoxication:18,coordination:-22},
+ stimulant:{label:'Estimulante',energy:28,mood:4,physical:-12,mental:-10,dependency:7,intoxication:12,coordination:-8}
+};
 
 export const createInitialSimulation = (): BandSimulationState => ({
   version: 1,
+  currentLocation: 'apartment', health: { ...INITIAL_HEALTH }, substanceHistory: [], albums: [], ownedInstruments: [],
   energy: 82,
   mood: 68,
   chemistry: 10,
@@ -26,6 +36,11 @@ export function getSimulation(save: CareerSave): BandSimulationState {
   return {
     ...createInitialSimulation(),
     ...state,
+    currentLocation: LOCATIONS.includes(state.currentLocation as CareerLocation) ? state.currentLocation : 'apartment',
+    health: { ...INITIAL_HEALTH, ...(state.health ?? {}) },
+    substanceHistory: Array.isArray(state.substanceHistory) ? state.substanceHistory.slice(-20) : [],
+    albums: Array.isArray(state.albums) ? state.albums : [],
+    ownedInstruments: Array.isArray(state.ownedInstruments) ? state.ownedInstruments : [],
     songs: Array.isArray(state.songs) ? state.songs : [],
     members: Array.isArray(state.members) ? state.members : [],
     activityCount: Number.isInteger(state.activityCount) ? state.activityCount : 0,
@@ -68,7 +83,13 @@ function maybeQueueEvent(state: BandSimulationState): BandSimulationState {
 }
 
 function spendTime(save: CareerSave, state: BandSimulationState, minutes: number): CareerSave {
-  const progressed = maybeQueueEvent(state);
+  const health = { ...INITIAL_HEALTH, ...(state.health ?? {}) };
+  const hours = minutes / 60;
+  health.intoxication = Math.max(0, Math.round(health.intoxication - hours * 9));
+  health.coordination = Math.min(100, health.coordination + Math.round(hours * 5));
+  health.physical = Math.min(100, health.physical + Math.round(hours * .8));
+  health.mental = Math.min(100, health.mental + Math.round(hours * .5));
+  const progressed = maybeQueueEvent({ ...state, health });
   const advanced = advanceApartmentTime(
     save,
     save.apartment ?? { ...DEFAULT_APARTMENT_STATE },
@@ -91,6 +112,10 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
   if (!['rehearse', 'compose', 'record', 'show', 'rest', 'socialize'].includes(activity)) return save;
   let state = getSimulation(save);
   if (state.challenge || state.pendingEvent) return save;
+  const location = state.currentLocation ?? 'apartment';
+  const permitted: Record<Activity,CareerLocation[]> = { rest:['apartment'], socialize:['apartment','venue','record-store'], rehearse:['apartment','rehearsal'], compose:['apartment','rehearsal'], record:['studio'], show:['venue'] };
+  if (!permitted[activity].includes(location)) return { ...save, gameplay: pushLog(state, activity === 'record' ? 'Gravações só podem ser feitas em estúdios.' : activity === 'show' ? 'Apresentações só podem acontecer em palcos e bares.' : 'Essa atividade não está disponível neste local.') };
+  if (activity === 'show' && (state.health?.intoxication ?? 0) >= 35) return { ...save, gameplay: pushLog(state, 'Você não está em condições de se apresentar. Espere os efeitos passarem e recupere a coordenação.') };
   if (activity === 'record' && !state.songs.some((song) => !song.recorded)) {
     return { ...save, gameplay: pushLog(state, 'Não há uma demo pronta para gravar. Componha uma música primeiro.') };
   }
@@ -251,6 +276,46 @@ export function resolveBandEvent(save: CareerSave, choiceId: string): CareerSave
   }
   next = pushLog(next, `Decisão tomada: ${event.choices.find((choice) => choice.id === choiceId)?.label ?? choiceId}.`);
   return { ...save, gameplay: next, updatedAt: new Date().toISOString() };
+}
+
+export function travelToLocation(save: CareerSave, destination: string): CareerSave {
+  if (!LOCATIONS.includes(destination as CareerLocation)) return save;
+  const state = getSimulation(save);
+  if (state.challenge || state.pendingEvent || state.currentLocation === destination) return save;
+  const next = pushLog({ ...state, currentLocation: destination as CareerLocation }, 'Você chegou a um novo local da cidade.');
+  return spendTime(save, next, 20);
+}
+
+export function consumeSubstance(save: CareerSave, id: string): CareerSave {
+  const state = getSimulation(save);
+  if (state.currentLocation !== 'apartment' || state.challenge || state.pendingEvent || !(id in SUBSTANCES)) return save;
+  const item = SUBSTANCES[id as SubstanceId];
+  const health = { ...INITIAL_HEALTH, ...(state.health ?? {}) };
+  health.physical = Math.max(0, Math.min(100, health.physical + item.physical));
+  health.mental = Math.max(0, Math.min(100, health.mental + item.mental));
+  health.dependency = Math.max(0, Math.min(100, health.dependency + item.dependency));
+  health.intoxication = Math.max(0, Math.min(100, health.intoxication + item.intoxication));
+  health.coordination = Math.max(0, Math.min(100, health.coordination + item.coordination));
+  health.lastUseDay = save.day;
+  const next = pushLog({ ...state, health, energy: Math.max(0,Math.min(100,state.energy+item.energy)), mood: Math.max(0,Math.min(100,state.mood+item.mood)), substanceHistory: [...(state.substanceHistory ?? []),{id:id as SubstanceId,day:save.day,label:item.label}].slice(-20) }, 'Consumo registrado: ' + item.label + '. Os efeitos e riscos foram aplicados à saúde.');
+  return spendTime(save,next,15);
+}
+
+export function buyInstrument(save: CareerSave, id: string): CareerSave {
+  const state=getSimulation(save); if(state.currentLocation!=='music-shop'||state.challenge||state.pendingEvent)return save;
+  const catalog:Record<string,{label:string;price:number}>={guitar:{label:'Guitarra de estudo',price:180},bass:{label:'Baixo de estudo',price:160},drums:{label:'Kit de bateria básico',price:220},keyboard:{label:'Teclado básico',price:200},microphone:{label:'Microfone dinâmico',price:90}};
+  const item=catalog[id]; if(!item||(state.ownedInstruments??[]).includes(id))return save;
+  if(save.cash<item.price)return {...save,gameplay:pushLog(state,'Dinheiro insuficiente para comprar '+item.label+'.')};
+  const next=pushLog({...state,ownedInstruments:[...(state.ownedInstruments??[]),id]},item.label+' comprado e adicionado ao equipamento.');
+  return spendTime({...save,cash:save.cash-item.price},next,25);
+}
+
+export function releaseAlbum(save: CareerSave, title: string): CareerSave {
+  const state=getSimulation(save), tracks=state.songs.filter(song=>song.recorded).slice(-3);
+  if(state.currentLocation!=='studio'||state.challenge||state.pendingEvent||tracks.length<3||!title.trim()||title.trim().length>40)return save;
+  const album={id:'album-'+Date.now(),title:title.trim(),trackIds:tracks.map(song=>song.id),quality:Math.round(tracks.reduce((sum,song)=>sum+song.quality,0)/3),released:true};
+  const next=pushLog({...state,albums:[...(state.albums??[]),album]},'Álbum lançado: '+album.title+'.');
+  const advanced=spendTime(save,next,120); return {...advanced,reputation:Math.min(100,advanced.reputation+8),cash:advanced.cash+250};
 }
 
 export function saveSimulation(save: CareerSave): CareerSave {
