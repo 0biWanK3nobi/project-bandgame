@@ -431,7 +431,9 @@ export function interactWithRomance(save: CareerSave, characterId: string, actio
       message = 'Você flertou com ' + character.name + '. A aproximação foi correspondida.';
       break;
     case 'date':
-      if (!atDateLocation || updatedBond.status === 'ex' || updatedBond.affection < 20 || updatedBond.trust < 15 || save.cash < 25) return fail(save.cash < 25 ? 'Você precisa de R$ 25 para pagar o encontro.' : 'Ainda falta intimidade e confiança para convidar essa pessoa para um encontro.');
+      if (!atDateLocation) return fail('Encontros acontecem no apartamento, no Porão 84 ou na Discos & Ruído.');
+      if (updatedBond.status === 'ex' || updatedBond.affection < 20 || updatedBond.trust < 15) return fail('Ainda falta intimidade e confiança para convidar essa pessoa para um encontro.');
+      if (save.cash < 25) return fail('Você precisa de R$ 25 para pagar o encontro.');
       cash -= 25; minutes = 90;
       updatedBond.affection = Math.min(100, updatedBond.affection + 12);
       updatedBond.trust = Math.min(100, updatedBond.trust + 10);
