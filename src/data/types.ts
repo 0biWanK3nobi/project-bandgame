@@ -77,8 +77,19 @@ export interface BandEvent {
   choices: Array<{ id: string; label: string }>;
 }
 
+export type CareerLocation = 'apartment' | 'rehearsal' | 'studio' | 'venue' | 'music-shop' | 'record-store';
+export type SubstanceId = 'energy-drink' | 'alcohol' | 'cannabis' | 'stimulant';
+export interface HealthState { physical: number; mental: number; dependency: number; intoxication: number; coordination: number; lastUseDay: number; }
+export interface SubstanceRecord { id: SubstanceId; day: number; label: string; }
+export interface BandAlbum { id: string; title: string; trackIds: string[]; quality: number; released: boolean; }
+
 export interface BandSimulationState {
   version: 1;
+  currentLocation?: CareerLocation;
+  health?: HealthState;
+  substanceHistory?: SubstanceRecord[];
+  albums?: BandAlbum[];
+  ownedInstruments?: string[];
   energy: number;
   mood: number;
   chemistry: number;
