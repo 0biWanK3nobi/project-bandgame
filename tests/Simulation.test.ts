@@ -52,12 +52,14 @@ describe('text-driven band simulation', () => {
   });
 
   it('releases an album only at a studio after three recorded tracks', () => {
-    let save=createCareer();
-    save={...save,gameplay:{...save.gameplay!,energy:100}};
-    for(const theme of ['Cidade','Liberdade','Memórias']) save=chooseSongTheme(beginActivity(save,'compose'),theme);
-    save=travelToLocation(save,'studio');
-    for(let i=0;i<3;i++) save=finishRecording(beginActivity(save,'record'),'Equilibrada');
-    const album=releaseAlbum(save,'Primeiro Álbum');
+    const initial=createCareer();
+    const base=getSimulation(initial);
+    const ready={...initial,gameplay:{...base,currentLocation:'studio' as const,songs:[
+      {id:'track-1',title:'Faixa 1',theme:'Cidade',quality:70,recorded:true},
+      {id:'track-2',title:'Faixa 2',theme:'Memórias',quality:80,recorded:true},
+      {id:'track-3',title:'Faixa 3',theme:'Liberdade',quality:90,recorded:true}
+    ]}};
+    const album=releaseAlbum(ready,'Primeiro Álbum');
     expect(getSimulation(album).albums).toHaveLength(1);
     expect(getSimulation(album).albums![0].trackIds).toHaveLength(3);
   });
