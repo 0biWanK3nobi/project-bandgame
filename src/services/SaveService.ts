@@ -114,7 +114,7 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
   const validHistory=state.substanceHistory===undefined||(Array.isArray(state.substanceHistory)&&state.substanceHistory.length<=20&&state.substanceHistory.every(item=>!!item&&['energy-drink','alcohol','cannabis','stimulant'].includes(item.id)&&Number.isInteger(item.day)&&item.day>=1&&typeof item.label==='string'));
   const validAlbums=state.albums===undefined||(Array.isArray(state.albums)&&state.albums.length<=100&&state.albums.every(album=>!!album&&typeof album.id==='string'&&typeof album.title==='string'&&album.title.length<=40&&Array.isArray(album.trackIds)&&album.trackIds.length===3&&bounded(album.quality)&&typeof album.released==='boolean'));
   const validEquipment=state.ownedInstruments===undefined||(Array.isArray(state.ownedInstruments)&&state.ownedInstruments.length<=20&&state.ownedInstruments.every(id=>['guitar','bass','drums','keyboard','microphone'].includes(id)));
-  return validHealth&&validLocation&&validCity&&validFame&&validHistory&&validAlbums&&validEquipment&&state.version === 1 && bounded(state.energy) && bounded(state.mood)
+  return validHealth&&validLocation&&validCity&&validFame&&validHistory&&validAlbums&&validEquipment&&validManager&&state.version === 1 && bounded(state.energy) && bounded(state.mood)
     && bounded(state.chemistry) && bounded(state.musicianship)
     && bounded(state.songwriting) && bounded(state.production)
     && (state.activityCount === undefined || (Number.isInteger(state.activityCount) && state.activityCount >= 0))
