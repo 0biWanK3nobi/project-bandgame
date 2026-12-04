@@ -87,10 +87,10 @@ export function renderCareerMap(save: CareerSave, selectedId: string, activeFilt
           <h2>${esc(selected.name)}</h2><p class="map-district-name">${selected.district}</p>
           <p class="map-place-description">${selected.description}</p>
           <div class="map-place-distance"><span>⌖</span>${selected.distance}</div>
-          <div class="map-place-action">${selected.access === 'locked' ? 'ACESSO BLOQUEADO · PROGRIDA NA CARREIRA PARA DESCOBRIR ESTE LOCAL' : 'PONTO DE INTERESSE MAPEADO · INTERAÇÕES SERÃO LIBERADAS NA PROGRESSÃO'}</div>
+          <div class="map-place-action">${selected.access === 'locked' ? 'ACESSO BLOQUEADO · PROGRIDA NA CARREIRA PARA DESCOBRIR ESTE LOCAL' : '<button class="button button-primary" data-action="visit-place" data-place="' + selected.id + '">IR PARA ESTE LOCAL ↗</button>'}</div>
           <div class="map-legend"><span><i class="legend-dot"></i> Mapeado</span><span><i class="legend-dot locked"></i> Bloqueado</span><span><i class="legend-line"></i> Rota</span></div>
         </aside>
       </div>
-      <div class="map-bottomline"><span><b>01</b> / PRIMEIROS PASSOS NA CIDADE</span><span>Locais selecionáveis · atividades e deslocamento serão integrados à carreira.</span></div>
+      <div class="map-bottomline"><span><b>01</b> / PRIMEIROS PASSOS NA CIDADE</span><span>Selecione um local para viajar e acessar suas atividades específicas.</span></div>
     </div>`;
 }
