@@ -88,8 +88,8 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
         && state.challenge.pattern.every((note) => ['E', 'A', 'D', 'G'].includes(note))
       : state.challenge.score === 0 && state.challenge.pattern === undefined
         && Number.isInteger(state.challenge.step) && state.challenge.step >= 0
-        && state.challenge.step <= (state.challenge.type === 'composition' ? 3 : 2)
-        && ['theme','arrangement','hook','title','balance','effects','master'].includes(state.challenge.stage ?? '')
+        && state.challenge.step <= (state.challenge.type === 'composition' ? 3 : 3)
+        && ['theme','arrangement','hook','title','format','balance','effects','master'].includes(state.challenge.stage ?? '')
         && Array.isArray(state.challenge.selections) && state.challenge.selections.length === state.challenge.step));
   const validMembers = state.members === undefined || (Array.isArray(state.members) && state.members.length <= 3 && state.members.every((member) =>
     !!member && typeof member.id === 'string' && member.id.length <= 80
