@@ -377,6 +377,16 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(save).ownedInstruments).not.toContain('guitar-entry');
   });
 
+  it('uses fanbase size to increase single-release revenue', () => {
+    const base = createCareer();
+    const state = getSimulation(base);
+    const ready = { ...base, cash: 5000, gameplay: { ...state, currentLocation: 'studio' as const, songs: [{ id: 'single-a', title: 'Faixa', theme: 'Cidade', quality: 80, recorded: true, recordingType: 'Single' }] } };
+    const largerAudience = { ...ready, gameplay: { ...ready.gameplay!, fans: 5000 } };
+    const lowFanRevenue = releaseSingle(ready, 'single-a').cash - (ready.cash - 1250);
+    const highFanRevenue = releaseSingle(largerAudience, 'single-a').cash - (largerAudience.cash - 1250);
+    expect(highFanRevenue).toBeGreaterThan(lowFanRevenue);
+  });
+
   it('releases demos and singles as separate products with distinct costs and fame', () => {
     const base=createCareer();
     const state=getSimulation(base);
@@ -388,7 +398,8 @@ describe('text-driven band simulation', () => {
     expect(demo.cash).toBe(4750);
     expect(getSimulation(demo).songs[0].releaseStatus).toBe('demo');
     const single=releaseSingle(studio,'single-1');
-    expect(single.cash).toBe(3750);
+    expect(single.cash).toBeGreaterThan(3750);
+    expect(getSimulation(single).fans).toBeGreaterThan(0);
     expect(getSimulation(single).songs[1].releaseStatus).toBe('single');
     expect(getSimulation(single).fame).toBeGreaterThan(0);
   });
