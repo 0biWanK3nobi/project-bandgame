@@ -1,5 +1,5 @@
 import type { CareerSave } from '../data/types';
-import { CITY_MARKETS, type CityId } from '../gameplay/FameSystem';
+import { CITY_MARKETS, getFameProgress, type CityId } from '../gameplay/FameSystem';
 
 type MapCategory = 'home' | 'music' | 'services' | 'culture';
 type MapPlace = {
@@ -48,6 +48,14 @@ export function renderCareerMap(save: CareerSave, selectedId: string, activeFilt
   const currentCityId = (save.gameplay?.currentCity ?? 'hometown') as CityId;
   const currentCity = CITY_MARKETS.find(city => city.id === currentCityId) ?? CITY_MARKETS[0];
   const fame = save.gameplay?.fame ?? 0;
+  const fameProgress = getFameProgress(fame);
+  const districtNames = currentCityId === 'porto-vesper'
+    ? ['BAIRRO DO FAROL', 'DISTRITO DOS ARMAZÉNS', 'CAIS VELHO', 'MERCADO DAS DOCAS']
+    : currentCityId === 'serra-brava'
+      ? ['VILA DAS OFICINAS', 'DISTRITO INDUSTRIAL', 'CORREDOR DOS EVENTOS', 'CAMPUS CRIATIVO']
+      : ['BAIRRO RESIDENCIAL', 'DISTRITO DOS GALPÕES', 'CORREDOR CULTURAL', 'DISTRITO CRIATIVO'];
+  const waterLabel = currentCityId === 'porto-vesper' ? 'CANAL DAS DOCAS' : currentCityId === 'serra-brava' ? 'LINHA FÉRREA' : 'RIO DAS ESTAÇÕES';
+  const parkLabel = currentCityId === 'porto-vesper' ? 'PRAÇA DOS NAVEGANTES' : currentCityId === 'serra-brava' ? 'PARQUE DAS CHAMINÉS' : 'PRAÇA DAS ARTES';
   const places = currentCityId === 'hometown' ? PLACES : CITY_PLACES[currentCityId];
   const visible = places.filter(place => activeFilter === 'all' || place.group === activeFilter);
   const selected = visible.find(place => place.id === selectedId) ?? visible[0] ?? places[0];
@@ -68,7 +76,7 @@ export function renderCareerMap(save: CareerSave, selectedId: string, activeFilt
           <h1>Encontre seu<br><span>próximo passo.</span></h1>
           <p class="map-intro">A cidade está começando a se abrir. Explore os bairros, conheça os espaços musicais e encontre oportunidades para construir sua trajetória.</p>
         </div>
-        <div class="map-player-card"><small>ARTISTA</small><strong>${esc(save.character.stageName)}</strong><span>${esc(save.character.genre)} · ${esc(save.character.instrument)}</span><div><b>R$ ${save.cash.toLocaleString('pt-BR')}</b><i>RECURSOS</i></div></div>
+        <div class="map-player-card"><small>ARTISTA</small><strong>${esc(save.character.stageName)}</strong><span>${esc(save.character.genre)} · ${esc(save.character.instrument)}</span><div><b>R$ ${save.cash.toLocaleString('pt-BR')}</b><i>RECURSOS</i></div><div><b>${fame.toLocaleString('pt-BR')}</b><i>FAMA · NÍVEL ${fameProgress.tier.level}</i></div></div>
       </div>
       <div class="map-city-selector" aria-label="Mercados musicais">${citySelector}</div>
       <div class="map-toolbar"><div class="map-filters" role="group" aria-label="Filtrar locais">${filters}</div><span class="map-count"><b>${visible.length.toString().padStart(2, '0')}</b> / 06 LOCAIS</span></div>
@@ -100,10 +108,10 @@ export function renderCareerMap(save: CareerSave, selectedId: string, activeFilt
             <path class="selected-route" d="${selected.route}"/>
             <g class="map-lamps"><circle cx="302" cy="370" r="4"/><circle cx="410" cy="300" r="4"/><circle cx="560" cy="360" r="4"/><circle cx="690" cy="300" r="4"/></g>
           </svg>
-          <div class="map-district district-residential">BAIRRO RESIDENCIAL</div><div class="map-district district-workshops">DISTRITO DOS GALPÕES</div>
-          <div class="map-district district-culture">CORREDOR CULTURAL</div><div class="map-district district-creative">DISTRITO CRIATIVO</div>
-          <div class="map-water-label">RIO DAS ESTAÇÕES</div>
-          <div class="map-park-label">PRAÇA DAS ARTES</div>
+          <div class="map-district district-residential">${districtNames[0]}</div><div class="map-district district-workshops">${districtNames[1]}</div>
+          <div class="map-district district-culture">${districtNames[2]}</div><div class="map-district district-creative">${districtNames[3]}</div>
+          <div class="map-water-label">${waterLabel}</div>
+          <div class="map-park-label">${parkLabel}</div>
           ${markers}
           <div class="map-compass"><span>N</span><b>✦</b></div><div class="map-scale"><span></span> MAPA ESQUEMÁTICO · CENTRO URBANO</div>
           <div class="map-mapstamp">BG / CITY GRID <i>01</i></div>
