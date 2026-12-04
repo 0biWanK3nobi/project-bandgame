@@ -37,7 +37,18 @@ export function getSimulation(save: CareerSave): BandSimulationState {
     ...createInitialSimulation(),
     ...state,
     currentLocation: LOCATIONS.includes(state.currentLocation as CareerLocation) ? state.currentLocation : 'apartment',
-    health: { ...INITIAL_HEALTH, ...(state.health ?? {}) },
+    health: (() => {
+      const raw = { ...INITIAL_HEALTH, ...(state.health ?? {}) };
+      const bounded = (value: number, fallback: number) => Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : fallback;
+      return {
+        physical: bounded(raw.physical, INITIAL_HEALTH.physical),
+        mental: bounded(raw.mental, INITIAL_HEALTH.mental),
+        dependency: bounded(raw.dependency, INITIAL_HEALTH.dependency),
+        intoxication: bounded(raw.intoxication, INITIAL_HEALTH.intoxication),
+        coordination: bounded(raw.coordination, INITIAL_HEALTH.coordination),
+        lastUseDay: Number.isInteger(raw.lastUseDay) && raw.lastUseDay >= 0 ? raw.lastUseDay : 0
+      };
+    })(),
     substanceHistory: Array.isArray(state.substanceHistory) ? state.substanceHistory.slice(-20) : [],
     albums: Array.isArray(state.albums) ? state.albums : [],
     ownedInstruments: Array.isArray(state.ownedInstruments) ? state.ownedInstruments : [],
@@ -116,7 +127,7 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
   const location = state.currentLocation ?? 'apartment';
   const permitted: Record<Activity,CareerLocation[]> = { rest:['apartment'], socialize:['apartment','venue','record-store'], rehearse:['apartment','rehearsal'], compose:['apartment','rehearsal'], record:['studio'], show:['venue'] };
   if (!permitted[activity].includes(location)) return { ...save, gameplay: pushLog(state, activity === 'record' ? 'Gravações só podem ser feitas em estúdios.' : activity === 'show' ? 'Apresentações só podem acontecer em palcos e bares.' : 'Essa atividade não está disponível neste local.') };
-  if (activity === 'show' && (state.health?.intoxication ?? 0) >= 35) return { ...save, gameplay: pushLog(state, 'Você não está em condições de se apresentar. Espere os efeitos passarem e recupere a coordenação.') };
+  if (activity === 'show' && ((state.health?.intoxication ?? 0) >= 35 || (state.health?.coordination ?? 100) < 45)) return { ...save, gameplay: pushLog(state, 'Você não está em condições de se apresentar. Espere os efeitos passarem e recupere a coordenação.') };
   if ((activity === 'show' || activity === 'rehearse') && (state.health?.physical ?? 100) < 15) return { ...save, gameplay: pushLog(state, 'Sua saúde física está muito baixa para uma atividade musical intensa. Descanse e se recupere.') };
   if (activity === 'compose' && (state.health?.mental ?? 100) < 15) return { ...save, gameplay: pushLog(state, 'Sua saúde mental está muito baixa para se concentrar na composição. Faça uma pausa.') };
   if (activity === 'record' && !state.songs.some((song) => !song.recorded)) {
@@ -315,7 +326,8 @@ export function buyInstrument(save: CareerSave, id: string): CareerSave {
 
 export function releaseAlbum(save: CareerSave, title: string): CareerSave {
   const state=getSimulation(save), tracks=state.songs.filter(song=>song.recorded).slice(-3);
-  if(state.currentLocation!=='studio'||state.challenge||state.pendingEvent||tracks.length<3||!title.trim()||title.trim().length>40)return save;
+  const alreadyReleased = new Set((state.albums ?? []).flatMap(album => album.trackIds));
+  if(state.currentLocation!=='studio'||state.challenge||state.pendingEvent||tracks.length<3||tracks.some(track=>alreadyReleased.has(track.id))||!title.trim()||title.trim().length>40)return save;
   const album={id:'album-'+Date.now(),title:title.trim(),trackIds:tracks.map(song=>song.id),quality:Math.round(tracks.reduce((sum,song)=>sum+song.quality,0)/3),released:true};
   const next=pushLog({...state,albums:[...(state.albums??[]),album]},'Álbum lançado: '+album.title+'.');
   const advanced=spendTime(save,next,120); return {...advanced,reputation:Math.min(100,advanced.reputation+8),cash:advanced.cash+250};
