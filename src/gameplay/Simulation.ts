@@ -89,6 +89,9 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
   if (!['rehearse', 'compose', 'record', 'show', 'rest', 'socialize'].includes(activity)) return save;
   let state = getSimulation(save);
   if (state.challenge || state.pendingEvent) return save;
+  if (activity === 'record' && !state.songs.some((song) => !song.recorded)) {
+    return { ...save, gameplay: pushLog(state, 'Não há uma demo pronta para gravar. Componha uma música primeiro.') };
+  }
   if (activity === 'rest') {
     state = pushLog({ ...state, energy: Math.min(100, state.energy + 28), mood: Math.min(100, state.mood + 5) }, 'Você descansou e recuperou parte da energia.');
     return spendTime({ ...save, cash: save.cash }, state, 120);
@@ -199,7 +202,7 @@ export function getRecruitableMembers(save: CareerSave): Array<Omit<BandMember, 
 export function recruitMember(save: CareerSave, memberId: string): CareerSave {
   const state = getSimulation(save);
   const candidate = RECRUITABLE_MUSICIANS.find((member) => member.id === memberId);
-  if (state.pendingEvent || !candidate || state.members.some((member) => member.id === memberId) || state.members.length >= 3) return save;
+  if (state.pendingEvent || state.challenge || !candidate || state.members.some((member) => member.id === memberId) || state.members.length >= 3) return save;
   if (save.cash < 90) return { ...save, gameplay: pushLog(state, 'Você precisa de R$ 90 para cobrir os custos iniciais de entrada do novo integrante.') };
   const member: BandMember = { ...candidate, bond: 50 };
   const next = pushLog({ ...state, members: [...state.members, member], chemistry: Math.min(100, state.chemistry + 4) }, `${member.name} entrou na banda como ${member.instrument.toLowerCase()}.`);
