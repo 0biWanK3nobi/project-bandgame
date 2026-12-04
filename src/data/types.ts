@@ -82,7 +82,8 @@ export type CareerCity = 'hometown' | 'porto-vesper' | 'serra-brava';
 export type SubstanceId = 'energy-drink' | 'alcohol' | 'cannabis' | 'stimulant';
 export interface HealthState { physical: number; mental: number; dependency: number; intoxication: number; coordination: number; lastUseDay: number; }
 export interface SubstanceRecord { id: SubstanceId; day: number; label: string; }
-export interface BandAlbum { id: string; title: string; trackIds: string[]; quality: number; released: boolean; }
+export interface BandAlbum { id: string; title: string; trackIds: string[]; quality: number; grade?: string; released: boolean; productionCost?: number; }
+export interface OwnedInstrument { id:string; category:string; name:string; brand:string; quality:number; price:number; description:string; condition:number; acquiredDay:number; }
 
 
 export type ManagerOfferType = 'interview' | 'radio' | 'showcase' | 'private-event' | 'record-label' | 'distribution' | 'festival' | 'sponsorship' | 'tour' | 'collaboration' | 'advertising';
@@ -130,6 +131,7 @@ export interface BandSimulationState {
   substanceHistory?: SubstanceRecord[];
   albums?: BandAlbum[];
   ownedInstruments?: string[];
+  instrumentInventory?: OwnedInstrument[];
   manager?: BandManagerState;
   energy: number;
   mood: number;
@@ -137,7 +139,7 @@ export interface BandSimulationState {
   musicianship: number;
   songwriting: number;
   production: number;
-  songs: Array<{ id: string; title: string; theme: string; quality: number; recorded: boolean; arrangement?: string; hook?: string; recordingType?: string; mix?: string }>;
+  songs: Array<{ id: string; title: string; theme: string; quality: number; recorded: boolean; arrangement?: string; hook?: string; recordingType?: string; mix?: string; grade?: string; releaseStatus?: 'demo' | 'single' | 'album' }>;
   members: BandMember[];
   activityCount: number;
   pendingEvent: BandEvent | null;

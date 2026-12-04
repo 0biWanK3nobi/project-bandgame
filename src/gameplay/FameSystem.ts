@@ -82,3 +82,22 @@ export function travelToCity(save: CareerSave, cityId: string): CareerSave {
   };
   return advanceManagerDay(traveled);
 }
+
+/** Major album launches are deliberately exempt from the routine daily activity cap. */
+export function awardReleaseFame(state: BandSimulationState, basePoints: number, day: number, source: string): BandSimulationState {
+  const points = Math.max(250, Math.round(Number.isFinite(basePoints) ? basePoints : 250));
+  const currentFame = Math.max(0, Math.floor(state.fame ?? 0));
+  const previousTier = getFameTier(currentFame);
+  const fame = currentFame + points;
+  const nextTier = getFameTier(fame);
+  const earnedToday = (state.fameDay === day ? state.fameEarnedToday ?? 0 : 0) + points;
+  const log = [...(state.log ?? []), `+${points} fama · ${source}.`];
+  if (nextTier.level > previousTier.level) {
+    log.push(`A banda alcançou o nível ${nextTier.level}: ${nextTier.title}.`);
+    if (nextTier.level === 5) log.push('Novo mercado desbloqueado: Porto Vesper.');
+    if (nextTier.level === 7) log.push('Novo mercado desbloqueado: Serra Brava.');
+  }
+  let updated: BandSimulationState = { ...state, fame, fameDay: day, fameEarnedToday: earnedToday, log: log.slice(-8) };
+  if (fame >= 500 && !updated.manager) updated = unlockBandManager(updated, day);
+  return updated;
+}

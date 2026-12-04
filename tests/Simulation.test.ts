@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SaveService, type StorageLike } from '../src/services/SaveService';
 import type { CharacterProfile } from '../src/data/types';
-import { beginActivity, chooseSongTheme, chooseSongTitle, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum } from '../src/gameplay/Simulation';
+import { beginActivity, chooseSongTheme, chooseSongTitle, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, releaseAlbum, releaseDemo, releaseSingle } from '../src/gameplay/Simulation';
+import { getEquipmentQuality, getProductionGrade } from '../src/gameplay/MusicIndustry';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -45,16 +46,17 @@ describe('text-driven band simulation', () => {
   it('allows instrument purchases only at the music shop', () => {
     const initial=createCareer();
     expect(buyInstrument(initial,'guitar')).toBe(initial);
-    const shop=travelToLocation(initial,'music-shop');
-    const bought=buyInstrument(shop,'guitar');
-    expect(getSimulation(bought).ownedInstruments).toContain('guitar');
-    expect(bought.cash).toBe(70);
+    const shop=travelToLocation({...initial,cash:1000},'music-shop');
+    const bought=buyInstrument(shop,'guitar-entry');
+    expect(getSimulation(bought).ownedInstruments).toContain('guitar-entry');
+    expect(getSimulation(bought).instrumentInventory?.[0]).toMatchObject({quality:28,condition:100});
+    expect(bought.cash).toBe(820);
   });
 
   it('releases an album only at a studio after three recorded tracks', () => {
     const initial=createCareer();
     const base=getSimulation(initial);
-    const ready={...initial,gameplay:{...base,currentLocation:'studio' as const,songs:[
+    const ready={...initial,cash:12000,gameplay:{...base,currentLocation:'studio' as const,songs:[
       {id:'track-1',title:'Faixa 1',theme:'Cidade',quality:70,recorded:true},
       {id:'track-2',title:'Faixa 2',theme:'Memórias',quality:80,recorded:true},
       {id:'track-3',title:'Faixa 3',theme:'Liberdade',quality:90,recorded:true}
@@ -62,6 +64,9 @@ describe('text-driven band simulation', () => {
     const album=releaseAlbum(ready,'Primeiro Álbum');
     expect(getSimulation(album).albums).toHaveLength(1);
     expect(getSimulation(album).albums![0].trackIds).toHaveLength(3);
+    expect(getSimulation(album).albums![0].productionCost).toBe(9800);
+    expect(getSimulation(album).fame).toBeGreaterThanOrEqual(250);
+    expect(album.cash).toBeLessThan(12000);
   });
   it('starts activities as explicit interactive challenges', () => {
     const save = beginActivity(createCareer(), 'rehearse');
@@ -261,7 +266,7 @@ describe('text-driven band simulation', () => {
   it('does not release the same recorded tracks in multiple albums', () => {
     const initial=createCareer();
     const base=getSimulation(initial);
-    const ready={...initial,gameplay:{...base,currentLocation:'studio' as const,songs:[
+    const ready={...initial,cash:12000,gameplay:{...base,currentLocation:'studio' as const,songs:[
       {id:'track-1',title:'Faixa 1',theme:'Cidade',quality:70,recorded:true},
       {id:'track-2',title:'Faixa 2',theme:'Memórias',quality:80,recorded:true},
       {id:'track-3',title:'Faixa 3',theme:'Liberdade',quality:90,recorded:true}
@@ -325,4 +330,59 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(save).challenge?.bestStreak).toBe(2);
   });
 
+
+  it('lets the band sell owned instruments at the music shop using condition-adjusted resale value', () => {
+    let save = travelToLocation({...createCareer(),cash:2000},'music-shop');
+    save = buyInstrument(save,'guitar-entry');
+    const afterBuy = save.cash;
+    save = sellInstrument(save,'guitar-entry');
+    expect(save.cash).toBeGreaterThan(afterBuy);
+    expect(getSimulation(save).instrumentInventory).toHaveLength(0);
+    expect(getSimulation(save).ownedInstruments).not.toContain('guitar-entry');
+  });
+
+  it('releases demos and singles as separate products with distinct costs and fame', () => {
+    const base=createCareer();
+    const state=getSimulation(base);
+    const studio={...base,cash:5000,gameplay:{...state,currentLocation:'studio' as const,songs:[
+      {id:'demo-1',title:'Rascunho',theme:'Cidade',quality:55,recorded:true,recordingType:'Demo'},
+      {id:'single-1',title:'Faixa Principal',theme:'Memórias',quality:88,recorded:true,recordingType:'Single',grade:'A'}
+    ]}};
+    const demo=releaseDemo(studio,'demo-1');
+    expect(demo.cash).toBe(4750);
+    expect(getSimulation(demo).songs[0].releaseStatus).toBe('demo');
+    const single=releaseSingle(studio,'single-1');
+    expect(single.cash).toBe(3750);
+    expect(getSimulation(single).songs[1].releaseStatus).toBe('single');
+    expect(getSimulation(single).fame).toBeGreaterThan(0);
+  });
+
+
+  it('migrates legacy instrument ids into the current sellable equipment inventory', () => {
+    const base=createCareer();
+    const legacy={...base,gameplay:{...getSimulation(base),ownedInstruments:['guitar','keyboard']}};
+    const migrated=getSimulation(legacy);
+    expect(migrated.ownedInstruments).toEqual(['guitar-entry','keys-entry']);
+    expect(migrated.instrumentInventory).toHaveLength(2);
+    expect(getEquipmentQuality(migrated.instrumentInventory??[])).toBeGreaterThan(0);
+  });
+
+  it('normalizes equipment condition and never scores pristine gear above its listed quality', () => {
+    expect(getEquipmentQuality([{quality:90,condition:100}])).toBe(90);
+    expect(getEquipmentQuality([{quality:90,condition:0}])).toBe(45);
+    expect(getProductionGrade(97)).toBe('S');
+    expect(getProductionGrade(0)).toBe('E');
+  });
+
+  it('keeps album launch fame above the daily activity cap', () => {
+    const base=createCareer();
+    const state=getSimulation(base);
+    const ready={...base,cash:12000,gameplay:{...state,currentLocation:'studio' as const,fame:400,fameDay:base.day,fameEarnedToday:80,songs:[
+      {id:'cap-1',title:'Faixa 1',theme:'Cidade',quality:70,recorded:true},
+      {id:'cap-2',title:'Faixa 2',theme:'Memórias',quality:80,recorded:true},
+      {id:'cap-3',title:'Faixa 3',theme:'Liberdade',quality:90,recorded:true}
+    ]}};
+    const released=releaseAlbum(ready,'Além do Limite');
+    expect(getSimulation(released).fame).toBeGreaterThanOrEqual(650);
+  });
 });
