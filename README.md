@@ -18,9 +18,9 @@ O loop principal não depende de exploração livre nem de movimentação contí
 
 - **Simulação textual:** estado de carreira persistente e registro dos últimos acontecimentos.
 - **Rotina:** ensaio, composição, socialização e descanso no apartamento; gravação e apresentações ficam restritas aos locais profissionais adequados.
-- **Minigame de ritmo:** sequência de notas com avaliação de precisão; ensaio e apresentação têm padrões diferentes.
-- **Composição:** escolha de tema para criar uma música com qualidade inicial influenciada pelos atributos atuais.
-- **Gravação:** escolha de abordagem de mixagem para melhorar a qualidade de uma composição existente.
+- **Minigame de ritmo e palco:** sequências progressivas, acertos, erros, combo, quebra de sequência, melhor combo e nota final por desempenho. Ensaios e shows usam padrões de comprimentos diferentes, com desafios maiores conforme a técnica evolui.
+- **Composição em três etapas:** tema, arquitetura do arranjo e identidade do refrão. As decisões são combinadas para determinar a qualidade inicial e ficam registradas no repertório.
+- **Gravação em três etapas:** balanço entre voz e instrumentos, tratamento de efeitos e masterização. A combinação das escolhas altera a qualidade final e fica registrada na faixa.
 - **Progressão:** energia, humor, sintonia, técnica, composição, produção, dinheiro, reputação e calendário.
 - **Repertório:** músicas criadas e gravadas permanecem no salvamento.
 - **Integrantes:** recrute até três músicos adicionais, com instrumento, traço de personalidade, habilidade e vínculo individual.
@@ -48,7 +48,7 @@ O loop principal não depende de exploração livre nem de movimentação contí
 
 ### Próximas etapas
 
-- Ampliar o conjunto de minigames com desafios de composição, gravação e palco mais expressivos.
+- Expandir as mecânicas de timing e feedback audiovisual dos minigames sem comprometer acessibilidade e controles móveis.
 - Expandir calendário, compromissos, contratos, despesas e progressão de carreira.
 - Substituir nomes e eventos genéricos por conteúdo narrativo autoral quando definido pelo responsável pelo jogo.
 - Adicionar testes de integração para sequências de dias, integração apartamento-carreira e equilíbrio da economia.
