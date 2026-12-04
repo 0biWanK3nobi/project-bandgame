@@ -2,7 +2,7 @@ import { DEFAULT_APARTMENT_STATE, type BandMember, type BandSimulationState, typ
 import { advanceApartmentTime } from './ApartmentTime';
 
 export type ChallengeType = 'rhythm' | 'composition' | 'mixing' | 'performance';
-export type Activity = 'rehearse' | 'compose' | 'record' | 'show' | 'rest' | 'socialize';
+export type Activity = 'rehearse' | 'compose' | 'record' | 'show' | 'rest' | 'socialize' | 'network' | 'discover' | 'soundcheck';
 import type { CareerLocation, SubstanceId, HealthState } from '../data/types';
 const INITIAL_HEALTH: HealthState = { physical:100, mental:100, dependency:0, intoxication:0, coordination:100, lastUseDay:0 };
 const LOCATIONS: CareerLocation[] = ['apartment','rehearsal','studio','venue','music-shop','record-store'];
@@ -121,11 +121,11 @@ function spendTime(save: CareerSave, state: BandSimulationState, minutes: number
 }
 
 export function beginActivity(save: CareerSave, activity: Activity): CareerSave {
-  if (!['rehearse', 'compose', 'record', 'show', 'rest', 'socialize'].includes(activity)) return save;
+  if (!['rehearse', 'compose', 'record', 'show', 'rest', 'socialize', 'network', 'discover', 'soundcheck'].includes(activity)) return save;
   let state = getSimulation(save);
   if (state.challenge || state.pendingEvent) return save;
   const location = state.currentLocation ?? 'apartment';
-  const permitted: Record<Activity,CareerLocation[]> = { rest:['apartment'], socialize:['apartment','rehearsal','studio','venue','record-store'], rehearse:['apartment','rehearsal'], compose:['apartment','rehearsal'], record:['studio'], show:['venue'] };
+  const permitted: Record<Activity,CareerLocation[]> = { rest:['apartment'], socialize:['apartment','rehearsal','studio','venue','record-store'], network:['venue'], discover:['record-store'], soundcheck:['studio'], rehearse:['apartment','rehearsal'], compose:['apartment','rehearsal'], record:['studio'], show:['venue'] };
   if (!permitted[activity].includes(location)) return { ...save, gameplay: pushLog(state, activity === 'record' ? 'Gravações só podem ser feitas em estúdios.' : activity === 'show' ? 'Apresentações só podem acontecer em palcos e bares.' : 'Essa atividade não está disponível neste local.') };
   if (activity === 'show' && ((state.health?.intoxication ?? 0) >= 35 || (state.health?.coordination ?? 100) < 45)) return { ...save, gameplay: pushLog(state, 'Você não está em condições de se apresentar. Espere os efeitos passarem e recupere a coordenação.') };
   if ((activity === 'show' || activity === 'rehearse') && (state.health?.physical ?? 100) < 15) return { ...save, gameplay: pushLog(state, 'Sua saúde física está muito baixa para uma atividade musical intensa. Descanse e se recupere.') };
@@ -140,6 +140,19 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
   if (activity === 'socialize') {
     state = pushLog({ ...state, mood: Math.min(100, state.mood + 8), chemistry: Math.min(100, state.chemistry + 5) }, 'Uma conversa ajudou a aliviar a pressão e fortalecer a sintonia.');
     return spendTime(save, state, 30);
+  }
+  if (activity === 'network') {
+    state = pushLog({ ...state, mood: Math.min(100, state.mood + 5), chemistry: Math.min(100, state.chemistry + 2) }, 'Você conversou com produtores e organizadores do circuito. Novos contatos começam a reconhecer a banda.');
+    const updated = spendTime(save, state, 35);
+    return { ...updated, reputation: Math.min(100, updated.reputation + 2) };
+  }
+  if (activity === 'discover') {
+    state = pushLog({ ...state, mood: Math.min(100, state.mood + 5), songwriting: Math.min(100, state.songwriting + 2) }, 'Você passou um tempo ouvindo discos e estudando referências. Algumas ideias novas começam a surgir.');
+    return spendTime(save, state, 40);
+  }
+  if (activity === 'soundcheck') {
+    state = pushLog({ ...state, production: Math.min(100, state.production + 2), mood: Math.min(100, state.mood + 2) }, 'Você ajustou níveis, monitoração e posicionamento antes da sessão. O estúdio está pronto para gravar.');
+    return spendTime(save, state, 25);
   }
   if (state.energy < 12) {
     state = pushLog(state, 'Você está sem energia suficiente. Descanse antes de continuar.');
