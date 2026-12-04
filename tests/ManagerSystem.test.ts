@@ -109,6 +109,15 @@ describe('band manager', () => {
     expect(result.gameplay?.manager?.offers.find((item) => item.id === pending.id)?.status).toBe('expired');
   });
 
+  it('expires a tour that misses its agreed presentation schedule', () => {
+    const save = makeSave();
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const tour = offer({ id:'late-tour', type:'tour', title:'Turnê fora do prazo', status:'active', expiresDay:2, requiredShows:3, completedShows:1 });
+    const result = advanceManagerDay({ ...save, day:2, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[tour], lastProcessedDay:1 } } });
+    expect(result.gameplay?.manager?.offers[0].status).toBe('expired');
+    expect(result.cash).toBe(save.cash);
+  });
+
   it('completes a three-show tour and pays the negotiated fee', () => {
     const save = makeSave();
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
