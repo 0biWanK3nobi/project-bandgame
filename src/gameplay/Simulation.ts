@@ -266,7 +266,7 @@ export function finishRecording(save: CareerSave, choice: string): CareerSave {
     return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'balance' as const, step: 1, selections: [choice] } }, `Formato definido: ${choice}. Agora prepare o balanço da gravação.`) };
   }
   if (challenge.stage === 'balance' && ['Equilibrada','Voz em destaque','Guitarras à frente'].includes(choice)) {
-    return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'effects', step: 1, selections: [choice] } }, `Balanço definido: ${choice}. Escolha agora o tratamento de efeitos.`) };
+    return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'effects', step: 2, selections: [...selections, choice] } }, `Balanço definido: ${choice}. Escolha agora o tratamento de efeitos.`) };
   }
   if (challenge.stage === 'effects' && ['Ambiente','Seca','Saturada'].includes(choice)) {
     return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'master', step: 2, selections: [...selections, choice] } }, `Efeitos ${choice.toLowerCase()} selecionados. Faça a masterização final.`) };
