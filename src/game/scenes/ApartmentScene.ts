@@ -17,9 +17,6 @@ export class ApartmentScene extends Phaser.Scene {
   private save!: CareerSave;
   private state!: ApartmentState;
   private saves!: SaveService;
-  private player!: Phaser.GameObjects.Container;
-  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
-  private destination: Phaser.Math.Vector2 | null = null;
   private hotspots: Hotspot[] = [];
   private blocked: Phaser.Geom.Rectangle[] = [];
   private prompt!: Phaser.GameObjects.Text;
@@ -47,18 +44,14 @@ export class ApartmentScene extends Phaser.Scene {
     this.textures.get('apartment-floors').setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.registerMusicFrames();
     this.buildWorld();
-    this.createPlayer();
     this.createBandmates();
     this.createHud();
-    this.keys = this.input.keyboard!.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT') as Record<string, Phaser.Input.Keyboard.Key>;
-    this.input.keyboard?.on('keydown-E', this.interact, this);
     this.input.keyboard?.on('keydown-ESC', this.exit, this);
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, this.handlePointer, this);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.resize, this);
     this.resize(this.scale.gameSize);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
     this.persist();
-    this.showMessage('Bem-vindo ao apartamento. Explore e interaja com os objetos.');
+    this.showMessage('Bem-vindo ao apartamento. Escolha uma ação na tela para continuar.');
   }
 
   private registerMusicFrames(): void {
@@ -205,14 +198,9 @@ export class ApartmentScene extends Phaser.Scene {
     this.blocked.push(new Phaser.Geom.Rectangle(x, y + 10, 42, 40));
   }
 
-  private createPlayer(): void {
-    this.player = this.makePerson(5 * TILE, 9 * TILE, 0xb77c4c, 0x273d4b, 'VOCÊ');
-  }
-
   private createBandmates(): void {
     const a = this.makePerson(8 * TILE, 8 * TILE, 0x8a6656, 0x596c62, 'INTEGRANTE');
     const b = this.makePerson(15 * TILE, 8 * TILE, 0x6b7888, 0x7a574c, 'INTEGRANTE');
-    this.tweens.add({ targets: [a, b], y: '-=2', duration: 950, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     this.addHotspot('mate-a', 'Conversar com integrante', 8 * TILE, 8 * TILE + 8, () => this.chat());
     this.addHotspot('mate-b', 'Conversar com integrante', 15 * TILE, 8 * TILE + 8, () => this.chat());
   }
@@ -248,12 +236,11 @@ export class ApartmentScene extends Phaser.Scene {
 
   private addHotspot(id: string, label: string, x: number, y: number, action: () => void): void {
     this.hotspots.push({ id, label, x, y, action });
-    const marker = this.add.circle(x, y, 7, 0xd5a36d, .12).setStrokeStyle(1, 0xe0b47c, .45).setDepth(45);
-    marker.setInteractive({ useHandCursor: true });
-    marker.on('pointerdown', () => {
-      if (Phaser.Math.Distance.Between(this.player.x, this.player.y, x, y) < 54) action();
-      else this.destination = new Phaser.Math.Vector2(x, y);
-    });
+    const marker = this.add.container(x, y).setDepth(45).setSize(120, 28).setInteractive({ useHandCursor: true });
+    const plate = this.add.rectangle(0, 0, 120, 28, 0x202629, .94).setStrokeStyle(1, 0xe0b47c, .9);
+    const caption = this.add.text(0, 0, label.toUpperCase(), { fontFamily: 'monospace', fontSize: '7px', color: '#f4e7d3', align: 'center', wordWrap: { width: 108 } }).setOrigin(.5);
+    marker.add([plate, caption]);
+    marker.on('pointerdown', action);
   }
 
   private createHud(): void {
@@ -277,7 +264,7 @@ export class ApartmentScene extends Phaser.Scene {
       backgroundColor: '#1a2023', padding: { x: 10, y: 7 }, align: 'center',
       wordWrap: { width: Math.min(420, this.scale.width - 40) }
     }).setOrigin(.5).setScrollFactor(0).setDepth(1002);
-    this.add.text(16, this.scale.height - 18, 'WASD / SETAS: MOVER  •  E: INTERAGIR  •  TOQUE: ANDAR', {
+    this.add.text(16, this.scale.height - 18, 'ESC: VOLTAR À CARREIRA  •  ESCOLHA UMA AÇÃO NA TELA', {
       fontFamily: 'monospace', fontSize: '7px', color: '#c6b9a5'
     }).setScrollFactor(0).setDepth(1001);
     this.refreshHud();
@@ -292,72 +279,8 @@ export class ApartmentScene extends Phaser.Scene {
     this.exitLabel.setPosition(size.width - 16, 18);
   }
 
-  update(_time: number, delta: number): void {
-    if (!this.player || !this.keys) return;
-    const speed = 105 * (delta / 1000);
-    let dx = 0; let dy = 0;
-    if (this.keys.A.isDown || this.keys.LEFT.isDown) dx -= speed;
-    if (this.keys.D.isDown || this.keys.RIGHT.isDown) dx += speed;
-    if (this.keys.W.isDown || this.keys.UP.isDown) dy -= speed;
-    if (this.keys.S.isDown || this.keys.DOWN.isDown) dy += speed;
-    if (dx || dy) {
-      this.destination = null;
-      const length = Math.hypot(dx, dy) || 1;
-      this.movePlayer(dx / length * speed, dy / length * speed);
-    } else if (this.destination) {
-      const vx = this.destination.x - this.player.x; const vy = this.destination.y - this.player.y;
-      const distance = Math.hypot(vx, vy);
-      if (distance < 3) this.destination = null;
-      else this.movePlayer(vx / distance * Math.min(speed, distance), vy / distance * Math.min(speed, distance));
-    }
-    this.player.setDepth(this.player.y + 30);
-    const nearest = this.hotspots.map((spot) => ({
-      spot, distance: Phaser.Math.Distance.Between(this.player.x, this.player.y, spot.x, spot.y)
-    })).sort((a, b) => a.distance - b.distance)[0];
-    if (nearest && nearest.distance < 42) this.prompt.setText('E  •  ' + nearest.spot.label).setVisible(true);
-    else this.prompt.setText('Toque em um ponto ou caminhe até um objeto.').setVisible(true);
-  }
+  update(): void { /* Static apartment; actions are triggered by on-screen controls. */ }
 
-  private movePlayer(dx: number, dy: number): void {
-    const nextX = this.player.x + dx; const nextY = this.player.y + dy;
-    if (this.canOccupy(nextX, this.player.y)) this.player.x = nextX;
-    if (this.canOccupy(this.player.x, nextY)) this.player.y = nextY;
-  }
-
-  private canOccupy(x: number, y: number): boolean {
-    const body = new Phaser.Geom.Rectangle(x - 5, y - 4, 10, 19);
-    return x > 18 && x < WORLD_WIDTH - 18 && y > 20 && y < WORLD_HEIGHT - 18
-      && !this.blocked.some((rect) => Phaser.Geom.Intersects.RectangleToRectangle(body, rect));
-  }
-
-  private handlePointer(pointer: Phaser.Input.Pointer): void {
-    const world = pointer.positionToCamera(this.cameras.main) as Phaser.Math.Vector2;
-    const nearest = this.hotspots.map((spot) => ({
-      spot, distance: Phaser.Math.Distance.Between(world.x, world.y, spot.x, spot.y)
-    })).sort((a, b) => a.distance - b.distance)[0];
-    if (nearest && nearest.distance < 22) {
-      if (Phaser.Math.Distance.Between(this.player.x, this.player.y, nearest.spot.x, nearest.spot.y) < 54) nearest.spot.action();
-      else this.destination = new Phaser.Math.Vector2(nearest.spot.x, nearest.spot.y);
-      return;
-    }
-    this.destination = new Phaser.Math.Vector2(world.x, world.y);
-  }
-
-  private interact(): void {
-    const nearest = this.hotspots.map((spot) => ({
-      spot, distance: Phaser.Math.Distance.Between(this.player.x, this.player.y, spot.x, spot.y)
-    })).sort((a, b) => a.distance - b.distance)[0];
-    if (nearest && nearest.distance < 42) nearest.spot.action();
-    else this.showMessage('Aproxime-se de um objeto ou integrante para interagir.');
-  }
-
-  private changeTime(minutes: number): void {
-    const total = this.state.clockMinutes + minutes;
-    if (total >= 1440) this.save.day += Math.floor(total / 1440);
-    this.state.clockMinutes = total % 1440;
-    this.state.hunger = clamp(this.state.hunger - Math.floor(minutes / 50));
-    this.state.energy = clamp(this.state.energy - Math.floor(minutes / 100));
-  }
   private relax(): void {
     this.changeTime(25); this.state.energy = clamp(this.state.energy + 8); this.state.mood = clamp(this.state.mood + 7);
     this.finishAction('Você descansou um pouco na sala.');
@@ -435,9 +358,7 @@ export class ApartmentScene extends Phaser.Scene {
   }
   private exit(): void { this.persist(); this.game.events.emit(GAME_EVENTS.APARTMENT_EXIT); }
   private shutdown(): void {
-    this.input.keyboard?.off('keydown-E', this.interact, this);
     this.input.keyboard?.off('keydown-ESC', this.exit, this);
-    this.input.off(Phaser.Input.Events.POINTER_DOWN, this.handlePointer, this);
     this.scale.off(Phaser.Scale.Events.RESIZE, this.resize, this);
   }
 }
