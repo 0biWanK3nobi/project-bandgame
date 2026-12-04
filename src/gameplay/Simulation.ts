@@ -146,12 +146,12 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
     return { ...save, gameplay: state };
   }
   const challenge = activity === 'rehearse'
-    ? { type: 'rhythm' as const, step: 0, score: 0, pattern: ['E', 'A', 'D', 'G', 'E'] }
+    ? { type: 'rhythm' as const, step: 0, score: 0, streak: 0, bestStreak: 0, mistakes: 0, pattern: state.musicianship >= 45 ? ['E','A','D','G','A','E','G','D'] : ['E','A','D','G','E','A'] }
     : activity === 'compose'
-      ? { type: 'composition' as const, step: 0, score: 0 }
+      ? { type: 'composition' as const, step: 0, score: 0, stage: 'theme' as const, selections: [] }
       : activity === 'record'
-        ? { type: 'mixing' as const, step: 0, score: 0 }
-        : { type: 'performance' as const, step: 0, score: 0, pattern: ['E', 'G', 'D', 'A', 'E', 'G'] };
+        ? { type: 'mixing' as const, step: 0, score: 0, stage: 'balance' as const, selections: [] }
+        : { type: 'performance' as const, step: 0, score: 0, streak: 0, bestStreak: 0, mistakes: 0, pattern: state.musicianship >= 45 ? ['E','G','D','A','G','E','A','D','E'] : ['E','G','D','A','E','G','D'] };
   state = pushLog({ ...state, challenge }, activity === 'rehearse'
     ? 'Ensaio iniciado. Siga a sequência de notas para praticar.'
     : activity === 'compose'
@@ -165,63 +165,74 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
 export function playRhythmNote(save: CareerSave, note: string): CareerSave {
   const state = getSimulation(save);
   const challenge = state.challenge;
-  if (!challenge || !['rhythm', 'performance'].includes(challenge.type) || !challenge.pattern || !['E', 'A', 'D', 'G'].includes(note)) return save;
+  if (!challenge || !['rhythm', 'performance'].includes(challenge.type) || !challenge.pattern || !['E', 'A', 'D', 'G'].includes(note) || challenge.step >= challenge.pattern.length) return save;
   const correct = challenge.pattern[challenge.step] === note;
   const step = challenge.step + 1;
+  const streak = correct ? (challenge.streak ?? 0) + 1 : 0;
+  const bestStreak = Math.max(challenge.bestStreak ?? 0, streak);
   const score = challenge.score + (correct ? 1 : 0);
+  const mistakes = (challenge.mistakes ?? 0) + (correct ? 0 : 1);
   if (step < challenge.pattern.length) {
-    return { ...save, gameplay: { ...state, challenge: { ...challenge, step, score }, log: [...state.log, correct ? 'Nota certa.' : 'Nota fora do tempo.'].slice(-8) } };
+    const feedback = correct ? (streak >= 3 ? `Combo x${streak}! Sequência precisa.` : 'Nota certa. Continue no ritmo.') : 'Nota errada. A sequência foi quebrada.';
+    return { ...save, gameplay: { ...state, challenge: { ...challenge, step, score, streak, bestStreak, mistakes }, log: [...state.log, feedback].slice(-8) } };
   }
   const accuracy = Math.round((score / challenge.pattern.length) * 100);
   const isShow = challenge.type === 'performance';
+  const comboBonus = Math.min(12, bestStreak * 2);
+  const finalScore = Math.min(100, accuracy + comboBonus);
+  const grade = finalScore >= 95 ? 'S' : finalScore >= 85 ? 'A' : finalScore >= 70 ? 'B' : finalScore >= 50 ? 'C' : 'D';
   const next = pushLog({
     ...state,
     challenge: null,
     energy: Math.max(0, state.energy - (isShow ? 22 : 14)),
-    musicianship: Math.min(100, state.musicianship + (accuracy >= 60 ? 3 : 1)),
-    mood: Math.min(100, state.mood + (accuracy >= 60 ? 5 : 1)),
-    chemistry: Math.min(100, state.chemistry + (isShow ? 4 : 2))
-  }, isShow
-    ? `Apresentação concluída com ${accuracy}% de precisão. A reputação aumentou.`
-    : `Ensaio concluído com ${accuracy}% de precisão. Sua técnica está evoluindo.`);
+    musicianship: Math.min(100, state.musicianship + (finalScore >= 70 ? 4 : finalScore >= 45 ? 2 : 1)),
+    mood: Math.min(100, state.mood + (finalScore >= 70 ? 6 : 2)),
+    chemistry: Math.min(100, state.chemistry + (isShow ? Math.max(1, Math.round(finalScore / 25)) : 2))
+  }, `${isShow ? 'Show' : 'Ensaio'} concluído · Nota ${grade} · Precisão ${accuracy}% · Melhor combo x${bestStreak}.`);
   const updated = spendTime(save, next, isShow ? 45 : 35);
-  return isShow ? { ...updated, reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(accuracy / 20))), cash: updated.cash + Math.round(accuracy * 0.35) } : updated;
+  return isShow ? { ...updated, reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + Math.round(finalScore * 0.5) } : updated;
 }
 
-export function chooseSongTheme(save: CareerSave, theme: string): CareerSave {
+export function chooseSongTheme(save: CareerSave, choice: string): CareerSave {
   const state = getSimulation(save);
-  if (state.challenge?.type !== 'composition' || !['Cidade', 'Liberdade', 'Memórias', 'Conflito'].includes(theme)) return save;
-  const title = theme === 'Cidade' ? 'Luzes da Cidade' : theme === 'Liberdade' ? 'Sem Correntes' : theme === 'Memórias' ? 'O Que Ficou' : 'Vozes em Choque';
-  const quality = Math.min(100, Math.round(25 + state.songwriting * 0.45 + state.mood * 0.2));
-  const song = { id: `song-${Date.now()}`, title, theme, quality, recorded: false };
-  const next = pushLog({
-    ...state,
-    challenge: null,
-    songs: [...state.songs, song],
-    energy: Math.max(0, state.energy - 12),
-    songwriting: Math.min(100, state.songwriting + 4),
-    mood: Math.max(0, state.mood - 2)
-  }, `Você começou "${title}". A composição tem qualidade inicial de ${quality}%.`);
+  const challenge = state.challenge;
+  if (challenge?.type !== 'composition') return save;
+  const selections = challenge.selections ?? [];
+  if (challenge.stage === 'theme' && ['Cidade','Liberdade','Memórias','Conflito'].includes(choice)) {
+    const next = { ...state, challenge: { ...challenge, stage: 'arrangement' as const, step: 1, selections: [choice] } };
+    return { ...save, gameplay: pushLog(next, `Tema definido: ${choice}. Agora escolha a direção do arranjo.`) };
+  }
+  if (challenge.stage === 'arrangement' && ['Acústico','Pesado','Eletrônico','Minimalista'].includes(choice)) {
+    const next = { ...state, challenge: { ...challenge, stage: 'hook' as const, step: 2, selections: [...selections, choice] } };
+    return { ...save, gameplay: pushLog(next, `Arranjo ${choice.toLowerCase()} selecionado. Falta definir a identidade do refrão.`) };
+  }
+  if (challenge.stage !== 'hook' || !['Refrão marcante','Narrativa','Instrumental','Experimental'].includes(choice)) return save;
+  const [theme, arrangement] = selections;
+  const quality = Math.min(100, Math.round(22 + state.songwriting * 0.42 + state.mood * 0.16 + (arrangement === 'Minimalista' ? 5 : arrangement === 'Acústico' ? 4 : 2) + (choice === 'Refrão marcante' ? 7 : choice === 'Experimental' ? 6 : 3)));
+  const titles: Record<string,string> = { Cidade:'Luzes da Cidade', Liberdade:'Sem Correntes', Memórias:'O Que Ficou', Conflito:'Vozes em Choque' };
+  const song = { id: `song-${Date.now()}`, title: titles[theme] ?? 'Nova composição', theme, quality, recorded: false, arrangement, hook: choice };
+  const next = pushLog({ ...state, challenge: null, songs: [...state.songs, song], energy: Math.max(0, state.energy - 12), songwriting: Math.min(100, state.songwriting + 5), mood: Math.max(0, state.mood - 2) }, `"${song.title}" foi estruturada: ${arrangement.toLowerCase()} · ${choice.toLowerCase()} · qualidade inicial ${quality}%.`);
   return spendTime(save, next, 60);
 }
 
-export function finishRecording(save: CareerSave, mix: string): CareerSave {
+export function finishRecording(save: CareerSave, choice: string): CareerSave {
   const state = getSimulation(save);
-  if (state.challenge?.type !== 'mixing' || !['Equilibrada', 'Voz em destaque', 'Guitarras à frente'].includes(mix)) return save;
-  const index = state.songs.findIndex((song) => !song.recorded);
-  if (index < 0) {
-    const next = pushLog({ ...state, challenge: null }, 'Não há uma composição pronta para gravar. Componha uma música primeiro.');
-    return { ...save, gameplay: next };
+  const challenge = state.challenge;
+  if (challenge?.type !== 'mixing') return save;
+  const selections = challenge.selections ?? [];
+  if (challenge.stage === 'balance' && ['Equilibrada','Voz em destaque','Guitarras à frente'].includes(choice)) {
+    return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'effects', step: 1, selections: [choice] } }, `Balanço definido: ${choice}. Escolha agora o tratamento de efeitos.`) };
   }
-  const bonus = mix === 'Equilibrada' ? 12 : mix === 'Voz em destaque' ? 8 : 6;
-  const songs = state.songs.map((song, i) => i === index ? { ...song, quality: Math.min(100, song.quality + bonus), recorded: true } : song);
-  const next = pushLog({
-    ...state,
-    challenge: null,
-    songs,
-    energy: Math.max(0, state.energy - 18),
-    production: Math.min(100, state.production + 5)
-  }, `"${songs[index].title}" foi gravada com mixagem ${mix.toLowerCase()}.`);
+  if (challenge.stage === 'effects' && ['Ambiente','Seca','Saturada'].includes(choice)) {
+    return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'master', step: 2, selections: [...selections, choice] } }, `Efeitos ${choice.toLowerCase()} selecionados. Faça a masterização final.`) };
+  }
+  if (challenge.stage !== 'master' || !['Quente','Dinâmica','Alta pressão'].includes(choice)) return save;
+  const index = state.songs.findIndex((song) => !song.recorded);
+  if (index < 0) return { ...save, gameplay: pushLog({ ...state, challenge: null }, 'Não há uma composição pronta para gravar. Componha uma música primeiro.') };
+  const [balance, effects] = selections;
+  const bonus = (balance === 'Equilibrada' ? 7 : 5) + (effects === 'Ambiente' ? 4 : effects === 'Saturada' ? 3 : 2) + (choice === 'Dinâmica' ? 5 : choice === 'Quente' ? 4 : 2);
+  const songs = state.songs.map((song, i) => i === index ? { ...song, quality: Math.min(100, song.quality + bonus), recorded: true, mix: [balance,effects,choice].join(' · ') } : song);
+  const next = pushLog({ ...state, challenge: null, songs, energy: Math.max(0, state.energy - 18), production: Math.min(100, state.production + 6) }, `"${songs[index].title}" foi gravada. Mix: ${balance} · ${effects} · ${choice}. Ganho de qualidade: +${bonus}%.`);
   return spendTime(save, next, 90);
 }
 
