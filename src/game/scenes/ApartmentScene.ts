@@ -342,8 +342,14 @@ export class ApartmentScene extends Phaser.Scene {
     const overlay = this.add.container(0, 0).setScrollFactor(0).setDepth(1200);
     const centerX = this.scale.width / 2;
     const centerY = this.scale.height / 2;
-    overlay.add(this.add.rectangle(centerX, centerY, this.scale.width, this.scale.height, 0x080b0d, .78));
-    overlay.add(this.add.rectangle(centerX, centerY, 320, 176, 0x202629, .98).setStrokeStyle(2, 0xd0a36e));
+    const backdrop = this.add.rectangle(centerX, centerY, this.scale.width, this.scale.height, 0x080b0d, .78)
+      .setInteractive();
+    backdrop.on('pointerdown', () => undefined);
+    overlay.add(backdrop);
+    const panel = this.add.rectangle(centerX, centerY, 320, 176, 0x202629, .98)
+      .setStrokeStyle(2, 0xd0a36e).setInteractive();
+    panel.on('pointerdown', () => undefined);
+    overlay.add(panel);
     overlay.add(this.add.text(centerX - 140, centerY - 68, 'GUARDA-ROUPA', {
       fontFamily: 'monospace', fontSize: '12px', color: '#e7bb85', fontStyle: 'bold'
     }));
