@@ -45,8 +45,8 @@ export function getSimulation(save: CareerSave): BandSimulationState {
     fameDay: Number.isInteger(state.fameDay) && (state.fameDay ?? 0) >= 1 ? state.fameDay : save.day,
     fameEarnedToday: Number.isFinite(state.fameEarnedToday) ? Math.max(0, Math.min(1000, Math.floor(state.fameEarnedToday ?? 0))) : 0,
     fans: Number.isFinite(state.fans) ? Math.max(0, Math.min(100000000, Math.floor(state.fans ?? 0))) : 0,
-    fansDay: Number.isInteger(state.fansDay) && (state.fansDay ?? 0) >= 1 ? state.fansDay : save.day,
-    fansEarnedToday: Number.isFinite(state.fansEarnedToday) ? Math.max(0, Math.min(250, Math.floor(state.fansEarnedToday ?? 0))) : 0,
+    fansDay: Number.isInteger(state.fansDay) && state.fansDay === save.day ? state.fansDay : save.day,
+    fansEarnedToday: state.fansDay === save.day && Number.isFinite(state.fansEarnedToday) ? Math.max(0, Math.min(250, Math.floor(state.fansEarnedToday ?? 0))) : 0,
     health: (() => {
       const raw = { ...INITIAL_HEALTH, ...(state.health ?? {}) };
       const bounded = (value: number, fallback: number) => Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : fallback;
