@@ -45,6 +45,8 @@ describe('romance and dating simulation', () => {
     for (let index = 0; index < 5; index += 1) save = interactWithRomance(save, 'romance-luna', 'flirt');
     save = interactWithRomance(save, 'romance-luna', 'talk');
     save = interactWithRomance(save, 'romance-luna', 'talk');
+    save = interactWithRomance(save, 'romance-luna', 'talk');
+    save = interactWithRomance(save, 'romance-luna', 'talk');
     save = interactWithRomance(save, 'romance-luna', 'commit');
     expect(getSimulation(save).romance).toMatchObject({ partnerId: 'romance-luna' });
     expect(getSimulation(save).romance?.bonds[0].status).toBe('dating');
@@ -56,6 +58,8 @@ describe('romance and dating simulation', () => {
     let save = travelToLocation(createCareer(), 'venue');
     save = interactWithRomance(save, 'romance-luna', 'meet');
     for (let index = 0; index < 5; index += 1) save = interactWithRomance(save, 'romance-luna', 'flirt');
+    save = interactWithRomance(save, 'romance-luna', 'talk');
+    save = interactWithRomance(save, 'romance-luna', 'talk');
     save = interactWithRomance(save, 'romance-luna', 'talk');
     save = interactWithRomance(save, 'romance-luna', 'talk');
     save = interactWithRomance(save, 'romance-luna', 'commit');
