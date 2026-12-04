@@ -3,6 +3,7 @@ import { getRecruitableMembers, getSimulation } from '../gameplay/Simulation';
 import { renderPortrait } from './Portrait';
 import { PORTRAITS } from '../data/types';
 import { renderRomancePanel } from './RomancePanel';
+import { getFameProgress, CITY_MARKETS } from '../gameplay/FameSystem';
 
 const safe = (value: string): string => value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ?? character);
 const clock = (minutes: number): string => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
@@ -12,7 +13,15 @@ export function renderTextCareer(save: CareerSave): string {
   const portrait = PORTRAITS.find((item) => item.id === save.character.portrait) ?? PORTRAITS[0];
   const challenge = state.challenge;
   const location = state.currentLocation ?? 'apartment';
-  const locationNames: Record<string,string> = { apartment:'Apartamento da banda', rehearsal:'Garagem 27', studio:'Estúdio Horizonte', venue:'Porão 84', 'music-shop':'Loja de instrumentos', 'record-store':'Discos & Ruído' };
+  const cityId = state.currentCity ?? 'hometown';
+  const city = CITY_MARKETS.find((item) => item.id === cityId) ?? CITY_MARKETS[0];
+  const locationNames: Record<string,string> = cityId === 'porto-vesper'
+    ? { apartment:'Apartamento alugado · Porto Vesper', rehearsal:'Armazém 12', studio:'Estúdio Farol', venue:'Clube Maré Alta', 'music-shop':'Cais Sonoro', 'record-store':'Agulha de Prata' }
+    : cityId === 'serra-brava'
+      ? { apartment:'Pensão dos Artistas · Serra Brava', rehearsal:'Galpão 9', studio:'Estúdio Granito', venue:'Arena Subsolo', 'music-shop':'Ferro & Som', 'record-store':'Discos de Aço' }
+      : { apartment:'Apartamento da banda', rehearsal:'Garagem 27', studio:'Estúdio Horizonte', venue:'Porão 84', 'music-shop':'Loja de instrumentos', 'record-store':'Discos & Ruído' };
+  const fameProgress = getFameProgress(state.fame ?? 0);
+  const famePanel = '<section class="sim-panel sim-fame-panel"><div class="sim-panel-heading"><div><p class="sim-kicker">RECONHECIMENTO DA BANDA</p><h2>Nível ' + fameProgress.tier.level + ' · ' + fameProgress.tier.title + '</h2></div><b>' + (state.fame ?? 0).toLocaleString('pt-BR') + ' FAMA</b></div><div class="sim-fame-track"><i style="width:' + fameProgress.progress + '%"></i></div><div class="sim-fame-foot"><span>' + (fameProgress.next ? (fameProgress.remaining + ' pontos para ' + fameProgress.next.title) : 'Nível máximo alcançado') + '</span><span>' + city.name + '</span></div></section>';
   const health = state.health ?? { physical:100, mental:100, dependency:0, intoxication:0, coordination:100, lastUseDay:0 };
   const actionButton = (id:string,label:string,desc:string) => '<button data-action="sim-activity" data-value="'+id+'"><span class="sim-activity-icon">♫</span><strong>'+label+'</strong><small>'+desc+'</small></button>';
   const locationActions = location === 'apartment' ? actionButton('rehearse','Ensaiar','Pratique com a banda')+actionButton('compose','Compor','Desenvolva ideias')+actionButton('rest','Descansar','Recupere energia')+actionButton('socialize','Socializar','Converse com integrantes')
@@ -59,6 +68,7 @@ export function renderTextCareer(save: CareerSave): string {
       <section class="sim-vitals">
         ${[['ENERGIA',state.energy],['HUMOR',state.mood],['SINTONIA',state.chemistry],['TÉCNICA',state.musicianship]].map(([label,value]) => `<div class="sim-vital"><div><small>${label}</small><b>${value}%</b></div><span><i style="width:${value}%"></i></span></div>`).join('')}
       </section>
+      ${famePanel}
       ${locationPanel}
       ${healthPanel}
       ${substancePanel}
