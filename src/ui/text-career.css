@@ -67,3 +67,6 @@
 .manager-empty{grid-column:1/-1;padding:12px;border:1px dashed var(--line);color:var(--muted);font-size:9px;line-height:1.5}
 @media(max-width:760px){.manager-offer-list{grid-template-columns:1fr}}
 @media(max-width:420px){.manager-stats{gap:5px}.manager-stats>div{padding:8px}.manager-stats small{font-size:6px}.manager-trust{font-size:7px;padding:6px}}
+
+/* Manager history and completed agreement states */
+.manager-history-list{display:grid;gap:6px}.manager-history-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);background:rgba(0,0,0,.08)}.manager-history-item>div{display:flex;min-width:0;flex-direction:column;gap:4px}.manager-history-item strong{overflow:hidden;color:var(--ink);font-size:9px;text-overflow:ellipsis;white-space:nowrap}.manager-history-item small{color:var(--muted);font-size:8px}.manager-history-item>span{flex:none;color:var(--muted);font-size:7px;font-weight:700;letter-spacing:.08em}.manager-history-item .is-completed{color:var(--teal)}.manager-history-item .is-declined{color:var(--muted)}.manager-history-item .is-expired{color:var(--amber-light)}
