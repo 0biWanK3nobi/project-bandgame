@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SaveService, type StorageLike } from '../src/services/SaveService';
 import type { CharacterProfile } from '../src/data/types';
-import { beginActivity, chooseSongTheme, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum } from '../src/gameplay/Simulation';
+import { beginActivity, chooseSongTheme, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum, interactWithRomance, getRomanceRoster } from '../src/gameplay/Simulation';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
