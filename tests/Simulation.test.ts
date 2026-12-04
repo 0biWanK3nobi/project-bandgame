@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SaveService, type StorageLike } from '../src/services/SaveService';
 import type { CharacterProfile } from '../src/data/types';
-import { beginActivity, chooseSongTheme, chooseSongTitle, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, releaseAlbum, releaseDemo, releaseSingle, getShowEconomics } from '../src/gameplay/Simulation';
+import { beginActivity, chooseSongTheme, chooseSongTitle, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, releaseAlbum, releaseDemo, releaseSingle, getShowEconomics, awardFans } from '../src/gameplay/Simulation';
 import { getEquipmentQuality, getProductionGrade } from '../src/gameplay/MusicIndustry';
+import { awardFame } from '../src/gameplay/FameSystem';
+import { getCalendarDate } from '../src/gameplay/ApartmentTime';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -28,6 +30,16 @@ describe('text-driven band simulation', () => {
     const storage = new MemoryStorage();
     storage.setItem('bandgame:save-slots:v1', JSON.stringify({ schemaVersion: 1, slots: { A: legacy } }));
     expect(getSimulation(new SaveService(storage).getSlot('A')!).fans).toBe(0);
+  });
+
+  it('allows fame and fan growth to continue without daily caps', () => {
+    const initial = getSimulation(createCareer());
+    const highFame = awardFame(initial, 500, 1, 'teste');
+    expect(highFame.fame).toBe(500);
+    const withFans = { ...initial, fans: 100, fansDay: 1, fansEarnedToday: 240 };
+    const gained = awardFans(withFans, 100, 1, 'teste');
+    expect(gained.fans).toBe(200);
+    expect(gained.fansEarnedToday).toBe(340);
   });
 
   it('resets the daily fan-growth counter when the career day changes', () => {
@@ -107,6 +119,22 @@ describe('text-driven band simulation', () => {
   it('starts activities as explicit interactive challenges', () => {
     const save = beginActivity(createCareer(), 'rehearse');
     expect(getSimulation(save).challenge).toMatchObject({ type: 'rhythm', step: 0, score: 0 });
+  });
+
+  it('converts elapsed career days into Gregorian months and years, including leap years', () => {
+    expect(getCalendarDate(1)).toMatchObject({ year: 1, month: 1, day: 1 });
+    expect(getCalendarDate(366)).toMatchObject({ year: 2, month: 1, day: 1 });
+    expect(getCalendarDate(1096)).toMatchObject({ year: 4, month: 1, day: 1 });
+    expect(getCalendarDate(1461)).toMatchObject({ year: 5, month: 1, day: 1 });
+  });
+
+  it('always advances exactly one calendar day when resting, even before midnight', () => {
+    const initial = createCareer();
+    initial.apartment = { ...initial.apartment!, clockMinutes: 9 * 60 };
+    const rested = beginActivity(initial, 'rest');
+    expect(rested.day).toBe(initial.day + 1);
+    expect(rested.apartment?.clockMinutes).toBe(7 * 60);
+    expect(rested.playTimeSeconds).toBeGreaterThan(initial.playTimeSeconds);
   });
 
   it('keeps career rest and apartment clock on the same calendar across midnight', () => {
