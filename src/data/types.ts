@@ -60,6 +60,23 @@ export interface CharacterProfile {
   difficulty: Difficulty;
 }
 
+export type BandMemberTrait = 'criativo' | 'disciplinado' | 'ambicioso' | 'tranquilo';
+export interface BandMember {
+  id: string;
+  name: string;
+  instrument: string;
+  trait: BandMemberTrait;
+  skill: number;
+  bond: number;
+}
+export interface BandEvent {
+  id: string;
+  kind: 'creative-disagreement' | 'schedule-pressure' | 'new-idea';
+  title: string;
+  description: string;
+  choices: Array<{ id: string; label: string }>;
+}
+
 export interface BandSimulationState {
   version: 1;
   energy: number;
@@ -69,6 +86,9 @@ export interface BandSimulationState {
   songwriting: number;
   production: number;
   songs: Array<{ id: string; title: string; theme: string; quality: number; recorded: boolean }>;
+  members: BandMember[];
+  activityCount: number;
+  pendingEvent: BandEvent | null;
   log: string[];
   challenge: null | {
     type: 'rhythm' | 'composition' | 'mixing' | 'performance';
