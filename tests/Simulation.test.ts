@@ -105,7 +105,7 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(save).challenge?.stage).toBe('title');
     save = chooseSongTitle(save, 'Asfalto Molhado');
     expect(getSimulation(save).songs[0]).toMatchObject({title:'Asfalto Molhado',theme:'Cidade',arrangement:'Pesado',hook:'Narrativa'});
-    expect(getSimulation(chooseSongTitle(save, ''))).toBe(getSimulation(save));
+    expect(chooseSongTitle(save, '')).toBe(save);
   });
 
   it('allows substance roleplay in suitable establishments and rejects it in the instrument shop', () => {
