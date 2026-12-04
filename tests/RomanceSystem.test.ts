@@ -32,6 +32,7 @@ describe('romance and dating simulation', () => {
     let save = travelToLocation(createCareer(), 'venue');
     save = interactWithRomance(save, 'romance-luna', 'meet');
     for (let index = 0; index < 5; index += 1) save = interactWithRomance(save, 'romance-luna', 'flirt');
+    for (let index = 0; index < 2; index += 1) save = interactWithRomance(save, 'romance-luna', 'talk');
     expect(getSimulation(interactWithRomance(save, 'romance-luna', 'date')).romance?.bonds[0].affection).toBeGreaterThan(50);
     const beforeCash = save.cash;
     save = interactWithRomance(save, 'romance-luna', 'date');
