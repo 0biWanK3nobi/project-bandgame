@@ -83,6 +83,10 @@ export interface HealthState { physical: number; mental: number; dependency: num
 export interface SubstanceRecord { id: SubstanceId; day: number; label: string; }
 export interface BandAlbum { id: string; title: string; trackIds: string[]; quality: number; released: boolean; }
 
+export type RomanceStatus = 'known' | 'crush' | 'dating' | 'serious' | 'ex';
+export interface RomanceBond { characterId: string; affection: number; trust: number; chemistry: number; status: RomanceStatus; lastInteractionDay: number; lastDecayDay: number; conflicts: number; gifts: number; }
+export interface RomanceState { bonds: RomanceBond[]; partnerId: string | null; }
+
 export interface BandSimulationState {
   version: 1;
   currentLocation?: CareerLocation;
@@ -90,6 +94,7 @@ export interface BandSimulationState {
   substanceHistory?: SubstanceRecord[];
   albums?: BandAlbum[];
   ownedInstruments?: string[];
+  romance?: RomanceState;
   energy: number;
   mood: number;
   chemistry: number;
