@@ -20,6 +20,14 @@ let gameInitialization: Promise<import('phaser').Game> | null = null;
 
 const menu = new MenuApp(appRoot);
 
+const handleApartmentExit = (): void => {
+  if (!game) return;
+  game.scene.stop(SCENE_KEYS.APARTMENT);
+  document.body.classList.remove('apartment-active');
+  menu.showCareerAfterApartment();
+  game.scene.run(SCENE_KEYS.ATMOSPHERE);
+};
+
 async function getApartmentGame(): Promise<import('phaser').Game> {
   if (game) return game;
   if (gameInitialization) return gameInitialization;
@@ -35,6 +43,7 @@ async function getApartmentGame(): Promise<import('phaser').Game> {
       instance.events.once(GAME_EVENTS.READY, resolve);
     });
     game = instance;
+    instance.events.on(GAME_EVENTS.APARTMENT_EXIT, handleApartmentExit);
     return instance;
   })();
 
@@ -66,16 +75,6 @@ const openApartment = async (event: Event): Promise<void> => {
 };
 
 window.addEventListener('bandgame:open-apartment', openApartment);
-
-const handleApartmentExit = (): void => {
-  if (!game) return;
-  game.scene.stop(SCENE_KEYS.APARTMENT);
-  document.body.classList.remove('apartment-active');
-  menu.showCareerAfterApartment();
-  game.scene.run(SCENE_KEYS.ATMOSPHERE);
-};
-
-if (game) game.events.on(GAME_EVENTS.APARTMENT_EXIT, handleApartmentExit);
 
 menu.mount();
 loadingScreen?.remove();
