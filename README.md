@@ -31,6 +31,7 @@ O loop principal não depende de exploração livre nem de movimentação contí
 - **Apartamento da banda:** cenário estático com ações clicáveis na tela; não há personagem controlável, exploração livre, colisões ou interação por proximidade.
 - **Calendário unificado:** ações domésticas e atividades da carreira avançam o mesmo relógio, dia e tempo total; a virada de dia ao dormir é coberta por testes automatizados.
 - **Integração do apartamento:** ensaio, composição, gravação, mixagem, descanso e socialização encaminham para o mesmo estado e os mesmos desafios da simulação de carreira. Necessidades domésticas complementares são sincronizadas aos atributos de energia, humor e sintonia.
+- **Ações de hub:** planejamento abre o mapa da carreira; o guarda-roupa permite escolher e salvar uma cor de roupa de palco.
 
 ### Sistemas preservados
 
