@@ -431,7 +431,6 @@ export function interactWithRomance(save: CareerSave, characterId: string, actio
       updatedBond.chemistry = Math.min(100, updatedBond.chemistry + 7);
       updatedBond.trust = Math.min(100, updatedBond.trust + 1);
       if (character.preferredApproach === 'flirt') updatedBond.chemistry = Math.min(100, updatedBond.chemistry + 4);
-      else if (character.preferredApproach === 'talk') updatedBond.trust = Math.max(0, updatedBond.trust - 2);
       if (updatedBond.affection >= 25) updatedBond.status = 'crush';
       message = character.preferredApproach === 'flirt' ? character.name + ' entrou no clima. A química entre vocês aumentou.' : character.preferredApproach === 'talk' ? character.name + ' prefere ir com calma e conversar antes de flertar.' : 'O flerte abriu espaço para vocês se conhecerem melhor.';
       break;
