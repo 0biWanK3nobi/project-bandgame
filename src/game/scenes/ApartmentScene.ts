@@ -356,7 +356,7 @@ export class ApartmentScene extends Phaser.Scene {
     const hh = String(Math.floor(this.state.clockMinutes / 60)).padStart(2, '0');
     const mm = String(this.state.clockMinutes % 60).padStart(2, '0');
     this.clock.setText('DIA ' + String(this.save.day).padStart(2, '0') + '  ·  ' + hh + ':' + mm);
-    this.status.setText('ENERGIA ' + this.state.energy + '  FOME ' + this.state.hunger + '  HUMOR ' + this.state.mood + '\\nSINTONIA ' + this.state.bandChemistry + '  GELADEIRA ' + this.state.fridgeStock);
+    this.status.setText('ENERGIA ' + this.state.energy + '  FOME ' + this.state.hunger + '  HUMOR ' + this.state.mood + '\nSINTONIA ' + this.state.bandChemistry + '  GELADEIRA ' + this.state.fridgeStock);
   }
   private showMessage(message: string): void {
     if (!this.message) return;
