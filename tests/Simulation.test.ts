@@ -22,6 +22,27 @@ function createCareer() {
 }
 
 describe('text-driven band simulation', () => {
+  it('tracks fans separately from fame and migrates old saves with zero fans', () => {
+    const legacy = { ...createCareer(), gameplay: { ...getSimulation(createCareer()), fans: undefined, fansDay: undefined, fansEarnedToday: undefined } };
+    expect(getSimulation(legacy).fans).toBe(0);
+    const storage = new MemoryStorage();
+    storage.setItem('bandgame:save-slots:v1', JSON.stringify({ schemaVersion: 1, slots: { A: legacy } }));
+    expect(getSimulation(new SaveService(storage).getSlot('A')!).fans).toBe(0);
+  });
+
+  it('scales Porão 84 show guarantees by fame tier and adds a share of ticket sales', () => {
+    const initial = getSimulation(createCareer());
+    const novice = getShowEconomics(initial, 0);
+    expect(novice.cacheMin).toBe(200);
+    expect(novice.cacheMax).toBe(350);
+    expect(novice.capacity).toBe(80);
+    const established = getShowEconomics({ ...initial, fame: 900, fans: 500 }, 100);
+    expect(established.level).toBe(5);
+    expect(established.cacheMin).toBe(1200);
+    expect(established.expectedAttendance).toBeGreaterThan(novice.expectedAttendance);
+    expect(established.total).toBeGreaterThan(established.cache);
+  });
+
   it('restricts recording and live shows to their dedicated locations', () => {
     const initial=createCareer();
     expect(getSimulation(beginActivity(initial,'record')).log.at(-1)).toContain('estúdios');
