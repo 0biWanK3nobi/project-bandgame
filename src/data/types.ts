@@ -107,7 +107,7 @@ export interface BandSimulationState {
     score: number;
     pattern?: string[];
     theme?: string;
-    stage?: 'theme' | 'arrangement' | 'hook' | 'balance' | 'effects' | 'master';
+    stage?: 'theme' | 'arrangement' | 'hook' | 'title' | 'balance' | 'effects' | 'master';
     selections?: string[];
     streak?: number;
     bestStreak?: number;
