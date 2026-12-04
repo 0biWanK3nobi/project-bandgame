@@ -27,6 +27,17 @@ describe('manager panel', () => {
     expect(html).not.toContain('Caio Valença');
   });
 
+  it('shows completed, declined and expired deals in recent history', () => {
+    const save = makeSave(500);
+    const unlocked = unlockBandManager(save.gameplay!, save.day);
+    const manager = { ...unlocked.manager!, offers: unlocked.manager!.offers.map((item, index) => ({ ...item, status: (['completed', 'declined', 'expired'] as const)[index] })) };
+    const html = renderManagerPanel({ ...save, gameplay: { ...unlocked, manager } });
+    expect(html).toContain('Histórico recente');
+    expect(html).toContain('CONCLUÍDO');
+    expect(html).toContain('RECUSADO');
+    expect(html).toContain('EXPIRADO');
+  });
+
   it('renders the manager inbox, contract status and maintenance report after unlock', () => {
     const save = makeSave(500);
     const manager = unlockBandManager(save.gameplay!, save.day);
