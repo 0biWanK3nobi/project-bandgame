@@ -4,6 +4,7 @@ import { createBrowserSaveService, type SaveService } from '../../services/SaveS
 import { GAME_EVENTS, SCENE_KEYS } from '../SceneKeys';
 import { APARTMENT_FURNITURE_FRAMES } from './ApartmentAssets';
 import { beginActivity, getSimulation, type Activity } from '../../gameplay/Simulation';
+import { advanceApartmentTime } from '../../gameplay/ApartmentTime';
 
 const TILE = 16;
 const COLS = 30;
@@ -179,7 +180,6 @@ export class ApartmentScene extends Phaser.Scene {
     this.placeMusicAsset('microphone', 28 * TILE + 3, 14 * TILE + 6, 26);
     this.placeMusicAsset('mixer', 24 * TILE + 6, 19 * TILE + 2, 28);
     this.placeMusicAsset('speaker', 28 * TILE + 5, 19 * TILE + 2, 28);
-    // Collision footprints follow the equipment rather than its decorative sprite bounds.
   }
 
   private drawBed(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number): void {
@@ -291,12 +291,10 @@ export class ApartmentScene extends Phaser.Scene {
     const elapsed = this.state.clockMinutes < 8 * 60
       ? 8 * 60 - this.state.clockMinutes
       : 1440 - this.state.clockMinutes + 8 * 60;
-    this.state.clockMinutes = 8 * 60;
+    this.changeTime(elapsed);
     this.state.hunger = clamp(this.state.hunger - 20);
     this.state.energy = 100;
     this.state.mood = clamp(this.state.mood + 5);
-    this.save.day += 1;
-    this.save.playTimeSeconds += elapsed * 60;
     this.finishAction('Você dormiu. Um novo dia começa no apartamento.');
   }
   private practice(): void { this.startCareerActivity('rehearse'); }
@@ -335,10 +333,9 @@ export class ApartmentScene extends Phaser.Scene {
   }
 
   private changeTime(minutes: number): void {
-    const total = this.state.clockMinutes + minutes;
-    this.save.day += Math.floor(total / 1440);
-    this.state.clockMinutes = total % 1440;
-    this.save.playTimeSeconds += minutes * 60;
+    const advanced = advanceApartmentTime(this.save, this.state, minutes);
+    this.save = advanced.save;
+    this.state = advanced.apartment;
   }
 
   private finishAction(message: string): void { this.persist(); this.refreshHud(); this.showMessage(message); }
