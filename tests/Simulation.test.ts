@@ -117,7 +117,7 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(recordStore).songwriting).toBeGreaterThan(getSimulation(initial).songwriting);
     const studio = beginActivity(travelToLocation(initial, 'studio'), 'soundcheck');
     expect(getSimulation(studio).production).toBeGreaterThan(getSimulation(initial).production);
-    expect(beginActivity(initial, 'network')).toBe(initial);
+    expect(getSimulation(beginActivity(initial, 'network')).log.at(-1)).toContain('não está disponível');
   });
 
   it('allows substance roleplay in suitable establishments and rejects it in the instrument shop', () => {
