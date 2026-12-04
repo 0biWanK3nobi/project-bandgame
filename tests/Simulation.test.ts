@@ -30,6 +30,12 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(new SaveService(storage).getSlot('A')!).fans).toBe(0);
   });
 
+  it('resets the daily fan-growth counter when the career day changes', () => {
+    const initial = createCareer();
+    const nextDay = { ...initial, day: 2, gameplay: { ...getSimulation(initial), fans: 120, fansDay: 1, fansEarnedToday: 120 } };
+    expect(getSimulation(nextDay)).toMatchObject({ fans: 120, fansDay: 2, fansEarnedToday: 0 });
+  });
+
   it('scales Porão 84 show guarantees by fame tier and adds a share of ticket sales', () => {
     const initial = getSimulation(createCareer());
     const novice = getShowEconomics(initial, 0);
