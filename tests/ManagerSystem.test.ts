@@ -90,6 +90,18 @@ describe('band manager', () => {
     expect(getManagerRoyaltyPercent(accepted.gameplay!)).toBe(18);
   });
 
+  it('prevents the band from accepting more than four active long-term contracts', () => {
+    const save = makeSave();
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const active = Array.from({ length:4 }, (_, index) => offer({ id:'active-' + index, status:'active' }));
+    const pending = offer({ id:'fifth', status:'pending', type:'distribution', commissionPercent:10 });
+    const withOffers = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[...active, pending] } } };
+    const result = respondToManagerOffer(withOffers, pending.id, 'accept');
+    expect(result.cash).toBe(save.cash);
+    expect(result.gameplay?.manager?.offers.find((item) => item.id === pending.id)?.status).toBe('pending');
+    expect(result.gameplay?.log.at(-1)).toContain('quatro contratos ativos');
+  });
+
   it('pays sponsorship installments and performs weekly maintenance reviews', () => {
     const save = makeSave();
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
