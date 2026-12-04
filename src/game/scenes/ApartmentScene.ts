@@ -191,8 +191,8 @@ export class ApartmentScene extends Phaser.Scene {
   }
 
   private createBandmates(): void {
-    const a = this.makePerson(8 * TILE, 8 * TILE, 0x8a6656, 0x596c62, 'INTEGRANTE');
-    const b = this.makePerson(15 * TILE, 8 * TILE, 0x6b7888, 0x7a574c, 'INTEGRANTE');
+    this.makePerson(8 * TILE, 8 * TILE, 0x8a6656, 0x596c62, 'INTEGRANTE');
+    this.makePerson(15 * TILE, 8 * TILE, 0x6b7888, 0x7a574c, 'INTEGRANTE');
     this.addHotspot('Conversar com integrante', 8 * TILE, 8 * TILE + 8, () => this.chat());
     this.addHotspot('Conversar com integrante', 15 * TILE, 8 * TILE + 8, () => this.chat());
   }
@@ -211,17 +211,17 @@ export class ApartmentScene extends Phaser.Scene {
   }
 
   private addHotspots(): void {
-    this.addHotspot('Descansar no sofá', 5 * TILE, 5 * TILE, () => this.relax());
-    this.addHotspot('Assistir televisão', 7 * TILE + 8, 3 * TILE, () => this.watchTv());
-    this.addHotspot('Abrir geladeira', 12 * TILE + 8, 4 * TILE, () => this.snack());
-    this.addHotspot('Preparar uma refeição', 15 * TILE + 8, 4 * TILE, () => this.cook());
-    this.addHotspot('Dormir e começar outro dia', 5 * TILE + 8, 16 * TILE, () => this.sleep());
-    this.addHotspot('Consultar guarda-roupa', 6 * TILE + 8, 17 * TILE, () => this.showMessage('O guarda-roupa será conectado à personalização de roupas da carreira.'));
-    this.addHotspot('Compor ao piano', 24 * TILE + 8, 15 * TILE + 8, () => this.compose());
-    this.addHotspot('Praticar guitarra', 27 * TILE + 8, 15 * TILE + 8, () => this.practice());
-    this.addHotspot('Ensaiar na bateria', 26 * TILE + 8, 19 * TILE + 8, () => this.jam());
-    this.addHotspot('Gravar uma demo', 28 * TILE + 8, 15 * TILE + 8, () => this.recordDemo());
-    this.addHotspot('Mixar uma gravação', 24 * TILE + 8, 20 * TILE - 4, () => this.mixTrack());
+    this.addHotspot('Descansar no sofá', 4 * TILE, 6 * TILE, () => this.relax());
+    this.addHotspot('Assistir televisão', 8 * TILE + 8, 4 * TILE, () => this.watchTv());
+    this.addHotspot('Abrir geladeira', 12 * TILE + 8, 5 * TILE, () => this.snack());
+    this.addHotspot('Preparar uma refeição', 17 * TILE, 5 * TILE, () => this.cook());
+    this.addHotspot('Dormir e começar outro dia', 3 * TILE + 8, 16 * TILE, () => this.sleep());
+    this.addHotspot('Consultar guarda-roupa', 7 * TILE + 8, 18 * TILE, () => this.showMessage('O guarda-roupa será conectado à personalização de roupas da carreira.'));
+    this.addHotspot('Compor ao piano', 22 * TILE + 4, 14 * TILE + 8, () => this.compose());
+    this.addHotspot('Praticar guitarra', 27 * TILE + 12, 14 * TILE + 8, () => this.practice());
+    this.addHotspot('Ensaiar na bateria', 27 * TILE + 12, 16 * TILE + 8, () => this.jam());
+    this.addHotspot('Gravar uma demo', 22 * TILE + 4, 16 * TILE + 8, () => this.recordDemo());
+    this.addHotspot('Mixar uma gravação', 25 * TILE, 19 * TILE + 8, () => this.mixTrack());
     this.addHotspot('Usar o banheiro', 20 * TILE, 16 * TILE, () => this.refresh());
     this.addHotspot('Planejar a carreira', 4 * TILE, 18 * TILE, () => this.showMessage('Agenda e planejamento serão aprofundados no sistema de carreira.'));
   }
