@@ -54,7 +54,8 @@ O loop principal não depende de exploração livre nem de movimentação contí
 - Adicionar feedback audiovisual opcional, calibração de latência e níveis de dificuldade para o timing dos minigames sem comprometer acessibilidade e controles móveis.
 - Expandir calendário, compromissos, contratos, despesas e progressão de carreira.
 - Substituir nomes e eventos genéricos por conteúdo narrativo autoral quando definido pelo responsável pelo jogo.
-- Expandir a seleção de faixas, sessões de gravação por instrumento, tomadas alternativas e controle de orçamento de estúdio.\n- Adicionar testes de integração para sequências de dias, integração apartamento-carreira e equilíbrio da economia.
+- Expandir a seleção de faixas, sessões de gravação por instrumento, tomadas alternativas e controle de orçamento de estúdio.
+- Adicionar testes de integração para sequências de dias, integração apartamento-carreira e equilíbrio da economia.
 - Realizar validação visual e de usabilidade em dispositivos móveis.
 
 ## Stack
