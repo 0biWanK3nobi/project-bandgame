@@ -83,10 +83,24 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
     && Number.isInteger(state.challenge.score) && state.challenge.score >= 0
     && (state.challenge.pattern === undefined || (Array.isArray(state.challenge.pattern)
       && state.challenge.pattern.length <= 12 && state.challenge.pattern.every((note) => ['E', 'A', 'D', 'G'].includes(note)))));
+  const validMembers = Array.isArray(state.members) && state.members.length <= 3 && state.members.every((member) =>
+    !!member && typeof member.id === 'string' && member.id.length <= 80
+      && typeof member.name === 'string' && member.name.length <= 40
+      && typeof member.instrument === 'string' && member.instrument.length <= 40
+      && ['criativo', 'disciplinado', 'ambicioso', 'tranquilo'].includes(member.trait)
+      && bounded(member.skill) && bounded(member.bond));
+  const validEvent = state.pendingEvent === null || (!!state.pendingEvent
+    && typeof state.pendingEvent.id === 'string'
+    && ['creative-disagreement', 'schedule-pressure', 'new-idea'].includes(state.pendingEvent.kind)
+    && typeof state.pendingEvent.title === 'string' && state.pendingEvent.title.length <= 100
+    && typeof state.pendingEvent.description === 'string' && state.pendingEvent.description.length <= 300
+    && Array.isArray(state.pendingEvent.choices) && state.pendingEvent.choices.length === 2
+    && state.pendingEvent.choices.every((choice) => typeof choice.id === 'string' && typeof choice.label === 'string'));
   return state.version === 1 && bounded(state.energy) && bounded(state.mood)
     && bounded(state.chemistry) && bounded(state.musicianship)
     && bounded(state.songwriting) && bounded(state.production)
-    && validSongs && validLog && validChallenge;
+    && Number.isInteger(state.activityCount) && state.activityCount >= 0
+    && validSongs && validLog && validChallenge && validMembers && validEvent;
 }
 
 function isCareerSave(value: unknown): value is CareerSave {
