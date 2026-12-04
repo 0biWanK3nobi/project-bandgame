@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SaveService, type StorageLike } from '../src/services/SaveService';
 import type { CharacterProfile } from '../src/data/types';
 import { beginActivity, chooseSongTheme, chooseSongTitle, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, releaseAlbum, releaseDemo, releaseSingle } from '../src/gameplay/Simulation';
+import { getEquipmentQuality, getProductionGrade } from '../src/gameplay/MusicIndustry';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -356,4 +357,32 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(single).fame).toBeGreaterThan(0);
   });
 
+
+  it('migrates legacy instrument ids into the current sellable equipment inventory', () => {
+    const base=createCareer();
+    const legacy={...base,gameplay:{...getSimulation(base),ownedInstruments:['guitar','keyboard']}};
+    const migrated=getSimulation(legacy);
+    expect(migrated.ownedInstruments).toEqual(['guitar-entry','keys-entry']);
+    expect(migrated.instrumentInventory).toHaveLength(2);
+    expect(getEquipmentQuality(migrated.instrumentInventory??[])).toBeGreaterThan(0);
+  });
+
+  it('normalizes equipment condition and never scores pristine gear above its listed quality', () => {
+    expect(getEquipmentQuality([{quality:90,condition:100}])).toBe(90);
+    expect(getEquipmentQuality([{quality:90,condition:0}])).toBe(45);
+    expect(getProductionGrade(97)).toBe('S');
+    expect(getProductionGrade(0)).toBe('E');
+  });
+
+  it('keeps album launch fame above the daily activity cap', () => {
+    const base=createCareer();
+    const state=getSimulation(base);
+    const ready={...base,cash:12000,gameplay:{...state,currentLocation:'studio' as const,fame:400,fameDay:base.day,fameEarnedToday:80,songs:[
+      {id:'cap-1',title:'Faixa 1',theme:'Cidade',quality:70,recorded:true},
+      {id:'cap-2',title:'Faixa 2',theme:'Memórias',quality:80,recorded:true},
+      {id:'cap-3',title:'Faixa 3',theme:'Liberdade',quality:90,recorded:true}
+    ]}};
+    const released=releaseAlbum(ready,'Além do Limite');
+    expect(getSimulation(released).fame).toBeGreaterThanOrEqual(650);
+  });
 });
