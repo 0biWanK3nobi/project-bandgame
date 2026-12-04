@@ -22,9 +22,14 @@ O loop principal não depende de exploração livre nem de movimentação contí
 - **Composição:** escolha de tema para criar uma música com qualidade inicial influenciada pelos atributos atuais.
 - **Gravação:** escolha de abordagem de mixagem para melhorar a qualidade de uma composição existente.
 - **Progressão:** energia, humor, sintonia, técnica, composição, produção, dinheiro, reputação e calendário.
-- **Repertório:** músicas criadas e gravadas permanecem no salvamento.\n- **Integrantes:** recrute até três músicos adicionais, com instrumento, traço de personalidade, habilidade e vínculo individual.\n- **Relacionamentos:** conversar, apoiar e praticar com integrantes altera vínculo, humor, sintonia e técnica.\n- **Eventos ramificados:** acontecimentos surgem após ciclos de atividade; escolhas afetam relações, energia, humor, composição e sintonia.
+- **Repertório:** músicas criadas e gravadas permanecem no salvamento.
+- **Integrantes:** recrute até três músicos adicionais, com instrumento, traço de personalidade, habilidade e vínculo individual.
+- **Relacionamentos:** conversar, apoiar e praticar com integrantes altera vínculo, humor, sintonia e técnica.
+- **Eventos ramificados:** acontecimentos surgem após ciclos de atividade; escolhas afetam relações, energia, humor, composição e sintonia.
 - **Persistência:** o estado da simulação é armazenado no slot de carreira existente, sem exigir migração destrutiva dos salvamentos antigos.
 - **Interface responsiva:** painel textual com atividades, indicadores, repertório e diário de carreira.
+- **Apartamento da banda:** cenário estático com ações clicáveis na tela; não há personagem controlável, exploração livre, colisões ou interação por proximidade.
+- **Integração do apartamento:** ensaio, composição, gravação, mixagem, descanso e socialização encaminham para o mesmo estado e os mesmos desafios da simulação de carreira. Necessidades domésticas complementares são sincronizadas aos atributos de energia, humor e sintonia.
 
 ### Sistemas preservados
 
@@ -38,10 +43,9 @@ O loop principal não depende de exploração livre nem de movimentação contí
 ### Próximas etapas
 
 - Ampliar o conjunto de minigames com desafios de composição, gravação e palco mais expressivos.
-- Implementar integrantes recrutáveis, personalidades e relações, sem introduzir personagens ou história sem direção do autor.
-- Criar eventos narrativos ramificados e consequências de longo prazo.
-- Expandir calendário, compromissos, contratos, despesas e progressão de carreira.\n- Substituir nomes e eventos genéricos por conteúdo narrativo autoral quando definido pelo responsável pelo jogo.
-- Adicionar testes de integração para sequências de dias e equilíbrio da economia.
+- Expandir calendário, compromissos, contratos, despesas e progressão de carreira.
+- Substituir nomes e eventos genéricos por conteúdo narrativo autoral quando definido pelo responsável pelo jogo.
+- Adicionar testes de integração para sequências de dias, integração apartamento-carreira e equilíbrio da economia.
 - Realizar validação visual e de usabilidade em dispositivos móveis.
 
 ## Stack
