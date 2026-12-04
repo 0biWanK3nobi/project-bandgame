@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderOpenPeepsPortrait, renderPortrait } from '../src/ui/Portrait';
+import { OPEN_PEEPS_MASK_PROBABILITY, renderOpenPeepsPortrait, renderPortrait } from '../src/ui/Portrait';
 import { DEFAULT_OPEN_PEEPS_APPEARANCE, isOpenPeepsAppearance } from '../src/data/appearance';
 
 describe('renderPortrait', () => {
@@ -21,6 +21,10 @@ describe('renderPortrait', () => {
       expect(markup).toContain('aria-label="Open Peeps musician"');
       expect(markup).toContain('background-image:url(');
     }
+  });
+
+  it('disables the built-in medical mask component for musician portraits', () => {
+    expect(OPEN_PEEPS_MASK_PROBABILITY).toBe(0);
   });
 
   it('generates deterministic local Open Peeps SVG from modular options', () => {

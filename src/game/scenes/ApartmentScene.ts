@@ -1,10 +1,9 @@
 import Phaser from 'phaser';
 import { DEFAULT_APARTMENT_STATE, type ApartmentState, type CareerSave } from '../../data/types';
-import { DEFAULT_OPEN_PEEPS_APPEARANCE } from '../../data/appearance';
 import { createBrowserSaveService, type SaveService } from '../../services/SaveService';
 import { GAME_EVENTS, SCENE_KEYS } from '../SceneKeys';
 import { APARTMENT_FURNITURE_FRAMES } from './ApartmentAssets';
-import { beginActivity, getSimulation, type Activity } from '../../gameplay/Simulation';
+import { beginActivity, getSimulation, consumeSubstance, type Activity } from '../../gameplay/Simulation';
 import { advanceApartmentTime } from '../../gameplay/ApartmentTime';
 
 const TILE = 16;
@@ -94,7 +93,7 @@ export class ApartmentScene extends Phaser.Scene {
     this.addRoomLabel('QUARTO', 2, 11);
     this.addRoomLabel('QUARTO DOS INTEGRANTES', 9, 11);
     this.addRoomLabel('BANHEIRO', 18, 11);
-    this.addRoomLabel('ESTÚDIO CASEIRO', 24, 11);
+    this.addRoomLabel('ESPAÇO DE ENSAIO', 24, 11);
     this.placeFurniture();
     this.drawCustomFurniture();
     this.addHotspots();
@@ -179,8 +178,6 @@ export class ApartmentScene extends Phaser.Scene {
     this.placeMusicAsset('electric_guitar', 27 * TILE + 4, 14 * TILE + 8, 32);
     this.placeMusicAsset('drums', 26 * TILE + 4, 18 * TILE + 2, 40);
     this.placeMusicAsset('microphone', 28 * TILE + 3, 14 * TILE + 6, 26);
-    this.placeMusicAsset('mixer', 24 * TILE + 6, 19 * TILE + 2, 28);
-    this.placeMusicAsset('speaker', 28 * TILE + 5, 19 * TILE + 2, 28);
   }
 
   private drawBed(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number): void {
@@ -217,14 +214,11 @@ export class ApartmentScene extends Phaser.Scene {
     this.addHotspot('Abrir geladeira', 12 * TILE + 8, 5 * TILE, () => this.snack());
     this.addHotspot('Preparar uma refeição', 17 * TILE, 5 * TILE, () => this.cook());
     this.addHotspot('Dormir e começar outro dia', 3 * TILE + 8, 16 * TILE, () => this.sleep());
-    this.addHotspot('Consultar guarda-roupa', 7 * TILE + 8, 18 * TILE, () => this.openWardrobe());
     this.addHotspot('Compor ao piano', 22 * TILE + 4, 14 * TILE + 8, () => this.compose());
     this.addHotspot('Praticar guitarra', 27 * TILE + 12, 14 * TILE + 8, () => this.practice());
     this.addHotspot('Ensaiar na bateria', 27 * TILE + 12, 16 * TILE + 8, () => this.jam());
-    this.addHotspot('Gravar uma demo', 22 * TILE + 4, 16 * TILE + 8, () => this.recordDemo());
-    this.addHotspot('Mixar uma gravação', 25 * TILE, 19 * TILE + 8, () => this.mixTrack());
     this.addHotspot('Usar o banheiro', 20 * TILE, 16 * TILE, () => this.refresh());
-    this.addHotspot('Planejar a carreira', 4 * TILE, 18 * TILE, () => this.openCareerMap());
+    this.addHotspot('Consumo / RP', 4 * TILE, 18 * TILE, () => this.openSubstanceMenu());
   }
 
   private addHotspot(label: string, x: number, y: number, action: () => void): void {
@@ -300,11 +294,6 @@ export class ApartmentScene extends Phaser.Scene {
   }
   private practice(): void { this.startCareerActivity('rehearse'); }
   private compose(): void { this.startCareerActivity('compose'); }
-  private recordDemo(): void { this.startCareerActivity('record'); }
-  private mixTrack(): void {
-    if (getSimulation(this.save).challenge?.type === 'mixing') this.returnToCareer();
-    else this.showMessage('Inicie uma gravação pela carreira para abrir a etapa de mixagem.');
-  }
   private jam(): void { this.startCareerActivity('rehearse'); }
   private chat(): void { this.startCareerActivity('socialize'); }
   private refresh(): void {
@@ -328,72 +317,17 @@ export class ApartmentScene extends Phaser.Scene {
     }
   }
 
-  private returnToCareer(): void {
-    if (!this.persist()) return;
-    this.game.events.emit(GAME_EVENTS.APARTMENT_EXIT);
-  }
 
-  private openCareerMap(): void {
-    if (!this.persist()) return;
-    this.game.events.emit(GAME_EVENTS.APARTMENT_MAP);
+  private openSubstanceMenu(): void {
+    const options=[{id:'energy-drink',label:'ENERGÉTICO'},{id:'alcohol',label:'BEBIDA ALCOÓLICA'},{id:'cannabis',label:'CANNABIS'},{id:'stimulant',label:'ESTIMULANTE'}];
+    const overlay=this.add.container(0,0).setScrollFactor(0).setDepth(1200),cx=this.scale.width/2,cy=this.scale.height/2;
+    const bg=this.add.rectangle(cx,cy,this.scale.width,this.scale.height,0x080b0d,.8).setInteractive();bg.on('pointerdown',()=>undefined);overlay.add(bg);
+    const panel=this.add.rectangle(cx,cy,310,170,0x202629,.98).setStrokeStyle(2,0xd0a36e).setInteractive();panel.on('pointerdown',()=>undefined);overlay.add(panel);
+    overlay.add(this.add.text(cx-138,cy-68,'CONSUMO / ROLEPLAY',{fontFamily:'monospace',fontSize:'10px',color:'#e7bb85'}));
+    options.forEach((item,index)=>{const button=this.add.text(cx-125+(index%2)*130,cy-24+Math.floor(index/2)*42,item.label,{fontFamily:'monospace',fontSize:'8px',color:'#e8decc',backgroundColor:'#30383a',padding:{x:7,y:8}}).setInteractive({useHandCursor:true});
+      button.on('pointerdown',()=>{const next=consumeSubstance(this.save,item.id);if(next===this.save){this.showMessage('Ação indisponível neste momento.');return;}try{this.save=this.saves.updateCareer(next);const state=getSimulation(this.save);this.state={...this.state,...(this.save.apartment??{}),energy:state.energy,mood:state.mood,bandChemistry:state.chemistry};overlay.destroy(true);this.refreshHud();this.showMessage('Consumo registrado. Os efeitos de saúde foram aplicados.');}catch(error){this.showMessage(error instanceof Error?error.message:'Falha ao salvar.');}});overlay.add(button);});
+    const close=this.add.text(cx+135,cy-68,'FECHAR ×',{fontFamily:'monospace',fontSize:'8px',color:'#f0d8ba'}).setOrigin(1,0).setInteractive({useHandCursor:true});close.on('pointerdown',()=>overlay.destroy(true));overlay.add(close);
   }
-
-  private openWardrobe(): void {
-    const overlay = this.add.container(0, 0).setScrollFactor(0).setDepth(1200);
-    const centerX = this.scale.width / 2;
-    const centerY = this.scale.height / 2;
-    const backdrop = this.add.rectangle(centerX, centerY, this.scale.width, this.scale.height, 0x080b0d, .78)
-      .setInteractive();
-    backdrop.on('pointerdown', () => undefined);
-    overlay.add(backdrop);
-    const panel = this.add.rectangle(centerX, centerY, 320, 176, 0x202629, .98)
-      .setStrokeStyle(2, 0xd0a36e).setInteractive();
-    panel.on('pointerdown', () => undefined);
-    overlay.add(panel);
-    overlay.add(this.add.text(centerX - 140, centerY - 68, 'GUARDA-ROUPA', {
-      fontFamily: 'monospace', fontSize: '12px', color: '#e7bb85', fontStyle: 'bold'
-    }));
-    overlay.add(this.add.text(centerX - 140, centerY - 42, 'Escolha a cor da roupa de palco', {
-      fontFamily: 'monospace', fontSize: '8px', color: '#e8decc'
-    }));
-    const options = [
-      { label: 'AZUL', color: '#304f78' },
-      { label: 'VINHO', color: '#7b3e49' },
-      { label: 'VERDE', color: '#526b4f' },
-      { label: 'VIOLETA', color: '#66507f' },
-      { label: 'OCRE', color: '#8b7956' }
-    ];
-    options.forEach((option, index) => {
-      const x = centerX - 112 + index * 56;
-      const swatch = this.add.rectangle(x, centerY + 4, 38, 38, Number.parseInt(option.color.slice(1), 16))
-        .setStrokeStyle(2, 0xe8decc).setInteractive({ useHandCursor: true });
-      const label = this.add.text(x, centerY + 34, option.label, {
-        fontFamily: 'monospace', fontSize: '6px', color: '#e8decc'
-      }).setOrigin(.5);
-      swatch.on('pointerdown', () => {
-        const current = this.save.character.appearance ?? DEFAULT_OPEN_PEEPS_APPEARANCE;
-        this.save.character = {
-          ...this.save.character,
-          appearance: { ...current, clothingColor: option.color }
-        };
-        try {
-          if (!this.persist()) return;
-          overlay.destroy(true);
-          this.showMessage('Roupa de palco atualizada: ' + option.label + '.');
-        } catch (error) {
-          this.showMessage(error instanceof Error ? error.message : 'Não foi possível salvar a roupa.');
-        }
-      });
-      overlay.add([swatch, label]);
-    });
-    const close = this.add.text(centerX + 137, centerY - 69, 'FECHAR  ×', {
-      fontFamily: 'monospace', fontSize: '8px', color: '#f0d8ba',
-      backgroundColor: '#3a3030', padding: { x: 5, y: 4 }
-    }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
-    close.on('pointerdown', () => overlay.destroy(true));
-    overlay.add(close);
-  }
-
   private changeTime(minutes: number): void {
     const advanced = advanceApartmentTime(this.save, this.state, minutes);
     this.save = advanced.save;

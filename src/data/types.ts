@@ -77,15 +77,26 @@ export interface BandEvent {
   choices: Array<{ id: string; label: string }>;
 }
 
+export type CareerLocation = 'apartment' | 'rehearsal' | 'studio' | 'venue' | 'music-shop' | 'record-store';
+export type SubstanceId = 'energy-drink' | 'alcohol' | 'cannabis' | 'stimulant';
+export interface HealthState { physical: number; mental: number; dependency: number; intoxication: number; coordination: number; lastUseDay: number; }
+export interface SubstanceRecord { id: SubstanceId; day: number; label: string; }
+export interface BandAlbum { id: string; title: string; trackIds: string[]; quality: number; released: boolean; }
+
 export interface BandSimulationState {
   version: 1;
+  currentLocation?: CareerLocation;
+  health?: HealthState;
+  substanceHistory?: SubstanceRecord[];
+  albums?: BandAlbum[];
+  ownedInstruments?: string[];
   energy: number;
   mood: number;
   chemistry: number;
   musicianship: number;
   songwriting: number;
   production: number;
-  songs: Array<{ id: string; title: string; theme: string; quality: number; recorded: boolean }>;
+  songs: Array<{ id: string; title: string; theme: string; quality: number; recorded: boolean; arrangement?: string; hook?: string; mix?: string }>;
   members: BandMember[];
   activityCount: number;
   pendingEvent: BandEvent | null;
@@ -96,6 +107,13 @@ export interface BandSimulationState {
     score: number;
     pattern?: string[];
     theme?: string;
+    stage?: 'theme' | 'arrangement' | 'hook' | 'balance' | 'effects' | 'master';
+    selections?: string[];
+    streak?: number;
+    bestStreak?: number;
+    mistakes?: number;
+    timingScore?: number;
+    timingHits?: number;
   };
 }
 

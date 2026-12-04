@@ -17,10 +17,10 @@ O loop principal não depende de exploração livre nem de movimentação contí
 ### Sistemas implementados nesta reformulação
 
 - **Simulação textual:** estado de carreira persistente e registro dos últimos acontecimentos.
-- **Rotina:** ensaio, composição, gravação, apresentação, socialização e descanso.
-- **Minigame de ritmo:** sequência de notas com avaliação de precisão; ensaio e apresentação têm padrões diferentes.
-- **Composição:** escolha de tema para criar uma música com qualidade inicial influenciada pelos atributos atuais.
-- **Gravação:** escolha de abordagem de mixagem para melhorar a qualidade de uma composição existente.
+- **Rotina:** ensaio, composição, socialização e descanso no apartamento; gravação e apresentações ficam restritas aos locais profissionais adequados.
+- **Minigame de ritmo e palco:** sequências progressivas, acertos, erros, combo, quebra de sequência, melhor combo e nota final por desempenho. A precisão combina acerto de notas e regularidade temporal entre toques, com janela de cadência de 500 ms e tolerância gradual. Ensaios e shows usam padrões de comprimentos diferentes, com desafios maiores conforme a técnica evolui.
+- **Composição em três etapas:** tema, arquitetura do arranjo e identidade do refrão. As decisões são combinadas para determinar a qualidade inicial e ficam registradas no repertório.
+- **Gravação em três etapas:** balanço entre voz e instrumentos, tratamento de efeitos e masterização. A combinação das escolhas altera a qualidade final e fica registrada na faixa.
 - **Progressão:** energia, humor, sintonia, técnica, composição, produção, dinheiro, reputação e calendário.
 - **Repertório:** músicas criadas e gravadas permanecem no salvamento.
 - **Integrantes:** recrute até três músicos adicionais, com instrumento, traço de personalidade, habilidade e vínculo individual.
@@ -28,10 +28,14 @@ O loop principal não depende de exploração livre nem de movimentação contí
 - **Eventos ramificados:** acontecimentos surgem após ciclos de atividade; escolhas afetam relações, energia, humor, composição e sintonia. A tela de carreira apresenta o evento pendente e suas escolhas até a resolução.
 - **Persistência:** o estado da simulação é armazenado no slot de carreira existente, sem exigir migração destrutiva dos salvamentos antigos.
 - **Interface responsiva:** painel textual com atividades, indicadores, repertório e diário de carreira.
-- **Apartamento da banda:** cenário estático com ações clicáveis na tela; não há personagem controlável, exploração livre, colisões ou interação por proximidade.
+- **Apartamento da banda:** hub estático de rotina e interpretação de personagem, com descanso, ensaio, composição, socialização e consumo recreativo ficcional. Não há gravação profissional nem shows no apartamento.
 - **Calendário unificado:** ações domésticas e atividades da carreira avançam o mesmo relógio, dia e tempo total; a virada de dia ao dormir é coberta por testes automatizados.
 - **Integração do apartamento:** ensaio, composição, gravação, mixagem, descanso e socialização encaminham para o mesmo estado e os mesmos desafios da simulação de carreira. Necessidades domésticas complementares são sincronizadas aos atributos de energia, humor e sintonia.
-- **Ações de hub:** planejamento abre o mapa da carreira; o guarda-roupa permite escolher e salvar uma cor de roupa de palco.
+- **Mapa e locais especializados:** viaje entre apartamento, sala de ensaio, estúdio, bar/palco, loja de instrumentos e loja de discos. Cada local expõe apenas suas atividades pertinentes.
+- **Estúdio:** grava demos e faixas; o lançamento de álbum exige três músicas gravadas.
+- **Palco / bar:** apresentações ao vivo são exclusivas destes locais.
+- **Loja de instrumentos:** compra equipamentos permanentes com dinheiro da carreira.
+- **Saúde do personagem:** saúde física e mental, coordenação, intoxicação e dependência são persistentes. Substâncias ficcionais podem produzir efeitos imediatos positivos e consequências negativas; intoxicação e coordenação também interferem na possibilidade de tocar ao vivo.
 
 ### Sistemas preservados
 
@@ -44,7 +48,7 @@ O loop principal não depende de exploração livre nem de movimentação contí
 
 ### Próximas etapas
 
-- Ampliar o conjunto de minigames com desafios de composição, gravação e palco mais expressivos.
+- Adicionar feedback audiovisual opcional, calibração de latência e níveis de dificuldade para o timing dos minigames sem comprometer acessibilidade e controles móveis.
 - Expandir calendário, compromissos, contratos, despesas e progressão de carreira.
 - Substituir nomes e eventos genéricos por conteúdo narrativo autoral quando definido pelo responsável pelo jogo.
 - Adicionar testes de integração para sequências de dias, integração apartamento-carreira e equilíbrio da economia.
@@ -110,7 +114,7 @@ O motor de simulação é independente da camada visual. As funções de ativida
 
 ## Persistência
 
-Os três slots são armazenados no `localStorage` do navegador atual, sob a chave `bandgame:save-slots:v1`. O estado textual é um campo opcional no salvamento existente; carreiras antigas recebem o estado inicial da simulação quando abertas. Isso mantém compatibilidade local, mas não representa backup nem sincronização entre dispositivos. Limpar os dados do navegador pode apagar as carreiras.
+Os três slots são armazenados no `localStorage` do navegador atual, sob a chave `bandgame:save-slots:v1`. O estado textual é um campo opcional no salvamento existente; carreiras antigas recebem valores padrão de saúde, localização e inventário quando abertas. Isso mantém compatibilidade local, mas não representa backup nem sincronização entre dispositivos. Limpar os dados do navegador pode apagar as carreiras.
 
 ## Integração contínua
 

@@ -15,7 +15,7 @@ import { renderCareerMap } from './CareerMap';
 import type { OpenPeepsAppearance } from '../data/types';
 import { KENNEY_ASSET_URLS, renderKenneyPrompt } from './KenneyAssets';
 import { GAME_EVENTS } from '../game/SceneKeys';
-import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, recruitMember, interactWithMember, resolveBandEvent, type Activity } from '../gameplay/Simulation';
+import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, recruitMember, interactWithMember, resolveBandEvent, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum, type Activity } from '../gameplay/Simulation';
 import { renderTextCareer } from './TextCareerScreen';
 
 type Screen = 'home' | 'new-career' | 'load' | 'character' | 'career' | 'map' | 'settings' | 'credits';
@@ -34,6 +34,7 @@ export class MenuApp {
   private selectedSlot: SlotId | null = null;
   private replacing = false;
   private activeSlot: SlotId | null = null;
+  private rhythmLastTapAt: number | null = null;
   private selectedMapPlace = 'home';
   private mapFilter = 'all';
   private selectedPortrait = 'peep-84';
@@ -266,14 +267,29 @@ export class MenuApp {
       case 'sim-activity': {
         if (this.activeSlot) {
           const save = this.saves.getSlot(this.activeSlot);
-          if (save) this.saves.updateCareer(beginActivity(save, target.dataset.value as Activity));
+          if (save) {
+            const activity = target.dataset.value as Activity;
+            const updated = beginActivity(save, activity);
+            if (updated !== save && (activity === 'rehearse' || activity === 'show')) this.rhythmLastTapAt = null;
+            this.saves.updateCareer(updated);
+          }
         }
         break;
       }
       case 'sim-note': {
         if (this.activeSlot) {
           const save = this.saves.getSlot(this.activeSlot);
-          if (save) this.saves.updateCareer(playRhythmNote(save, target.dataset.value ?? ''));
+          if (save) {
+            const now = performance.now();
+            const isFirstTap = this.rhythmLastTapAt === null;
+            const interval = isFirstTap ? 500 : now - this.rhythmLastTapAt!;
+            this.rhythmLastTapAt = now;
+            const deviation = Math.abs(interval - 500);
+            const timingQuality = isFirstTap ? 0.75 : deviation <= 90 ? 1 : deviation <= 180 ? 0.75 : deviation <= 300 ? 0.4 : 0.1;
+            const updated = playRhythmNote(save, target.dataset.value ?? '', timingQuality);
+            if (updated !== save && !updated.gameplay?.challenge) this.rhythmLastTapAt = null;
+            this.saves.updateCareer(updated);
+          }
         }
         break;
       }
@@ -316,6 +332,10 @@ export class MenuApp {
         }
         break;
       }
+      case 'consume': { if (this.activeSlot) { const save=this.saves.getSlot(this.activeSlot); if(save) this.saves.updateCareer(consumeSubstance(save,target.dataset.value??'')); } break; }
+      case 'buy-instrument': { if (this.activeSlot) { const save=this.saves.getSlot(this.activeSlot); if(save) this.saves.updateCareer(buyInstrument(save,target.dataset.value??'')); } break; }
+      case 'release-album': { if (this.activeSlot) { const save=this.saves.getSlot(this.activeSlot); if(save) this.saves.updateCareer(releaseAlbum(save,window.prompt('Nome do álbum:')??'')); } break; }
+      case 'visit-place': { if (this.activeSlot) { const save=this.saves.getSlot(this.activeSlot); const map:Record<string,string>={home:'apartment','music-shop':'music-shop',rehearsal:'rehearsal',venue:'venue',studio:'studio','record-store':'record-store'}; const destination=map[target.dataset.place??'']; if(save&&destination){this.saves.updateCareer(travelToLocation(save,destination));this.screen='career';} } break; }
       case 'career-map': this.selectedMapPlace = 'home'; this.mapFilter = 'all'; this.screen = 'map'; break;
       case 'map-back': this.screen = 'career'; break;
       case 'map-place': this.selectedMapPlace = target.dataset.place ?? 'home'; break;

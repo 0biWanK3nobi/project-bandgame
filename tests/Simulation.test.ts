@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SaveService, type StorageLike } from '../src/services/SaveService';
 import type { CharacterProfile } from '../src/data/types';
-import { beginActivity, chooseSongTheme, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote } from '../src/gameplay/Simulation';
+import { beginActivity, chooseSongTheme, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum } from '../src/gameplay/Simulation';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -21,6 +21,48 @@ function createCareer() {
 }
 
 describe('text-driven band simulation', () => {
+  it('restricts recording and live shows to their dedicated locations', () => {
+    const initial=createCareer();
+    expect(getSimulation(beginActivity(initial,'record')).log.at(-1)).toContain('estúdios');
+    expect(getSimulation(beginActivity(initial,'show')).log.at(-1)).toContain('palcos e bares');
+    const studio=travelToLocation(initial,'studio');
+    expect(getSimulation(beginActivity(studio,'record')).log.at(-1)).toContain('Não há uma demo pronta');
+    const venue=travelToLocation(initial,'venue');
+    expect(getSimulation(beginActivity(venue,'show')).challenge?.type).toBe('performance');
+  });
+
+  it('applies substance effects and persists health consequences', () => {
+    const initial=createCareer();
+    const used=consumeSubstance(initial,'alcohol');
+    const health=getSimulation(used).health!;
+    expect(health.physical).toBeLessThan(100);
+    expect(health.intoxication).toBeGreaterThan(0);
+    expect(health.dependency).toBeGreaterThan(0);
+    expect(getSimulation(used).mood).toBeGreaterThan(getSimulation(initial).mood);
+    expect(getSimulation(travelToLocation(used,'studio')).health!.intoxication).toBeLessThan(health.intoxication);
+  });
+
+  it('allows instrument purchases only at the music shop', () => {
+    const initial=createCareer();
+    expect(buyInstrument(initial,'guitar')).toBe(initial);
+    const shop=travelToLocation(initial,'music-shop');
+    const bought=buyInstrument(shop,'guitar');
+    expect(getSimulation(bought).ownedInstruments).toContain('guitar');
+    expect(bought.cash).toBe(70);
+  });
+
+  it('releases an album only at a studio after three recorded tracks', () => {
+    const initial=createCareer();
+    const base=getSimulation(initial);
+    const ready={...initial,gameplay:{...base,currentLocation:'studio' as const,songs:[
+      {id:'track-1',title:'Faixa 1',theme:'Cidade',quality:70,recorded:true},
+      {id:'track-2',title:'Faixa 2',theme:'Memórias',quality:80,recorded:true},
+      {id:'track-3',title:'Faixa 3',theme:'Liberdade',quality:90,recorded:true}
+    ]}};
+    const album=releaseAlbum(ready,'Primeiro Álbum');
+    expect(getSimulation(album).albums).toHaveLength(1);
+    expect(getSimulation(album).albums![0].trackIds).toHaveLength(3);
+  });
   it('starts activities as explicit interactive challenges', () => {
     const save = beginActivity(createCareer(), 'rehearse');
     expect(getSimulation(save).challenge).toMatchObject({ type: 'rhythm', step: 0, score: 0 });
@@ -37,7 +79,7 @@ describe('text-driven band simulation', () => {
 
   it('scores the rhythm minigame and improves musicianship', () => {
     let save = beginActivity(createCareer(), 'rehearse');
-    for (const note of ['E', 'A', 'D', 'G', 'E']) save = playRhythmNote(save, note);
+    for (const note of getSimulation(save).challenge!.pattern!) save = playRhythmNote(save, note);
     expect(getSimulation(save).challenge).toBeNull();
     expect(getSimulation(save).musicianship).toBeGreaterThan(10);
     expect(save.apartment?.energy).toBe(68);
@@ -45,14 +87,14 @@ describe('text-driven band simulation', () => {
 
   it('creates a persistent song from a composition choice', () => {
     const started = beginActivity(createCareer(), 'compose');
-    const composed = chooseSongTheme(started, 'Liberdade');
+    const composed = chooseSongTheme(chooseSongTheme(chooseSongTheme(started, 'Liberdade'), 'Pesado'), 'Refrão marcante');
     expect(getSimulation(composed).songs).toHaveLength(1);
-    expect(getSimulation(composed).songs[0]).toMatchObject({ title: 'Sem Correntes', theme: 'Liberdade', recorded: false });
+    expect(getSimulation(composed).songs[0]).toMatchObject({ title: 'Sem Correntes', theme: 'Liberdade', recorded: false, arrangement: 'Pesado', hook: 'Refrão marcante' });
   });
 
   it('does not start a recording session without an unrecorded composition', () => {
     const initial = createCareer();
-    const attempted = beginActivity(initial, 'record');
+    const attempted = beginActivity(travelToLocation(initial,'studio'), 'record');
     expect(getSimulation(attempted).challenge).toBeNull();
     expect(getSimulation(attempted).log.at(-1)).toContain('Não há uma demo pronta');
     expect(attempted.day).toBe(initial.day);
@@ -66,9 +108,10 @@ describe('text-driven band simulation', () => {
   });
 
   it('records an existing song and improves its quality', () => {
-    let save = chooseSongTheme(beginActivity(createCareer(), 'compose'), 'Cidade');
+    let save = chooseSongTheme(chooseSongTheme(chooseSongTheme(beginActivity(createCareer(), 'compose'), 'Cidade'), 'Acústico'), 'Refrão marcante');
+    save = travelToLocation(save,'studio');
     const initialQuality = getSimulation(save).songs[0].quality;
-    save = finishRecording(beginActivity(save, 'record'), 'Equilibrada');
+    save = finishRecording(finishRecording(finishRecording(beginActivity(save, 'record'), 'Equilibrada'), 'Ambiente'), 'Dinâmica');
     expect(getSimulation(save).songs[0].recorded).toBe(true);
     expect(getSimulation(save).songs[0].quality).toBeGreaterThan(initialQuality);
   });
@@ -83,7 +126,7 @@ describe('text-driven band simulation', () => {
     const storage = new MemoryStorage();
     const service = new SaveService(storage);
     const save = service.createCareer('A', character);
-    const progressed = chooseSongTheme(beginActivity(save, 'compose'), 'Memórias');
+    const progressed = chooseSongTheme(chooseSongTheme(chooseSongTheme(beginActivity(save, 'compose'), 'Memórias'), 'Acústico'), 'Narrativa');
     service.updateCareer(progressed);
     expect(getSimulation(new SaveService(storage).getSlot('A')!).songs).toHaveLength(1);
   });
@@ -149,9 +192,87 @@ describe('text-driven band simulation', () => {
     const rhythm = beginActivity(initial, 'rehearse');
     expect(playRhythmNote(rhythm, 'X')).toBe(rhythm);
     const recording = finishRecording(beginActivity(
-      chooseSongTheme(composition, 'Cidade'), 'record'
+      chooseSongTheme(chooseSongTheme(chooseSongTheme(composition, 'Cidade'), 'Acústico'), 'Narrativa'), 'record'
     ), 'invented-mix');
     expect(getSimulation(recording).songs[0].recorded).toBe(false);
+  });
+
+
+  it('normalizes malformed health values from persisted saves', () => {
+    const initial=createCareer();
+    const malformed={...initial,gameplay:{...getSimulation(initial),health:{physical:180,mental:-20,dependency:NaN,intoxication:40.6,coordination:Infinity,lastUseDay:-4}}};
+    expect(getSimulation(malformed).health).toMatchObject({physical:100,mental:0,dependency:0,intoxication:41,coordination:100,lastUseDay:0});
+  });
+
+  it('prevents a live performance when coordination is too low', () => {
+    const initial=createCareer();
+    const impaired={...initial,gameplay:{...getSimulation(initial),currentLocation:'venue' as const,health:{...getSimulation(initial).health!,coordination:30}}};
+    const blocked=beginActivity(impaired,'show');
+    expect(getSimulation(blocked).challenge).toBeNull();
+    expect(getSimulation(blocked).log.at(-1)).toContain('coordenação');
+  });
+
+  it('does not release the same recorded tracks in multiple albums', () => {
+    const initial=createCareer();
+    const base=getSimulation(initial);
+    const ready={...initial,gameplay:{...base,currentLocation:'studio' as const,songs:[
+      {id:'track-1',title:'Faixa 1',theme:'Cidade',quality:70,recorded:true},
+      {id:'track-2',title:'Faixa 2',theme:'Memórias',quality:80,recorded:true},
+      {id:'track-3',title:'Faixa 3',theme:'Liberdade',quality:90,recorded:true}
+    ]}};
+    const first=releaseAlbum(ready,'Primeiro Álbum');
+    expect(getSimulation(first).albums).toHaveLength(1);
+    expect(releaseAlbum(first,'Reedição')).toBe(first);
+  });
+
+
+  it('builds a composition through theme, arrangement and hook stages', () => {
+    let save=beginActivity(createCareer(),'compose');
+    save=chooseSongTheme(save,'Cidade');
+    expect(getSimulation(save).challenge?.stage).toBe('arrangement');
+    save=chooseSongTheme(save,'Pesado');
+    expect(getSimulation(save).challenge?.stage).toBe('hook');
+    save=chooseSongTheme(save,'Refrão marcante');
+    expect(getSimulation(save).challenge).toBeNull();
+    expect(getSimulation(save).songs[0]).toMatchObject({theme:'Cidade',arrangement:'Pesado',hook:'Refrão marcante'});
+  });
+
+  it('records a track through balance, effects and mastering stages', () => {
+    let save=chooseSongTheme(chooseSongTheme(chooseSongTheme(beginActivity(createCareer(),'compose'),'Memórias'),'Acústico'),'Narrativa');
+    save=travelToLocation(save,'studio');
+    save=beginActivity(save,'record');
+    save=finishRecording(save,'Voz em destaque');
+    expect(getSimulation(save).challenge?.stage).toBe('effects');
+    save=finishRecording(save,'Ambiente');
+    expect(getSimulation(save).challenge?.stage).toBe('master');
+    save=finishRecording(save,'Dinâmica');
+    expect(getSimulation(save).challenge).toBeNull();
+    expect(getSimulation(save).songs[0]).toMatchObject({recorded:true,mix:'Voz em destaque · Ambiente · Dinâmica'});
+  });
+
+  it('weights rhythm results by cadence timing as well as correct notes', () => {
+    let save = beginActivity(createCareer(), 'rehearse');
+    const pattern = getSimulation(save).challenge!.pattern!;
+    for (const note of pattern) save = playRhythmNote(save, note, 0.1);
+    expect(getSimulation(save).challenge).toBeNull();
+    expect(getSimulation(save).log.at(-1)).toContain('timing 10%');
+    const poorTimingReward = getSimulation(save).musicianship;
+    let precise = beginActivity(createCareer(), 'rehearse');
+    for (const note of getSimulation(precise).challenge!.pattern!) precise = playRhythmNote(precise, note, 1);
+    expect(getSimulation(precise).musicianship).toBeGreaterThanOrEqual(poorTimingReward);
+    expect(getSimulation(precise).log.at(-1)).toContain('timing 100%');
+  });
+
+  it('tracks rhythm combos and penalizes broken streaks', () => {
+    let save=beginActivity(createCareer(),'rehearse');
+    const pattern=getSimulation(save).challenge!.pattern!;
+    save=playRhythmNote(save,pattern[0]);
+    save=playRhythmNote(save,pattern[1]);
+    expect(getSimulation(save).challenge?.streak).toBe(2);
+    save=playRhythmNote(save,pattern[2]==='E'?'A':'E');
+    expect(getSimulation(save).challenge?.streak).toBe(0);
+    expect(getSimulation(save).challenge?.mistakes).toBe(1);
+    expect(getSimulation(save).challenge?.bestStreak).toBe(2);
   });
 
 });
