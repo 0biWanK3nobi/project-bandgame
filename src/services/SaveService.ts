@@ -110,7 +110,7 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
   const validCity=state.currentCity===undefined||['hometown','porto-vesper','serra-brava'].includes(state.currentCity);
   const validFame=(state.fame===undefined||(Number.isInteger(state.fame)&&state.fame>=0&&state.fame<=1000000))
     &&(state.fameDay===undefined||(Number.isInteger(state.fameDay)&&state.fameDay>=1))
-    &&(state.fameEarnedToday===undefined||(Number.isInteger(state.fameEarnedToday)&&state.fameEarnedToday>=0&&state.fameEarnedToday<=80));
+    &&(state.fameEarnedToday===undefined||(Number.isInteger(state.fameEarnedToday)&&state.fameEarnedToday>=0&&state.fameEarnedToday<=10000));
   const validFans=(state.fans===undefined||(Number.isInteger(state.fans)&&state.fans>=0&&state.fans<=100000000))
     &&(state.fansDay===undefined||(Number.isInteger(state.fansDay)&&state.fansDay>=1))
     &&(state.fansEarnedToday===undefined||(Number.isInteger(state.fansEarnedToday)&&state.fansEarnedToday>=0&&state.fansEarnedToday<=250));
