@@ -197,4 +197,32 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(recording).songs[0].recorded).toBe(false);
   });
 
+
+  it('normalizes malformed health values from persisted saves', () => {
+    const initial=createCareer();
+    const malformed={...initial,gameplay:{...getSimulation(initial),health:{physical:180,mental:-20,dependency:NaN,intoxication:40.6,coordination:Infinity,lastUseDay:-4}}};
+    expect(getSimulation(malformed).health).toMatchObject({physical:100,mental:0,dependency:0,intoxication:41,coordination:100,lastUseDay:0});
+  });
+
+  it('prevents a live performance when coordination is too low', () => {
+    const initial=createCareer();
+    const impaired={...initial,gameplay:{...getSimulation(initial),currentLocation:'venue' as const,health:{...getSimulation(initial).health!,coordination:30}}};
+    const blocked=beginActivity(impaired,'show');
+    expect(getSimulation(blocked).challenge).toBeNull();
+    expect(getSimulation(blocked).log.at(-1)).toContain('coordenação');
+  });
+
+  it('does not release the same recorded tracks in multiple albums', () => {
+    const initial=createCareer();
+    const base=getSimulation(initial);
+    const ready={...initial,gameplay:{...base,currentLocation:'studio' as const,songs:[
+      {id:'track-1',title:'Faixa 1',theme:'Cidade',quality:70,recorded:true},
+      {id:'track-2',title:'Faixa 2',theme:'Memórias',quality:80,recorded:true},
+      {id:'track-3',title:'Faixa 3',theme:'Liberdade',quality:90,recorded:true}
+    ]}};
+    const first=releaseAlbum(ready,'Primeiro Álbum');
+    expect(getSimulation(first).albums).toHaveLength(1);
+    expect(releaseAlbum(first,'Reedição')).toBe(first);
+  });
+
 });
