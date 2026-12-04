@@ -1,5 +1,6 @@
 import { DEFAULT_APARTMENT_STATE, type BandMember, type BandSimulationState, type CareerSave } from '../data/types';
 import { advanceApartmentTime } from './ApartmentTime';
+import { awardFame } from './FameSystem';
 
 export type ChallengeType = 'rhythm' | 'composition' | 'mixing' | 'performance';
 export type Activity = 'rehearse' | 'compose' | 'record' | 'show' | 'rest' | 'socialize' | 'network' | 'discover' | 'soundcheck';
@@ -15,7 +16,7 @@ const SUBSTANCES: Record<SubstanceId,{label:string;energy:number;mood:number;phy
 
 export const createInitialSimulation = (): BandSimulationState => ({
   version: 1,
-  currentLocation: 'apartment', health: { ...INITIAL_HEALTH }, substanceHistory: [], albums: [], ownedInstruments: [],
+  currentLocation: 'apartment', currentCity: 'hometown', fame: 0, fameDay: 1, fameEarnedToday: 0, health: { ...INITIAL_HEALTH }, substanceHistory: [], albums: [], ownedInstruments: [],
   energy: 82,
   mood: 68,
   chemistry: 10,
@@ -37,6 +38,10 @@ export function getSimulation(save: CareerSave): BandSimulationState {
     ...createInitialSimulation(),
     ...state,
     currentLocation: LOCATIONS.includes(state.currentLocation as CareerLocation) ? state.currentLocation : 'apartment',
+    currentCity: ['hometown', 'porto-vesper', 'serra-brava'].includes(state.currentCity ?? '') ? state.currentCity : 'hometown',
+    fame: Number.isFinite(state.fame) ? Math.max(0, Math.floor(state.fame ?? 0)) : 0,
+    fameDay: Number.isInteger(state.fameDay) && (state.fameDay ?? 0) >= 1 ? state.fameDay : save.day,
+    fameEarnedToday: Number.isFinite(state.fameEarnedToday) ? Math.max(0, Math.min(80, Math.floor(state.fameEarnedToday ?? 0))) : 0,
     health: (() => {
       const raw = { ...INITIAL_HEALTH, ...(state.health ?? {}) };
       const bounded = (value: number, fallback: number) => Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : fallback;
@@ -209,7 +214,10 @@ export function playRhythmNote(save: CareerSave, note: string, timingQuality = 1
     chemistry: Math.min(100, state.chemistry + (isShow ? Math.max(1, Math.round(finalScore / 25)) : 2))
   }, `${isShow ? 'Show' : 'Ensaio'} concluído · Nota ${grade} · Precisão ${accuracy}% (notas ${noteAccuracy}% / timing ${timingAccuracy}%) · Melhor combo x${bestStreak}.`);
   const updated = spendTime(save, next, isShow ? 45 : 35);
-  return isShow ? { ...updated, reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + Math.round(finalScore * 0.5) } : updated;
+  if (!isShow) return updated;
+  const repertoireQuality = state.songs.length ? Math.round(state.songs.reduce((sum, song) => sum + song.quality, 0) / state.songs.length / 20) : 0;
+  const fameState = awardFame(getSimulation(updated), 5 + Math.round(finalScore * 0.22) + repertoireQuality, updated.day, 'apresentação ao vivo');
+  return { ...updated, gameplay: fameState, reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + Math.round(finalScore * 0.5) };
 }
 
 export const SONG_TITLE_PRESETS: Record<string, string[]> = {
@@ -387,7 +395,9 @@ export function releaseAlbum(save: CareerSave, title: string): CareerSave {
   if(state.currentLocation!=='studio'||state.challenge||state.pendingEvent||tracks.length<3||tracks.some(track=>alreadyReleased.has(track.id))||!title.trim()||title.trim().length>40)return save;
   const album={id:'album-'+Date.now(),title:title.trim(),trackIds:tracks.map(song=>song.id),quality:Math.round(tracks.reduce((sum,song)=>sum+song.quality,0)/3),released:true};
   const next=pushLog({...state,albums:[...(state.albums??[]),album]},'Álbum lançado: '+album.title+'.');
-  const advanced=spendTime(save,next,120); return {...advanced,reputation:Math.min(100,advanced.reputation+8),cash:advanced.cash+250};
+  const advanced=spendTime(save,next,120);
+  const fameState=awardFame(getSimulation(advanced),15+Math.round(album.quality*0.25),advanced.day,'lançamento de álbum');
+  return {...advanced,gameplay:fameState,reputation:Math.min(100,advanced.reputation+8),cash:advanced.cash+250};
 }
 
 export function saveSimulation(save: CareerSave): CareerSave {
