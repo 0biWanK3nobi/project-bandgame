@@ -106,7 +106,17 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
   const validHistory=state.substanceHistory===undefined||(Array.isArray(state.substanceHistory)&&state.substanceHistory.length<=20&&state.substanceHistory.every(item=>!!item&&['energy-drink','alcohol','cannabis','stimulant'].includes(item.id)&&Number.isInteger(item.day)&&item.day>=1&&typeof item.label==='string'));
   const validAlbums=state.albums===undefined||(Array.isArray(state.albums)&&state.albums.length<=100&&state.albums.every(album=>!!album&&typeof album.id==='string'&&typeof album.title==='string'&&album.title.length<=40&&Array.isArray(album.trackIds)&&album.trackIds.length===3&&bounded(album.quality)&&typeof album.released==='boolean'));
   const validEquipment=state.ownedInstruments===undefined||(Array.isArray(state.ownedInstruments)&&state.ownedInstruments.length<=20&&state.ownedInstruments.every(id=>['guitar','bass','drums','keyboard','microphone'].includes(id)));
-  return validHealth&&validLocation&&validHistory&&validAlbums&&validEquipment&&state.version === 1 && bounded(state.energy) && bounded(state.mood)
+  const validRomance=state.romance===undefined||(!!state.romance&&Array.isArray(state.romance.bonds)&&state.romance.bonds.length<=20
+    &&(state.romance.partnerId===null||typeof state.romance.partnerId==='string')
+    &&state.romance.bonds.every((bond)=>!!bond&&typeof bond.characterId==='string'&&bond.characterId.length<=80
+      &&bounded(bond.affection)&&bounded(bond.trust)&&bounded(bond.chemistry)
+      &&['known','crush','dating','serious','ex'].includes(bond.status)
+      &&Number.isInteger(bond.lastInteractionDay)&&bond.lastInteractionDay>=1
+      &&Number.isInteger(bond.lastDecayDay)&&bond.lastDecayDay>=1
+      &&Number.isInteger(bond.conflicts)&&bond.conflicts>=0&&bond.conflicts<=10
+      &&Number.isInteger(bond.gifts)&&bond.gifts>=0&&bond.gifts<=100))
+    &&(!state.romance.partnerId||state.romance.bonds.some((bond)=>bond.characterId===state.romance!.partnerId&&['dating','serious'].includes(bond.status))));
+  return validHealth&&validLocation&&validHistory&&validAlbums&&validEquipment&&validRomance&&state.version === 1 && bounded(state.energy) && bounded(state.mood)
     && bounded(state.chemistry) && bounded(state.musicianship)
     && bounded(state.songwriting) && bounded(state.production)
     && (state.activityCount === undefined || (Number.isInteger(state.activityCount) && state.activityCount >= 0))
