@@ -121,7 +121,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
         health < 40 ? 'condição física exige recuperação' : ''
       ].filter(Boolean);
       nextManager.maintenanceReport = alerts.length
-        ? 'Revisão semanal: ' + alerts.join('; ') + '. Reorganizei os compromissos para evitar sobrecarga.'
+        ? 'Revisão semanal: ' + alerts.join('; ') + '. Recomendo reorganizar os compromissos e priorizar a recuperação.'
         : 'Revisão semanal concluída: agenda, contratos, pagamentos e compromissos estão em dia.';
       nextManager.lastMaintenanceDay = day;
       state = appendLog(state, 'Caio concluiu a revisão administrativa semanal da banda.');
