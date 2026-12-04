@@ -97,4 +97,24 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(resolved).log[getSimulation(resolved).log.length - 1]).toContain('Decisão tomada');
   });
 
+  it('loads version-one simulation saves created before roster and event fields existed', () => {
+    const storage = new MemoryStorage();
+    const legacy = {
+      ...createCareer(),
+      gameplay: {
+        version: 1 as const, energy: 70, mood: 60, chemistry: 20,
+        musicianship: 12, songwriting: 9, production: 5,
+        songs: [], log: ['Save antigo'], challenge: null
+      }
+    };
+    storage.setItem('bandgame:save-slots:v1', JSON.stringify({
+      schemaVersion: 1, slots: { A: legacy }
+    }));
+    const loaded = new SaveService(storage).getSlot('A');
+    expect(loaded).not.toBeNull();
+    expect(getSimulation(loaded!).members).toEqual([]);
+    expect(getSimulation(loaded!).pendingEvent).toBeNull();
+    expect(getSimulation(loaded!).activityCount).toBe(0);
+  });
+
 });
