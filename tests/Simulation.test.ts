@@ -255,11 +255,12 @@ describe('text-driven band simulation', () => {
     const pattern = getSimulation(save).challenge!.pattern!;
     for (const note of pattern) save = playRhythmNote(save, note, 0.1);
     expect(getSimulation(save).challenge).toBeNull();
-    expect(getSimulation(save).log.at(-1)).toContain('timing');
+    expect(getSimulation(save).log.at(-1)).toContain('timing 10%');
     const poorTimingReward = getSimulation(save).musicianship;
     let precise = beginActivity(createCareer(), 'rehearse');
     for (const note of getSimulation(precise).challenge!.pattern!) precise = playRhythmNote(precise, note, 1);
     expect(getSimulation(precise).musicianship).toBeGreaterThanOrEqual(poorTimingReward);
+    expect(getSimulation(precise).log.at(-1)).toContain('timing 100%');
   });
 
   it('tracks rhythm combos and penalizes broken streaks', () => {
