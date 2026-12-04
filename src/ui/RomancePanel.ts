@@ -14,7 +14,7 @@ export function renderRomancePanel(save: CareerSave, currentLocation: string): s
     if (isPartner) {
       actions = action(character.id, 'talk', 'Conversar') + action(character.id, 'date', 'Marcar encontro') + action(character.id, 'gift', 'Dar presente');
       if (bond && bond.conflicts > 0) actions += action(character.id, 'apologize', 'Pedir desculpas');
-      if (bond && bond.status === 'dating') actions += action(character.id, 'serious', 'Assumir compromisso sério');
+      if (bond && bond.status === 'dating' && bond.affection >= 65 && bond.trust >= 60 && bond.chemistry >= 55) actions += action(character.id, 'serious', 'Assumir compromisso sério');
       actions += action(character.id, 'breakup', 'Terminar');
     } else if (partner) {
       actions = '<small class="sim-romance-locked">Você já está em um relacionamento exclusivo.</small>';
@@ -25,7 +25,8 @@ export function renderRomancePanel(save: CareerSave, currentLocation: string): s
     } else if (bond.status === 'ex') {
       actions = '<small class="sim-romance-locked">Relacionamento encerrado</small>';
     } else {
-      actions = action(character.id, 'talk', 'Conversar') + action(character.id, 'flirt', 'Flertar');
+      actions = action(character.id, 'talk', 'Conversar');
+      actions += currentLocation === 'venue' || currentLocation === 'record-store' ? action(character.id, 'flirt', 'Flertar') : '<small class="sim-romance-locked">Flertes disponíveis no Porão 84 ou Discos & Ruído</small>';
       if (bond.affection >= 20 && bond.trust >= 15) actions += action(character.id, 'date', 'Convidar para encontro');
       if (bond.affection >= 45 && bond.trust >= 35 && bond.chemistry >= 25) actions += action(character.id, 'commit', 'Pedir em namoro');
     }
