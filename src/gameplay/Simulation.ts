@@ -162,11 +162,14 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
   return { ...save, gameplay: state };
 }
 
-export function playRhythmNote(save: CareerSave, note: string): CareerSave {
+export function playRhythmNote(save: CareerSave, note: string, timingQuality = 1): CareerSave {
   const state = getSimulation(save);
   const challenge = state.challenge;
   if (!challenge || !['rhythm', 'performance'].includes(challenge.type) || !challenge.pattern || !['E', 'A', 'D', 'G'].includes(note) || challenge.step >= challenge.pattern.length) return save;
   const correct = challenge.pattern[challenge.step] === note;
+  const normalizedTiming = Number.isFinite(timingQuality) ? Math.max(0, Math.min(1, timingQuality)) : 0;
+  const timingScore = (challenge.timingScore ?? 0) + Math.round(normalizedTiming * 100);
+  const timingHits = (challenge.timingHits ?? 0) + 1;
   const step = challenge.step + 1;
   const streak = correct ? (challenge.streak ?? 0) + 1 : 0;
   const bestStreak = Math.max(challenge.bestStreak ?? 0, streak);
@@ -174,9 +177,11 @@ export function playRhythmNote(save: CareerSave, note: string): CareerSave {
   const mistakes = (challenge.mistakes ?? 0) + (correct ? 0 : 1);
   if (step < challenge.pattern.length) {
     const feedback = correct ? (streak >= 3 ? `Combo x${streak}! Sequência precisa.` : 'Nota certa. Continue no ritmo.') : 'Nota errada. A sequência foi quebrada.';
-    return { ...save, gameplay: { ...state, challenge: { ...challenge, step, score, streak, bestStreak, mistakes }, log: [...state.log, feedback].slice(-8) } };
+    return { ...save, gameplay: { ...state, challenge: { ...challenge, step, score, streak, bestStreak, mistakes, timingScore, timingHits }, log: [...state.log, feedback].slice(-8) } };
   }
-  const accuracy = Math.round((score / challenge.pattern.length) * 100);
+  const noteAccuracy = Math.round((score / challenge.pattern.length) * 100);
+  const timingAccuracy = Math.round(timingScore / Math.max(1, timingHits));
+  const accuracy = Math.round(noteAccuracy * 0.7 + timingAccuracy * 0.3);
   const isShow = challenge.type === 'performance';
   const comboBonus = Math.min(12, bestStreak * 2);
   const finalScore = Math.min(100, accuracy + comboBonus);
@@ -188,7 +193,7 @@ export function playRhythmNote(save: CareerSave, note: string): CareerSave {
     musicianship: Math.min(100, state.musicianship + (finalScore >= 70 ? 4 : finalScore >= 45 ? 2 : 1)),
     mood: Math.min(100, state.mood + (finalScore >= 70 ? 6 : 2)),
     chemistry: Math.min(100, state.chemistry + (isShow ? Math.max(1, Math.round(finalScore / 25)) : 2))
-  }, `${isShow ? 'Show' : 'Ensaio'} concluído · Nota ${grade} · Precisão ${accuracy}% · Melhor combo x${bestStreak}.`);
+  }, `${isShow ? 'Show' : 'Ensaio'} concluído · Nota ${grade} · Precisão ${accuracy}% (notas ${noteAccuracy}% / timing ${timingAccuracy}%) · Melhor combo x${bestStreak}.`);
   const updated = spendTime(save, next, isShow ? 45 : 35);
   return isShow ? { ...updated, reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + Math.round(finalScore * 0.5) } : updated;
 }
