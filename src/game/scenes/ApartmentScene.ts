@@ -149,8 +149,6 @@ export class ApartmentScene extends Phaser.Scene {
     if (!texture.has(id)) texture.add(id, 0, frame.x, frame.y, frame.w, frame.h);
     this.add.image(tx * TILE, (ty + frame.foot[1]) * TILE - frame.h - frame.elev, 'apartment-furniture', id)
       .setOrigin(0, 0).setDepth((ty + frame.foot[1]) * TILE);
-    if (['sofa2_S', 'armchair_S', 'fridge_steel_S', 'stove_S', 'sink_double_S', 'table_sq_S', 'bookshelf_S', 'toilet_S', 'washbasin_S'].includes(id)) {
-    }
   }
 
   private drawCustomFurniture(): void {
