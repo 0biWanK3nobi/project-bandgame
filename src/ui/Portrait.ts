@@ -5,6 +5,9 @@ import { DEFAULT_OPEN_PEEPS_APPEARANCE } from '../data/appearance';
 
 const openPeepsStyle = new Style(openPeepsDefinition);
 
+// Open Peeps defaults to a small mask probability; force it off for every musician portrait.
+export const OPEN_PEEPS_MASK_PROBABILITY = 0;
+
 export function renderOpenPeepsPortrait(appearance: OpenPeepsAppearance = DEFAULT_OPEN_PEEPS_APPEARANCE, label = 'Retrato do músico'): string {
   const avatar = new Avatar(openPeepsStyle, {
     seed: appearance.seed, size: 256, title: label,
@@ -15,7 +18,8 @@ export function renderOpenPeepsPortrait(appearance: OpenPeepsAppearance = DEFAUL
     accessoriesVariant: appearance.accessoriesVariant ? [appearance.accessoriesVariant] : [],
     accessoriesProbability: appearance.accessoriesProbability,
     skinColor: [appearance.skinColor], clothingColor: [appearance.clothingColor],
-    backgroundColor: [appearance.backgroundColor], backgroundColorOrder: 'fixed'
+    backgroundColor: [appearance.backgroundColor], backgroundColorOrder: 'fixed',
+    maskProbability: OPEN_PEEPS_MASK_PROBABILITY
   } as never);
   return avatar.toString();
 }
