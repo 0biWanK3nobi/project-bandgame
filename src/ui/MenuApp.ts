@@ -18,6 +18,7 @@ import { GAME_EVENTS } from '../game/SceneKeys';
 import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, chooseSongTitle, recruitMember, interactWithMember, resolveBandEvent, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum, type Activity } from '../gameplay/Simulation';
 import { renderTextCareer } from './TextCareerScreen';
 import { travelToCity } from '../gameplay/FameSystem';
+import { respondToManagerOffer } from '../gameplay/ManagerSystem';
 
 type Screen = 'home' | 'new-career' | 'load' | 'character' | 'career' | 'map' | 'settings' | 'credits';
 
@@ -359,6 +360,7 @@ export class MenuApp {
       case 'map-place': this.selectedMapPlace = target.dataset.place ?? 'home'; break;
       case 'map-filter': this.mapFilter = target.dataset.filter ?? 'all'; break;
       case 'map-city': { if (this.activeSlot) { const save = this.saves.getSlot(this.activeSlot); if (save) { this.saves.updateCareer(travelToCity(save, target.dataset.city ?? '')); this.selectedMapPlace = 'home'; this.mapFilter = 'all'; } } break; }
+      case 'manager-offer': { if (this.activeSlot) { const save = this.saves.getSlot(this.activeSlot); const offerId = target.dataset.offer ?? ''; const choice = target.dataset.choice; if (save && (choice === 'accept' || choice === 'decline')) this.saves.updateCareer(respondToManagerOffer(save, offerId, choice)); } break; }
       case 'settings': this.screen = 'settings'; break;
       case 'credits': this.screen = 'credits'; break;
       case 'continue': {
