@@ -87,7 +87,7 @@ describe('text-driven band simulation', () => {
 
   it('creates a persistent song from a composition choice', () => {
     const started = beginActivity(createCareer(), 'compose');
-    const composed = chooseSongTheme(chooseSongTheme(chooseSongTheme(started, 'Liberdade'), 'Pesado'), 'Refrão marcante');
+    const composed = chooseSongTitle(chooseSongTheme(chooseSongTheme(chooseSongTheme(started, 'Liberdade'), 'Pesado'), 'Refrão marcante'), 'Sem Correntes');
     expect(getSimulation(composed).songs).toHaveLength(1);
     expect(getSimulation(composed).songs[0]).toMatchObject({ title: 'Sem Correntes', theme: 'Liberdade', recorded: false, arrangement: 'Pesado', hook: 'Refrão marcante' });
   });
@@ -142,7 +142,7 @@ describe('text-driven band simulation', () => {
   });
 
   it('records an existing song and improves its quality', () => {
-    let save = chooseSongTheme(chooseSongTheme(chooseSongTheme(beginActivity(createCareer(), 'compose'), 'Cidade'), 'Acústico'), 'Refrão marcante');
+    let save = chooseSongTitle(chooseSongTheme(chooseSongTheme(chooseSongTheme(beginActivity(createCareer(), 'compose'), 'Cidade'), 'Acústico'), 'Refrão marcante'), 'Luzes da Cidade');
     save = travelToLocation(save,'studio');
     const initialQuality = getSimulation(save).songs[0].quality;
     save = finishRecording(finishRecording(finishRecording(beginActivity(save, 'record'), 'Equilibrada'), 'Ambiente'), 'Dinâmica');
@@ -160,7 +160,7 @@ describe('text-driven band simulation', () => {
     const storage = new MemoryStorage();
     const service = new SaveService(storage);
     const save = service.createCareer('A', character);
-    const progressed = chooseSongTheme(chooseSongTheme(chooseSongTheme(beginActivity(save, 'compose'), 'Memórias'), 'Acústico'), 'Narrativa');
+    const progressed = chooseSongTitle(chooseSongTheme(chooseSongTheme(chooseSongTheme(beginActivity(save, 'compose'), 'Memórias'), 'Acústico'), 'Narrativa'), 'Fotografias');
     service.updateCareer(progressed);
     expect(getSimulation(new SaveService(storage).getSlot('A')!).songs).toHaveLength(1);
   });
@@ -226,7 +226,7 @@ describe('text-driven band simulation', () => {
     const rhythm = beginActivity(initial, 'rehearse');
     expect(playRhythmNote(rhythm, 'X')).toBe(rhythm);
     const recording = finishRecording(beginActivity(
-      chooseSongTheme(chooseSongTheme(chooseSongTheme(composition, 'Cidade'), 'Acústico'), 'Narrativa'), 'record'
+      chooseSongTitle(chooseSongTheme(chooseSongTheme(chooseSongTheme(composition, 'Cidade'), 'Acústico'), 'Narrativa'), 'Cidade em Chamas'), 'record'
     ), 'invented-mix');
     expect(getSimulation(recording).songs[0].recorded).toBe(false);
   });
@@ -267,12 +267,14 @@ describe('text-driven band simulation', () => {
     save=chooseSongTheme(save,'Pesado');
     expect(getSimulation(save).challenge?.stage).toBe('hook');
     save=chooseSongTheme(save,'Refrão marcante');
+    expect(getSimulation(save).challenge?.stage).toBe('title');
+    save=chooseSongTitle(save,'Luzes da Cidade');
     expect(getSimulation(save).challenge).toBeNull();
-    expect(getSimulation(save).songs[0]).toMatchObject({theme:'Cidade',arrangement:'Pesado',hook:'Refrão marcante'});
+    expect(getSimulation(save).songs[0]).toMatchObject({title:'Luzes da Cidade',theme:'Cidade',arrangement:'Pesado',hook:'Refrão marcante'});
   });
 
   it('records a track through balance, effects and mastering stages', () => {
-    let save=chooseSongTheme(chooseSongTheme(chooseSongTheme(beginActivity(createCareer(),'compose'),'Memórias'),'Acústico'),'Narrativa');
+    let save=chooseSongTitle(chooseSongTheme(chooseSongTheme(chooseSongTheme(beginActivity(createCareer(),'compose'),'Memórias'),'Acústico'),'Narrativa'),'Fotografias');
     save=travelToLocation(save,'studio');
     save=beginActivity(save,'record');
     save=finishRecording(save,'Voz em destaque');
