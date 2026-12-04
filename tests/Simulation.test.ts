@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SaveService, type StorageLike } from '../src/services/SaveService';
 import type { CharacterProfile } from '../src/data/types';
-import { beginActivity, chooseSongTheme, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote } from '../src/gameplay/Simulation';
+import { beginActivity, chooseSongTheme, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum } from '../src/gameplay/Simulation';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -21,6 +21,45 @@ function createCareer() {
 }
 
 describe('text-driven band simulation', () => {
+  it('restricts recording and live shows to their dedicated locations', () => {
+    const initial=createCareer();
+    expect(getSimulation(beginActivity(initial,'record')).log.at(-1)).toContain('estúdios');
+    expect(getSimulation(beginActivity(initial,'show')).log.at(-1)).toContain('palcos e bares');
+    const studio=travelToLocation(initial,'studio');
+    expect(getSimulation(beginActivity(studio,'record')).log.at(-1)).toContain('Não há uma demo pronta');
+    const venue=travelToLocation(initial,'venue');
+    expect(getSimulation(beginActivity(venue,'show')).challenge?.type).toBe('performance');
+  });
+
+  it('applies substance effects and persists health consequences', () => {
+    const initial=createCareer();
+    const used=consumeSubstance(initial,'alcohol');
+    const health=getSimulation(used).health!;
+    expect(health.physical).toBeLessThan(100);
+    expect(health.intoxication).toBeGreaterThan(0);
+    expect(health.dependency).toBeGreaterThan(0);
+    expect(getSimulation(used).mood).toBeGreaterThan(getSimulation(initial).mood);
+    expect(getSimulation(travelToLocation(used,'studio')).health!.intoxication).toBeLessThan(health.intoxication);
+  });
+
+  it('allows instrument purchases only at the music shop', () => {
+    const initial=createCareer();
+    expect(buyInstrument(initial,'guitar')).toBe(initial);
+    const shop=travelToLocation(initial,'music-shop');
+    const bought=buyInstrument(shop,'guitar');
+    expect(getSimulation(bought).ownedInstruments).toContain('guitar');
+    expect(bought.cash).toBe(70);
+  });
+
+  it('releases an album only at a studio after three recorded tracks', () => {
+    let save=createCareer();
+    for(const theme of ['Cidade','Liberdade','Memórias']) save=chooseSongTheme(beginActivity(save,'compose'),theme);
+    save=travelToLocation(save,'studio');
+    for(let i=0;i<3;i++) save=finishRecording(beginActivity(save,'record'),'Equilibrada');
+    const album=releaseAlbum(save,'Primeiro Álbum');
+    expect(getSimulation(album).albums).toHaveLength(1);
+    expect(getSimulation(album).albums![0].trackIds).toHaveLength(3);
+  });
   it('starts activities as explicit interactive challenges', () => {
     const save = beginActivity(createCareer(), 'rehearse');
     expect(getSimulation(save).challenge).toMatchObject({ type: 'rhythm', step: 0, score: 0 });
