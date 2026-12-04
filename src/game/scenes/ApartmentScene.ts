@@ -10,15 +10,12 @@ const ROWS = 22;
 const WORLD_WIDTH = COLS * TILE;
 const WORLD_HEIGHT = ROWS * TILE;
 const clamp = (value: number, min = 0, max = 100): number => Math.max(min, Math.min(max, value));
-interface Hotspot { id: string; label: string; x: number; y: number; action: () => void; }
 interface SceneData { save: CareerSave; }
 
 export class ApartmentScene extends Phaser.Scene {
   private save!: CareerSave;
   private state!: ApartmentState;
   private saves!: SaveService;
-  private hotspots: Hotspot[] = [];
-  private blocked: Phaser.Geom.Rectangle[] = [];
   private prompt!: Phaser.GameObjects.Text;
   private status!: Phaser.GameObjects.Text;
   private clock!: Phaser.GameObjects.Text;
@@ -107,7 +104,6 @@ export class ApartmentScene extends Phaser.Scene {
       g.fillStyle(0x272b2d, 1); g.fillRect(x, y, w, h);
       g.fillStyle(0x55504a, 1); g.fillRect(x, y, w, 3);
       g.fillStyle(0x15191b, 1); g.fillRect(x, y + h - 2, w, 2);
-      this.blocked.push(new Phaser.Geom.Rectangle(x, y, w, h));
     };
     wall(0, 0, WORLD_WIDTH, 12); wall(0, 0, 12, WORLD_HEIGHT);
     wall(WORLD_WIDTH - 12, 0, 12, WORLD_HEIGHT); wall(0, WORLD_HEIGHT - 12, WORLD_WIDTH, 12);
@@ -154,7 +150,6 @@ export class ApartmentScene extends Phaser.Scene {
     this.add.image(tx * TILE, (ty + frame.foot[1]) * TILE - frame.h - frame.elev, 'apartment-furniture', id)
       .setOrigin(0, 0).setDepth((ty + frame.foot[1]) * TILE);
     if (['sofa2_S', 'armchair_S', 'fridge_steel_S', 'stove_S', 'sink_double_S', 'table_sq_S', 'bookshelf_S', 'toilet_S', 'washbasin_S'].includes(id)) {
-      this.blocked.push(new Phaser.Geom.Rectangle(tx * TILE + 2, ty * TILE + 3, frame.foot[0] * TILE - 4, frame.foot[1] * TILE - 4));
     }
   }
 
@@ -167,13 +162,11 @@ export class ApartmentScene extends Phaser.Scene {
     g.fillStyle(0x11191e); g.fillRect(4 * TILE + 3, 2 * TILE + 2, 3 * TILE - 6, 12);
     g.fillStyle(0x6f8790); g.fillRect(4 * TILE + 6, 2 * TILE + 5, 4, 2);
     g.fillStyle(0x6b5542); g.fillRect(4 * TILE - 2, 2 * TILE + 15, 3 * TILE + 4, 5);
-    this.blocked.push(new Phaser.Geom.Rectangle(4 * TILE, 2 * TILE, 3 * TILE, 18));
     g.fillStyle(0x76553d); g.fillRect(7 * TILE, 16 * TILE, 2 * TILE, 3 * TILE);
     g.fillStyle(0xb18b5e); g.fillRect(7 * TILE + 3, 16 * TILE + 3, 2, 42);
     g.fillStyle(0x594638); g.fillRect(3 * TILE, 18 * TILE, 3 * TILE, 8);
     g.fillStyle(0x272d33); g.fillRect(3 * TILE + 4, 18 * TILE - 7, 2 * TILE - 8, 7);
     g.fillStyle(0x8fa5a2); g.fillRect(3 * TILE + 9, 18 * TILE - 5, 6, 3);
-    this.blocked.push(new Phaser.Geom.Rectangle(7 * TILE, 16 * TILE, 2 * TILE, 3 * TILE));
     this.placeMusicAsset('grand_piano', 24 * TILE + 8, 14 * TILE + 4, 38);
     this.placeMusicAsset('electric_guitar', 27 * TILE + 4, 14 * TILE + 8, 32);
     this.placeMusicAsset('drums', 26 * TILE + 4, 18 * TILE + 2, 40);
@@ -181,12 +174,6 @@ export class ApartmentScene extends Phaser.Scene {
     this.placeMusicAsset('mixer', 24 * TILE + 6, 19 * TILE + 2, 28);
     this.placeMusicAsset('speaker', 28 * TILE + 5, 19 * TILE + 2, 28);
     // Collision footprints follow the equipment rather than its decorative sprite bounds.
-    this.blocked.push(new Phaser.Geom.Rectangle(24 * TILE, 13 * TILE, 2 * TILE, 2 * TILE)); // piano
-    this.blocked.push(new Phaser.Geom.Rectangle(26 * TILE, 14 * TILE, 2 * TILE, 2 * TILE)); // guitar
-    this.blocked.push(new Phaser.Geom.Rectangle(25 * TILE, 17 * TILE, 3 * TILE, 2 * TILE)); // drums
-    this.blocked.push(new Phaser.Geom.Rectangle(27 * TILE + 4, 13 * TILE, TILE, 2 * TILE)); // microphone
-    this.blocked.push(new Phaser.Geom.Rectangle(23 * TILE + 8, 18 * TILE, 2 * TILE, TILE)); // mixer
-    this.blocked.push(new Phaser.Geom.Rectangle(27 * TILE + 4, 18 * TILE, 2 * TILE, TILE)); // speaker
   }
 
   private drawBed(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number): void {
@@ -195,7 +182,6 @@ export class ApartmentScene extends Phaser.Scene {
     g.fillStyle(0xd5c7ad); g.fillRect(x + 5, y + 6, 14, 11);
     g.fillStyle(0xede4d4); g.fillRect(x + 6, y + 7, 12, 8);
     g.fillStyle(0x3d3029); g.fillRect(x + 3, y + 47, 36, 4);
-    this.blocked.push(new Phaser.Geom.Rectangle(x, y + 10, 42, 40));
   }
 
   private createBandmates(): void {
@@ -235,7 +221,6 @@ export class ApartmentScene extends Phaser.Scene {
   }
 
   private addHotspot(id: string, label: string, x: number, y: number, action: () => void): void {
-    this.hotspots.push({ id, label, x, y, action });
     const marker = this.add.container(x, y).setDepth(45).setSize(64, 20).setInteractive({ useHandCursor: true });
     const plate = this.add.rectangle(0, 0, 64, 20, 0x202629, .94).setStrokeStyle(1, 0xe0b47c, .9);
     const caption = this.add.text(0, 0, label.toUpperCase(), { fontFamily: 'monospace', fontSize: '5px', color: '#f4e7d3', align: 'center', wordWrap: { width: 56 } }).setOrigin(.5);
