@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SaveService, type StorageLike } from '../src/services/SaveService';
 import type { CharacterProfile } from '../src/data/types';
-import { beginActivity, chooseSongTheme, chooseSongTitle, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, releaseAlbum, releaseDemo, releaseSingle } from '../src/gameplay/Simulation';
+import { beginActivity, chooseSongTheme, chooseSongTitle, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, releaseAlbum, releaseDemo, releaseSingle, getShowEconomics } from '../src/gameplay/Simulation';
 import { getEquipmentQuality, getProductionGrade } from '../src/gameplay/MusicIndustry';
 
 class MemoryStorage implements StorageLike {
@@ -41,6 +41,15 @@ describe('text-driven band simulation', () => {
     expect(established.cacheMin).toBe(1200);
     expect(established.expectedAttendance).toBeGreaterThan(novice.expectedAttendance);
     expect(established.total).toBeGreaterThan(established.cache);
+  });
+
+  it('pays an entry-level Porão 84 guarantee and grows the fanbase after a live show', () => {
+    let save = beginActivity(travelToLocation(createCareer(), 'venue'), 'show');
+    const pattern = getSimulation(save).challenge!.pattern!;
+    for (const note of pattern) save = playRhythmNote(save, note, 1);
+    expect(getSimulation(save).fans).toBeGreaterThan(0);
+    expect(save.cash).toBeGreaterThan(250);
+    expect(getSimulation(save).log.some(entry => entry.includes('participação de 15% na bilheteria'))).toBe(true);
   });
 
   it('restricts recording and live shows to their dedicated locations', () => {
