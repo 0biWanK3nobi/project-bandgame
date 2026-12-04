@@ -269,7 +269,7 @@ export function finishRecording(save: CareerSave, choice: string): CareerSave {
     return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'effects', step: 2, selections: [...selections, choice] } }, `Balanço definido: ${choice}. Escolha agora o tratamento de efeitos.`) };
   }
   if (challenge.stage === 'effects' && ['Ambiente','Seca','Saturada'].includes(choice)) {
-    return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'master', step: 2, selections: [...selections, choice] } }, `Efeitos ${choice.toLowerCase()} selecionados. Faça a masterização final.`) };
+    return { ...save, gameplay: pushLog({ ...state, challenge: { ...challenge, stage: 'master', step: 3, selections: [...selections, choice] } }, `Efeitos ${choice.toLowerCase()} selecionados. Faça a masterização final.`) };
   }
   if (challenge.stage !== 'master' || !['Quente','Dinâmica','Alta pressão'].includes(choice)) return save;
   const index = state.songs.findIndex((song) => !song.recorded);
