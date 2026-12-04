@@ -329,12 +329,12 @@ export class ApartmentScene extends Phaser.Scene {
   }
 
   private returnToCareer(): void {
-    this.persist();
+    if (!this.persist()) return;
     this.game.events.emit(GAME_EVENTS.APARTMENT_EXIT);
   }
 
   private openCareerMap(): void {
-    this.persist();
+    if (!this.persist()) return;
     this.game.events.emit(GAME_EVENTS.APARTMENT_MAP);
   }
 
@@ -377,7 +377,7 @@ export class ApartmentScene extends Phaser.Scene {
           appearance: { ...current, clothingColor: option.color }
         };
         try {
-          this.persist();
+          if (!this.persist()) return;
           overlay.destroy(true);
           this.showMessage('Roupa de palco atualizada: ' + option.label + '.');
         } catch (error) {
@@ -400,8 +400,12 @@ export class ApartmentScene extends Phaser.Scene {
     this.state = advanced.apartment;
   }
 
-  private finishAction(message: string): void { this.persist(); this.refreshHud(); this.showMessage(message); }
-  private persist(): void {
+  private finishAction(message: string): void {
+    if (!this.persist()) return;
+    this.refreshHud();
+    this.showMessage(message);
+  }
+  private persist(): boolean {
     try {
       const gameplay = getSimulation(this.save);
       this.save.gameplay = {
@@ -412,7 +416,11 @@ export class ApartmentScene extends Phaser.Scene {
       };
       this.save.apartment = { ...this.state };
       this.save = this.saves.updateCareer(this.save);
-    } catch (error) { this.showMessage(error instanceof Error ? error.message : 'Não foi possível salvar o apartamento.'); }
+      return true;
+    } catch (error) {
+      this.showMessage(error instanceof Error ? error.message : 'Não foi possível salvar o apartamento.');
+      return false;
+    }
   }
   private refreshHud(): void {
     const hh = String(Math.floor(this.state.clockMinutes / 60)).padStart(2, '0');
@@ -427,7 +435,10 @@ export class ApartmentScene extends Phaser.Scene {
       if (this.message && this.time.now - this.lastMessageAt >= 3500) this.message.setVisible(false);
     });
   }
-  private exit(): void { this.persist(); this.game.events.emit(GAME_EVENTS.APARTMENT_EXIT); }
+  private exit(): void {
+    if (!this.persist()) return;
+    this.game.events.emit(GAME_EVENTS.APARTMENT_EXIT);
+  }
   private shutdown(): void {
     this.input.keyboard?.off('keydown-ESC', this.exit, this);
     this.scale.off(Phaser.Scale.Events.RESIZE, this.resize, this);
