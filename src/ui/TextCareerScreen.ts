@@ -10,6 +10,19 @@ export function renderTextCareer(save: CareerSave): string {
   const state = getSimulation(save);
   const portrait = PORTRAITS.find((item) => item.id === save.character.portrait) ?? PORTRAITS[0];
   const challenge = state.challenge;
+  const location = state.currentLocation ?? 'apartment';
+  const locationNames: Record<string,string> = { apartment:'Apartamento da banda', rehearsal:'Garagem 27', studio:'Estúdio Horizonte', venue:'Porão 84', 'music-shop':'Loja de instrumentos', 'record-store':'Discos & Ruído' };
+  const health = state.health ?? { physical:100, mental:100, dependency:0, intoxication:0, coordination:100, lastUseDay:0 };
+  const actionButton = (id:string,label:string,desc:string) => '<button data-action="sim-activity" data-value="'+id+'"><span class="sim-activity-icon">♫</span><strong>'+label+'</strong><small>'+desc+'</small></button>';
+  const locationActions = location === 'apartment' ? actionButton('rehearse','Ensaiar','Pratique com a banda')+actionButton('compose','Compor','Desenvolva ideias')+actionButton('rest','Descansar','Recupere energia')+actionButton('socialize','Socializar','Converse com integrantes')
+    : location === 'rehearsal' ? actionButton('rehearse','Ensaiar','Pratique na sala')+actionButton('compose','Compor','Desenvolva arranjos')
+    : location === 'studio' ? actionButton('record','Gravar demo / faixa','Grave uma composição pronta')
+    : location === 'venue' ? actionButton('show','Tocar ao vivo','Apresente-se no palco')+actionButton('socialize','Socializar','Conheça a cena')
+    : location === 'music-shop' ? ['guitar|Guitarra|180','bass|Baixo|160','drums|Bateria|220','keyboard|Teclado|200','microphone|Microfone|90'].map(x=>{const [id,label,price]=x.split('|');return '<button data-action="buy-instrument" data-value="'+id+'"><strong>'+label+'</strong><small>Comprar · R$ '+price+'</small></button>';}).join('')
+    : actionButton('socialize','Socializar','Conheça pessoas e lançamentos');
+  const locationPanel = '<section class="sim-panel"><div class="sim-panel-heading"><div><p class="sim-kicker">LOCAL ATUAL</p><h2>'+locationNames[location]+'</h2></div><button class="text-button" data-action="career-map">MAPA DA CIDADE ↗</button></div><div class="sim-activity-grid">'+locationActions+'</div>'+(location==='studio'?'<p class="sim-hint">Lançamento de álbum exige três faixas gravadas.</p><button class="sim-choice" data-action="release-album">Lançar álbum · R$ +250</button>':'')+'</section>';
+  const healthPanel = '<section class="sim-panel"><div class="sim-panel-heading"><div><p class="sim-kicker">SAÚDE DO PERSONAGEM</p><h2>Condição física e mental</h2></div></div><p class="sim-empty">Física '+health.physical+'% · Mental '+health.mental+'% · Dependência '+health.dependency+'% · Intoxicação '+health.intoxication+'% · Coordenação '+health.coordination+'%</p></section>';
+  const substancePanel = location === 'apartment' ? '<section class="sim-panel"><div class="sim-panel-heading"><div><p class="sim-kicker">ROLEPLAY</p><h2>Consumo e consequências</h2></div></div><p class="sim-empty">Efeitos temporários alteram energia e humor, mas podem prejudicar saúde, coordenação e aumentar dependência.</p><div class="sim-choice-grid"><button class="sim-choice" data-action="consume" data-value="energy-drink">Energético</button><button class="sim-choice" data-action="consume" data-value="alcohol">Bebida alcoólica</button><button class="sim-choice" data-action="consume" data-value="cannabis">Cannabis</button><button class="sim-choice" data-action="consume" data-value="stimulant">Estimulante</button></div></section>' : '';
   const recruitable = getRecruitableMembers(save);
   const eventPanel = state.pendingEvent ? `<section class="sim-challenge sim-event"><p class="sim-kicker">ACONTECIMENTO DA BANDA</p><h3>${safe(state.pendingEvent.title)}</h3><p>${safe(state.pendingEvent.description)}</p><div class="sim-choice-grid">${state.pendingEvent.choices.map((choice) => `<button class="sim-choice" data-action="sim-event" data-value="${choice.id}">${safe(choice.label)}</button>`).join('')}</div></section>` : '';
   const members = state.members.length ? state.members.map((member) => `<article class="sim-member"><div class="sim-member-head"><div><strong>${safe(member.name)}</strong><small>${safe(member.instrument)} · ${safe(member.trait)}</small></div><b>${member.bond}%</b></div><div class="sim-member-bond"><i style="width:${member.bond}%"></i></div><div class="sim-member-actions"><button data-action="sim-member" data-member="${member.id}" data-value="talk">Conversar</button><button data-action="sim-member" data-member="${member.id}" data-value="encourage">Apoiar</button><button data-action="sim-member" data-member="${member.id}" data-value="practice">Praticar</button></div></article>`).join('') : '<p class="sim-empty">Você ainda não recrutou ninguém. Comece a montar sua formação.</p>';
@@ -31,6 +44,9 @@ export function renderTextCareer(save: CareerSave): string {
       <section class="sim-vitals">
         ${[['ENERGIA',state.energy],['HUMOR',state.mood],['SINTONIA',state.chemistry],['TÉCNICA',state.musicianship]].map(([label,value]) => `<div class="sim-vital"><div><small>${label}</small><b>${value}%</b></div><span><i style="width:${value}%"></i></span></div>`).join('')}
       </section>
+      ${locationPanel}
+      ${healthPanel}
+      ${substancePanel}
       ${eventPanel}
       ${challengePanel}
       <div class="sim-main-grid">
@@ -38,13 +54,13 @@ export function renderTextCareer(save: CareerSave): string {
           <div class="sim-activity-grid">
             <button data-action="sim-activity" data-value="rehearse"><span class="sim-activity-icon">♫</span><strong>Ensaiar</strong><small>Pratique ritmo e técnica</small></button>
             <button data-action="sim-activity" data-value="compose"><span class="sim-activity-icon">✎</span><strong>Compor</strong><small>Crie uma nova música</small></button>
-            <button data-action="sim-activity" data-value="record"><span class="sim-activity-icon">◉</span><strong>Gravar demo</strong><small>Produza uma composição</small></button>
-            <button data-action="sim-activity" data-value="show"><span class="sim-activity-icon">▣</span><strong>Tocar ao vivo</strong><small>Ganhe dinheiro e reputação</small></button>
+            
+            
             <button data-action="sim-activity" data-value="socialize"><span class="sim-activity-icon">☏</span><strong>Socializar</strong><small>Cuide do humor e da sintonia</small></button>
             <button data-action="sim-activity" data-value="rest"><span class="sim-activity-icon">☾</span><strong>Descansar</strong><small>Recupere energia</small></button>
           </div>
         </section>
-        <section class="sim-panel sim-songs"><div class="sim-panel-heading"><div><p class="sim-kicker">REPERTÓRIO</p><h2>Suas músicas</h2></div><b>${state.songs.length}</b></div><div class="sim-song-list">${songs}</div></section>
+        <section class="sim-panel sim-songs"><div class="sim-panel-heading"><div><p class="sim-kicker">REPERTÓRIO</p><h2>Suas músicas</h2></div><b>${state.songs.length}</b></div><div class="sim-song-list">${songs}${(state.albums ?? []).map(album => '<article class="sim-song"><div><strong>'+safe(album.title)+'</strong><small>Álbum lançado · '+album.trackIds.length+' faixas</small></div><b>'+album.quality+'%</b></article>').join('')}</div></section>
       </div>
       <div class="sim-main-grid sim-band-grid"><section class="sim-panel"><div class="sim-panel-heading"><div><p class="sim-kicker">FORMAÇÃO</p><h2>Integrantes</h2></div><b>${state.members.length}/3</b></div><div class="sim-member-list">${members}</div></section><section class="sim-panel"><div class="sim-panel-heading"><div><p class="sim-kicker">RECRUTAMENTO</p><h2>Conheça músicos</h2></div></div><div class="sim-recruit-list">${recruitment}</div><small class="sim-hint">Entrada: R$ 90 · máximo de três integrantes além do protagonista.</small></section></div>
       <section class="sim-panel sim-journal"><div class="sim-panel-heading"><div><p class="sim-kicker">REGISTRO DA CARREIRA</p><h2>Últimos acontecimentos</h2></div></div><ol>${state.log.slice().reverse().map((entry) => `<li>${safe(entry)}</li>`).join('')}</ol></section>
