@@ -1,6 +1,6 @@
 import { DEFAULT_APARTMENT_STATE, type BandMember, type BandSimulationState, type CareerSave } from '../data/types';
 import { advanceApartmentTime } from './ApartmentTime';
-import { awardFame, awardReleaseFame } from './FameSystem';
+import { awardFame, awardReleaseFame, getFameTier } from './FameSystem';
 import { INSTRUMENT_CATALOG, ALBUM_BASE_PRODUCTION_COST, ALBUM_PER_TRACK_PRODUCTION_COST, DEMO_RELEASE_COST, SINGLE_RELEASE_COST, getEquipmentQuality, getProductionGrade, getProductionEquipmentBonus, type OwnedInstrument } from './MusicIndustry';
 import { advanceManagerDay, ensureBandManager, getManagerRoyaltyPercent, recordManagerShow } from './ManagerSystem';
 
@@ -18,7 +18,7 @@ const SUBSTANCES: Record<SubstanceId,{label:string;energy:number;mood:number;phy
 
 export const createInitialSimulation = (): BandSimulationState => ({
   version: 1,
-  currentLocation: 'apartment', currentCity: 'hometown', fame: 0, fameDay: 1, fameEarnedToday: 0, health: { ...INITIAL_HEALTH }, substanceHistory: [], albums: [], ownedInstruments: [], instrumentInventory: [],
+  currentLocation: 'apartment', currentCity: 'hometown', fame: 0, fameDay: 1, fameEarnedToday: 0, fans: 0, fansDay: 1, fansEarnedToday: 0, health: { ...INITIAL_HEALTH }, substanceHistory: [], albums: [], ownedInstruments: [], instrumentInventory: [],
   energy: 82,
   mood: 68,
   chemistry: 10,
@@ -44,6 +44,9 @@ export function getSimulation(save: CareerSave): BandSimulationState {
     fame: Number.isFinite(state.fame) ? Math.max(0, Math.floor(state.fame ?? 0)) : 0,
     fameDay: Number.isInteger(state.fameDay) && (state.fameDay ?? 0) >= 1 ? state.fameDay : save.day,
     fameEarnedToday: Number.isFinite(state.fameEarnedToday) ? Math.max(0, Math.min(1000, Math.floor(state.fameEarnedToday ?? 0))) : 0,
+    fans: Number.isFinite(state.fans) ? Math.max(0, Math.min(100000000, Math.floor(state.fans ?? 0))) : 0,
+    fansDay: Number.isInteger(state.fansDay) && (state.fansDay ?? 0) >= 1 ? state.fansDay : save.day,
+    fansEarnedToday: Number.isFinite(state.fansEarnedToday) ? Math.max(0, Math.min(250, Math.floor(state.fansEarnedToday ?? 0))) : 0,
     health: (() => {
       const raw = { ...INITIAL_HEALTH, ...(state.health ?? {}) };
       const bounded = (value: number, fallback: number) => Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : fallback;
@@ -92,6 +95,42 @@ export function getSimulation(save: CareerSave): BandSimulationState {
 
 function pushLog(state: BandSimulationState, message: string): BandSimulationState {
   return { ...state, log: [...state.log, message].slice(-8) };
+}
+
+const SHOW_CACHES: Array<{ min: number; max: number }> = [
+  { min: 200, max: 350 }, { min: 350, max: 550 }, { min: 550, max: 850 },
+  { min: 850, max: 1200 }, { min: 1200, max: 1800 }, { min: 1800, max: 2600 },
+  { min: 2600, max: 3800 }, { min: 3800, max: 5500 }, { min: 5500, max: 8000 },
+  { min: 8000, max: 12000 }
+];
+const SHOW_VENUES: Record<string, { capacity: number; ticketPrice: number; marketMultiplier: number }> = {
+  hometown: { capacity: 80, ticketPrice: 25, marketMultiplier: 1 },
+  'porto-vesper': { capacity: 300, ticketPrice: 35, marketMultiplier: 1.5 },
+  'serra-brava': { capacity: 900, ticketPrice: 50, marketMultiplier: 2.2 }
+};
+
+export function getShowEconomics(state: BandSimulationState, performanceScore = 75) {
+  const level = getFameTier(state.fame ?? 0).level;
+  const band = SHOW_CACHES[Math.max(0, Math.min(SHOW_CACHES.length - 1, level - 1))];
+  const venue = SHOW_VENUES[state.currentCity ?? 'hometown'] ?? SHOW_VENUES.hometown;
+  const market = venue.marketMultiplier;
+  const scoreFactor = Math.max(0, Math.min(100, performanceScore)) / 100;
+  const cacheMin = Math.round(band.min * market);
+  const cacheMax = Math.round(band.max * market);
+  const expectedAttendance = Math.min(venue.capacity, Math.max(5, Math.round((state.fans ?? 0) * 0.06 + (state.fame ?? 0) * 0.02 + 5)));
+  const boxOffice = expectedAttendance * venue.ticketPrice;
+  const bandShare = Math.round(boxOffice * 0.15);
+  const cache = Math.round((cacheMin + (cacheMax - cacheMin) * scoreFactor));
+  return { level, cacheMin, cacheMax, cache, capacity: venue.capacity, expectedAttendance, ticketPrice: venue.ticketPrice, boxOffice, bandShare, total: cache + bandShare };
+}
+
+function awardFans(state: BandSimulationState, amount: number, day: number, source: string): BandSimulationState {
+  const currentDay = state.fansDay ?? day;
+  const earnedToday = currentDay === day ? (state.fansEarnedToday ?? 0) : 0;
+  const remaining = Math.max(0, 250 - earnedToday);
+  const gained = Math.min(remaining, Math.max(0, Math.round(Number.isFinite(amount) ? amount : 0)));
+  if (!gained) return { ...state, fansDay: day, fansEarnedToday: earnedToday };
+  return pushLog({ ...state, fans: Math.min(100000000, (state.fans ?? 0) + gained), fansDay: day, fansEarnedToday: earnedToday + gained }, '+' + gained.toLocaleString('pt-BR') + ' fãs · ' + source + '.');
 }
 
 function maybeQueueEvent(state: BandSimulationState): BandSimulationState {
@@ -243,7 +282,11 @@ export function playRhythmNote(save: CareerSave, note: string, timingQuality = 1
   if (!isShow) return updated;
   const repertoireQuality = state.songs.length ? Math.round(state.songs.reduce((sum, song) => sum + song.quality, 0) / state.songs.length / 20) : 0;
   const fameState = awardFame(getSimulation(updated), 5 + Math.round(finalScore * 0.22) + repertoireQuality, updated.day, 'apresentação ao vivo');
-  return recordManagerShow({ ...updated, gameplay: fameState, reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + Math.round(finalScore * 0.5) });
+  const economics = getShowEconomics(fameState, finalScore);
+  const audienceFans = Math.max(1, Math.round(finalScore * 0.12 + economics.expectedAttendance * 0.08 + economics.level * 2));
+  const audienceState = awardFans(fameState, audienceFans, updated.day, 'novos espectadores no show');
+  const paid = recordManagerShow({ ...updated, gameplay: pushLog(audienceState, 'Porão / casa de shows: ' + economics.expectedAttendance + '/' + economics.capacity + ' pessoas · cachê R$ ' + economics.cache.toLocaleString('pt-BR') + ' + participação de 15% na bilheteria (R$ ' + economics.bandShare.toLocaleString('pt-BR') + ').'), reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + economics.total });
+  return paid;
 }
 
 export const SONG_TITLE_PRESETS: Record<string, string[]> = {
@@ -439,7 +482,8 @@ export function releaseDemo(save: CareerSave, songId: string): CareerSave {
   const next=pushLog({...state,songs:state.songs.map(item=>item.id===songId?{...item,releaseStatus:'demo' as const}:item)},'Demo "'+song.title+'" lançada de forma independente. A resposta do público começa a ser medida.');
   const advanced=spendTime({...save,cash:save.cash-DEMO_RELEASE_COST},next,30);
   const fameState=awardFame(getSimulation(advanced),10,advanced.day,'lançamento de demo');
-  return {...advanced,gameplay:fameState,reputation:Math.min(100,advanced.reputation+1)};
+  const fanState=awardFans(fameState,2+Math.round(song.quality*.05),advanced.day,'lançamento de demo');
+  return {...advanced,gameplay:fanState,reputation:Math.min(100,advanced.reputation+1)};
 }
 
 export function releaseSingle(save: CareerSave, songId: string): CareerSave {
@@ -448,7 +492,8 @@ export function releaseSingle(save: CareerSave, songId: string): CareerSave {
   const next=pushLog({...state,songs:state.songs.map(item=>item.id===songId?{...item,releaseStatus:'single' as const}:item)},'Single "'+song.title+'" lançado. Nota '+(song.grade??getProductionGrade(song.quality))+'.');
   const advanced=spendTime({...save,cash:save.cash-SINGLE_RELEASE_COST},next,60);
   const fameState=awardFame(getSimulation(advanced),65+Math.round(song.quality*.12),advanced.day,'lançamento de single');
-  return {...advanced,gameplay:fameState,reputation:Math.min(100,advanced.reputation+Math.round(song.quality/20))};
+  const fanState=awardFans(fameState,8+Math.round(song.quality*.25),advanced.day,'lançamento de single');
+  return {...advanced,gameplay:fanState,reputation:Math.min(100,advanced.reputation+Math.round(song.quality/20))};
 }
 
 export function releaseAlbum(save: CareerSave, title: string): CareerSave {
@@ -464,9 +509,10 @@ export function releaseAlbum(save: CareerSave, title: string): CareerSave {
   const next=pushLog({...state,songs:markedSongs,albums:[...(state.albums??[]),album]},'Álbum "'+album.title+'" lançado por R$ '+cost.toLocaleString('pt-BR')+'. Nota '+album.grade+' ('+quality+'/100).');
   const advanced=spendTime({...save,cash:save.cash-cost},next,180);
   const fameState=awardReleaseFame(getSimulation(advanced),250+Math.round(quality*1.5),advanced.day,'lançamento de álbum');
-  const royalty=getManagerRoyaltyPercent(fameState);
+  const fanState=awardFans(fameState,20+Math.round(quality*.7),advanced.day,'lançamento de álbum');
+  const royalty=getManagerRoyaltyPercent(fanState);
   const albumPayout=Math.round(900*(1-royalty/100));
-  return {...advanced,gameplay:fameState,reputation:Math.min(100,advanced.reputation+12),cash:advanced.cash+albumPayout};
+  return {...advanced,gameplay:fanState,reputation:Math.min(100,advanced.reputation+12),cash:advanced.cash+albumPayout};
 }
 
 export function saveSimulation(save: CareerSave): CareerSave {
