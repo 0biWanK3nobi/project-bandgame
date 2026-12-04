@@ -26,6 +26,15 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(save).challenge).toMatchObject({ type: 'rhythm', step: 0, score: 0 });
   });
 
+  it('keeps career rest and apartment clock on the same calendar across midnight', () => {
+    const initial = createCareer();
+    initial.apartment = { ...initial.apartment!, clockMinutes: 23 * 60 };
+    const rested = beginActivity(initial, 'rest');
+    expect(rested.day).toBe(2);
+    expect(rested.apartment?.clockMinutes).toBe(60);
+    expect(rested.playTimeSeconds).toBe(2 * 60 * 60);
+  });
+
   it('scores the rhythm minigame and improves musicianship', () => {
     let save = beginActivity(createCareer(), 'rehearse');
     for (const note of ['E', 'A', 'D', 'G', 'E']) save = playRhythmNote(save, note);
