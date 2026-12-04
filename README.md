@@ -22,7 +22,7 @@ O loop principal não depende de exploração livre nem de movimentação contí
 - **Composição:** escolha de tema para criar uma música com qualidade inicial influenciada pelos atributos atuais.
 - **Gravação:** escolha de abordagem de mixagem para melhorar a qualidade de uma composição existente.
 - **Progressão:** energia, humor, sintonia, técnica, composição, produção, dinheiro, reputação e calendário.
-- **Repertório:** músicas criadas e gravadas permanecem no salvamento.
+- **Repertório:** músicas criadas e gravadas permanecem no salvamento.\n- **Integrantes:** recrute até três músicos adicionais, com instrumento, traço de personalidade, habilidade e vínculo individual.\n- **Relacionamentos:** conversar, apoiar e praticar com integrantes altera vínculo, humor, sintonia e técnica.\n- **Eventos ramificados:** acontecimentos surgem após ciclos de atividade; escolhas afetam relações, energia, humor, composição e sintonia.
 - **Persistência:** o estado da simulação é armazenado no slot de carreira existente, sem exigir migração destrutiva dos salvamentos antigos.
 - **Interface responsiva:** painel textual com atividades, indicadores, repertório e diário de carreira.
 
@@ -40,7 +40,7 @@ O loop principal não depende de exploração livre nem de movimentação contí
 - Ampliar o conjunto de minigames com desafios de composição, gravação e palco mais expressivos.
 - Implementar integrantes recrutáveis, personalidades e relações, sem introduzir personagens ou história sem direção do autor.
 - Criar eventos narrativos ramificados e consequências de longo prazo.
-- Expandir calendário, compromissos, contratos, despesas e progressão de carreira.
+- Expandir calendário, compromissos, contratos, despesas e progressão de carreira.\n- Substituir nomes e eventos genéricos por conteúdo narrativo autoral quando definido pelo responsável pelo jogo.
 - Adicionar testes de integração para sequências de dias e equilíbrio da economia.
 - Realizar validação visual e de usabilidade em dispositivos móveis.
 
