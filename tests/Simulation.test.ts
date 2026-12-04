@@ -53,6 +53,7 @@ describe('text-driven band simulation', () => {
 
   it('releases an album only at a studio after three recorded tracks', () => {
     let save=createCareer();
+    save={...save,gameplay:{...save.gameplay!,energy:100}};
     for(const theme of ['Cidade','Liberdade','Memórias']) save=chooseSongTheme(beginActivity(save,'compose'),theme);
     save=travelToLocation(save,'studio');
     for(let i=0;i<3;i++) save=finishRecording(beginActivity(save,'record'),'Equilibrada');
@@ -91,7 +92,7 @@ describe('text-driven band simulation', () => {
 
   it('does not start a recording session without an unrecorded composition', () => {
     const initial = createCareer();
-    const attempted = beginActivity(initial, 'record');
+    const attempted = beginActivity(travelToLocation(initial,'studio'), 'record');
     expect(getSimulation(attempted).challenge).toBeNull();
     expect(getSimulation(attempted).log.at(-1)).toContain('Não há uma demo pronta');
     expect(attempted.day).toBe(initial.day);
@@ -106,6 +107,7 @@ describe('text-driven band simulation', () => {
 
   it('records an existing song and improves its quality', () => {
     let save = chooseSongTheme(beginActivity(createCareer(), 'compose'), 'Cidade');
+    save = travelToLocation(save,'studio');
     const initialQuality = getSimulation(save).songs[0].quality;
     save = finishRecording(beginActivity(save, 'record'), 'Equilibrada');
     expect(getSimulation(save).songs[0].recorded).toBe(true);
