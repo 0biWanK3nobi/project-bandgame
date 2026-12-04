@@ -112,6 +112,8 @@ export interface BandSimulationState {
     streak?: number;
     bestStreak?: number;
     mistakes?: number;
+    timingScore?: number;
+    timingHits?: number;
   };
 }
 
