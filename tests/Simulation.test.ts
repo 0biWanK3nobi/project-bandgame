@@ -125,7 +125,8 @@ describe('text-driven band simulation', () => {
     expect(getCalendarDate(1)).toMatchObject({ year: 1, month: 1, day: 1 });
     expect(getCalendarDate(366)).toMatchObject({ year: 2, month: 1, day: 1 });
     expect(getCalendarDate(1096)).toMatchObject({ year: 4, month: 1, day: 1 });
-    expect(getCalendarDate(1461)).toMatchObject({ year: 5, month: 1, day: 1 });
+    expect(getCalendarDate(1155)).toMatchObject({ year: 4, month: 2, day: 29 });
+    expect(getCalendarDate(1462)).toMatchObject({ year: 5, month: 1, day: 1 });
   });
 
   it('always advances exactly one calendar day when resting, even before midnight', () => {
@@ -142,8 +143,8 @@ describe('text-driven band simulation', () => {
     initial.apartment = { ...initial.apartment!, clockMinutes: 23 * 60 };
     const rested = beginActivity(initial, 'rest');
     expect(rested.day).toBe(2);
-    expect(rested.apartment?.clockMinutes).toBe(60);
-    expect(rested.playTimeSeconds).toBe(2 * 60 * 60);
+    expect(rested.apartment?.clockMinutes).toBe(7 * 60);
+    expect(rested.playTimeSeconds).toBe(8 * 60 * 60);
   });
 
   it('scores the rhythm minigame and improves musicianship', () => {
