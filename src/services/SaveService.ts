@@ -81,8 +81,12 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
     && ['rhythm', 'composition', 'mixing', 'performance'].includes(state.challenge.type)
     && Number.isInteger(state.challenge.step) && state.challenge.step >= 0
     && Number.isInteger(state.challenge.score) && state.challenge.score >= 0
-    && (state.challenge.pattern === undefined || (Array.isArray(state.challenge.pattern)
-      && state.challenge.pattern.length <= 12 && state.challenge.pattern.every((note) => ['E', 'A', 'D', 'G'].includes(note)))));
+    && (state.challenge.type === 'rhythm' || state.challenge.type === 'performance'
+      ? Array.isArray(state.challenge.pattern) && state.challenge.pattern.length > 0
+        && state.challenge.pattern.length <= 12 && state.challenge.step < state.challenge.pattern.length
+        && state.challenge.score <= state.challenge.step
+        && state.challenge.pattern.every((note) => ['E', 'A', 'D', 'G'].includes(note))
+      : state.challenge.step === 0 && state.challenge.score === 0 && state.challenge.pattern === undefined));
   const validMembers = state.members === undefined || (Array.isArray(state.members) && state.members.length <= 3 && state.members.every((member) =>
     !!member && typeof member.id === 'string' && member.id.length <= 80
       && typeof member.name === 'string' && member.name.length <= 40
