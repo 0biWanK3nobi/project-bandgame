@@ -127,6 +127,10 @@ export interface BandSimulationState {
   fame?: number;
   fameDay?: number;
   fameEarnedToday?: number;
+  /** Total audience members who actively follow the band. */
+  fans?: number;
+  fansDay?: number;
+  fansEarnedToday?: number;
   health?: HealthState;
   substanceHistory?: SubstanceRecord[];
   albums?: BandAlbum[];

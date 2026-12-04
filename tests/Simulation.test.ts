@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SaveService, type StorageLike } from '../src/services/SaveService';
 import type { CharacterProfile } from '../src/data/types';
-import { beginActivity, chooseSongTheme, chooseSongTitle, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, releaseAlbum, releaseDemo, releaseSingle } from '../src/gameplay/Simulation';
+import { beginActivity, chooseSongTheme, chooseSongTitle, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, releaseAlbum, releaseDemo, releaseSingle, getShowEconomics, awardFans } from '../src/gameplay/Simulation';
 import { getEquipmentQuality, getProductionGrade } from '../src/gameplay/MusicIndustry';
+import { awardFame } from '../src/gameplay/FameSystem';
+import { getCalendarDate } from '../src/gameplay/ApartmentTime';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -22,6 +24,52 @@ function createCareer() {
 }
 
 describe('text-driven band simulation', () => {
+  it('tracks fans separately from fame and migrates old saves with zero fans', () => {
+    const legacy = { ...createCareer(), gameplay: { ...getSimulation(createCareer()), fans: undefined, fansDay: undefined, fansEarnedToday: undefined } };
+    expect(getSimulation(legacy).fans).toBe(0);
+    const storage = new MemoryStorage();
+    storage.setItem('bandgame:save-slots:v1', JSON.stringify({ schemaVersion: 1, slots: { A: legacy } }));
+    expect(getSimulation(new SaveService(storage).getSlot('A')!).fans).toBe(0);
+  });
+
+  it('allows fame and fan growth to continue without daily caps', () => {
+    const initial = getSimulation(createCareer());
+    const highFame = awardFame(initial, 500, 1, 'teste');
+    expect(highFame.fame).toBe(500);
+    const withFans = { ...initial, fans: 100, fansDay: 1, fansEarnedToday: 240 };
+    const gained = awardFans(withFans, 100, 1, 'teste');
+    expect(gained.fans).toBe(200);
+    expect(gained.fansEarnedToday).toBe(340);
+  });
+
+  it('resets the daily fan-growth counter when the career day changes', () => {
+    const initial = createCareer();
+    const nextDay = { ...initial, day: 2, gameplay: { ...getSimulation(initial), fans: 120, fansDay: 1, fansEarnedToday: 120 } };
+    expect(getSimulation(nextDay)).toMatchObject({ fans: 120, fansDay: 2, fansEarnedToday: 0 });
+  });
+
+  it('scales Porão 84 show guarantees by fame tier and adds a share of ticket sales', () => {
+    const initial = getSimulation(createCareer());
+    const novice = getShowEconomics(initial, 0);
+    expect(novice.cacheMin).toBe(200);
+    expect(novice.cacheMax).toBe(350);
+    expect(novice.capacity).toBe(80);
+    const established = getShowEconomics({ ...initial, fame: 900, fans: 500 }, 100);
+    expect(established.level).toBe(5);
+    expect(established.cacheMin).toBe(1200);
+    expect(established.expectedAttendance).toBeGreaterThan(novice.expectedAttendance);
+    expect(established.total).toBeGreaterThan(established.cache);
+  });
+
+  it('pays an entry-level Porão 84 guarantee and grows the fanbase after a live show', () => {
+    let save = beginActivity(travelToLocation(createCareer(), 'venue'), 'show');
+    const pattern = getSimulation(save).challenge!.pattern!;
+    for (const note of pattern) save = playRhythmNote(save, note, 1);
+    expect(getSimulation(save).fans).toBeGreaterThan(0);
+    expect(save.cash).toBeGreaterThan(250);
+    expect(getSimulation(save).log.some(entry => entry.includes('participação de 15% na bilheteria'))).toBe(true);
+  });
+
   it('restricts recording and live shows to their dedicated locations', () => {
     const initial=createCareer();
     expect(getSimulation(beginActivity(initial,'record')).log.at(-1)).toContain('estúdios');
@@ -73,13 +121,30 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(save).challenge).toMatchObject({ type: 'rhythm', step: 0, score: 0 });
   });
 
+  it('converts elapsed career days into Gregorian months and years, including leap years', () => {
+    expect(getCalendarDate(1)).toMatchObject({ year: 1, month: 1, day: 1 });
+    expect(getCalendarDate(366)).toMatchObject({ year: 2, month: 1, day: 1 });
+    expect(getCalendarDate(1096)).toMatchObject({ year: 4, month: 1, day: 1 });
+    expect(getCalendarDate(1155)).toMatchObject({ year: 4, month: 2, day: 29 });
+    expect(getCalendarDate(1462)).toMatchObject({ year: 5, month: 1, day: 1 });
+  });
+
+  it('always advances exactly one calendar day when resting, even before midnight', () => {
+    const initial = createCareer();
+    initial.apartment = { ...initial.apartment!, clockMinutes: 9 * 60 };
+    const rested = beginActivity(initial, 'rest');
+    expect(rested.day).toBe(initial.day + 1);
+    expect(rested.apartment?.clockMinutes).toBe(7 * 60);
+    expect(rested.playTimeSeconds).toBeGreaterThan(initial.playTimeSeconds);
+  });
+
   it('keeps career rest and apartment clock on the same calendar across midnight', () => {
     const initial = createCareer();
     initial.apartment = { ...initial.apartment!, clockMinutes: 23 * 60 };
     const rested = beginActivity(initial, 'rest');
     expect(rested.day).toBe(2);
-    expect(rested.apartment?.clockMinutes).toBe(60);
-    expect(rested.playTimeSeconds).toBe(2 * 60 * 60);
+    expect(rested.apartment?.clockMinutes).toBe(7 * 60);
+    expect(rested.playTimeSeconds).toBe(8 * 60 * 60);
   });
 
   it('scores the rhythm minigame and improves musicianship', () => {
@@ -341,6 +406,30 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(save).ownedInstruments).not.toContain('guitar-entry');
   });
 
+  it('keeps large album-release fame rewards compatible with save validation', () => {
+    const base = createCareer();
+    const state = getSimulation(base);
+    const tracks = [1,2,3].map((n) => ({ id: 'album-track-' + n, title: 'Faixa ' + n, theme: 'Cidade', quality: 100, recorded: true, recordingType: 'Album' as const }));
+    const ready = { ...base, cash: 50000, gameplay: { ...state, currentLocation: 'studio' as const, songs: tracks } };
+    const released = releaseAlbum(ready, 'Disco de Teste');
+    expect(getSimulation(released).fameEarnedToday).toBeGreaterThan(80);
+    const storage = new MemoryStorage();
+    const service = new SaveService(storage);
+    service.createCareer('A', character);
+    service.updateCareer(released);
+    expect(service.getSlot(released.slotId)).not.toBeNull();
+  });
+
+  it('uses fanbase size to increase single-release revenue', () => {
+    const base = createCareer();
+    const state = getSimulation(base);
+    const ready = { ...base, cash: 5000, gameplay: { ...state, currentLocation: 'studio' as const, songs: [{ id: 'single-a', title: 'Faixa', theme: 'Cidade', quality: 80, recorded: true, recordingType: 'Single' }] } };
+    const largerAudience = { ...ready, gameplay: { ...ready.gameplay!, fans: 5000 } };
+    const lowFanRevenue = releaseSingle(ready, 'single-a').cash - (ready.cash - 1250);
+    const highFanRevenue = releaseSingle(largerAudience, 'single-a').cash - (largerAudience.cash - 1250);
+    expect(highFanRevenue).toBeGreaterThan(lowFanRevenue);
+  });
+
   it('releases demos and singles as separate products with distinct costs and fame', () => {
     const base=createCareer();
     const state=getSimulation(base);
@@ -352,7 +441,8 @@ describe('text-driven band simulation', () => {
     expect(demo.cash).toBe(4750);
     expect(getSimulation(demo).songs[0].releaseStatus).toBe('demo');
     const single=releaseSingle(studio,'single-1');
-    expect(single.cash).toBe(3750);
+    expect(single.cash).toBeGreaterThan(3750);
+    expect(getSimulation(single).fans).toBeGreaterThan(0);
     expect(getSimulation(single).songs[1].releaseStatus).toBe('single');
     expect(getSimulation(single).fame).toBeGreaterThan(0);
   });
@@ -374,7 +464,7 @@ describe('text-driven band simulation', () => {
     expect(getProductionGrade(0)).toBe('E');
   });
 
-  it('keeps album launch fame above the daily activity cap', () => {
+  it('awards the full album launch fame reward', () => {
     const base=createCareer();
     const state=getSimulation(base);
     const ready={...base,cash:12000,gameplay:{...state,currentLocation:'studio' as const,fame:400,fameDay:base.day,fameEarnedToday:80,songs:[

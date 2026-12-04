@@ -45,9 +45,8 @@ export function awardFame(state: BandSimulationState, basePoints: number, day: n
   const currentFame = Number.isFinite(state.fame) ? Math.max(0, state.fame ?? 0) : 0;
   const currentDay = state.fameDay ?? day;
   const earnedToday = currentDay === day ? (state.fameEarnedToday ?? 0) : 0;
-  const dailyRemaining = Math.max(0, 80 - earnedToday);
-  if (dailyRemaining === 0 || !Number.isFinite(basePoints) || basePoints <= 0) return state;
-  const points = Math.min(dailyRemaining, Math.max(1, Math.round(basePoints * (earnedToday < 45 ? 1 : 0.5))));
+  if (!Number.isFinite(basePoints) || basePoints <= 0) return state;
+  const points = Math.max(1, Math.round(basePoints));
   if (points <= 0) return state;
   const previousTier = getFameTier(currentFame);
   const fame = currentFame + points;

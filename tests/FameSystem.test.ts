@@ -40,15 +40,16 @@ describe('global band fame', () => {
     expect(progress.progress).toBe(80);
   });
 
-  it('limits fame farming to 80 points per in-game day with diminishing returns', () => {
+  it('awards the full fame reward repeatedly on the same in-game day', () => {
     let state = createInitialSimulation();
     state = awardFame(state, 30, 1, 'show');
     state = awardFame(state, 30, 1, 'show');
     state = awardFame(state, 30, 1, 'show');
-    expect(state.fame).toBe(75);
-    expect(state.fameEarnedToday).toBe(75);
+    expect(state.fame).toBe(90);
+    expect(state.fameEarnedToday).toBe(90);
     state = awardFame(state, 30, 1, 'show');
-    expect(state.fame).toBe(80);
+    expect(state.fame).toBe(120);
+    expect(state.fameEarnedToday).toBe(120);
   });
 
   it('unlocks Porto Vesper and Serra Brava at their global fame thresholds', () => {
