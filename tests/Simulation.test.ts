@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SaveService, type StorageLike } from '../src/services/SaveService';
 import type { CharacterProfile } from '../src/data/types';
-import { beginActivity, chooseSongTheme, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum } from '../src/gameplay/Simulation';
+import { beginActivity, chooseSongTheme, chooseSongTitle, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum } from '../src/gameplay/Simulation';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -90,6 +90,40 @@ describe('text-driven band simulation', () => {
     const composed = chooseSongTheme(chooseSongTheme(chooseSongTheme(started, 'Liberdade'), 'Pesado'), 'Refrão marcante');
     expect(getSimulation(composed).songs).toHaveLength(1);
     expect(getSimulation(composed).songs[0]).toMatchObject({ title: 'Sem Correntes', theme: 'Liberdade', recorded: false, arrangement: 'Pesado', hook: 'Refrão marcante' });
+  });
+
+  it('lets the player choose a preset or custom song title and persists the title stage', () => {
+    let save = beginActivity(createCareer(), 'compose');
+    save = chooseSongTheme(save, 'Cidade');
+    const storage = new MemoryStorage();
+    const service = new SaveService(storage);
+    service.createCareer('A', character);
+    service.updateCareer(save);
+    expect(getSimulation(service.getSlot('A')!).challenge?.stage).toBe('arrangement');
+    save = chooseSongTheme(save, 'Pesado');
+    save = chooseSongTheme(save, 'Narrativa');
+    expect(getSimulation(save).challenge?.stage).toBe('title');
+    save = chooseSongTitle(save, 'Asfalto Molhado');
+    expect(getSimulation(save).songs[0]).toMatchObject({title:'Asfalto Molhado',theme:'Cidade',arrangement:'Pesado',hook:'Narrativa'});
+    expect(getSimulation(chooseSongTitle(save, ''))).toBe(getSimulation(save));
+  });
+
+  it('allows substance roleplay in suitable establishments and rejects it in the instrument shop', () => {
+    const initial = travelToLocation(createCareer(), 'venue');
+    const used = consumeSubstance(initial, 'alcohol');
+    expect(getSimulation(used).substanceHistory).toHaveLength(1);
+    expect(getSimulation(used).health!.intoxication).toBeGreaterThan(0);
+    const shop = travelToLocation(used, 'music-shop');
+    expect(consumeSubstance(shop, 'alcohol')).toBe(shop);
+  });
+
+  it('persists intermediate composition and recording stages without invalidating the career', () => {
+    const service = new SaveService(new MemoryStorage());
+    let save = service.createCareer('A', character);
+    save = chooseSongTheme(beginActivity(save, 'compose'), 'Memórias');
+    expect(() => service.updateCareer(save)).not.toThrow();
+    save = chooseSongTheme(save, 'Acústico');
+    expect(() => service.updateCareer(save)).not.toThrow();
   });
 
   it('does not start a recording session without an unrecorded composition', () => {
