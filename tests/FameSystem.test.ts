@@ -57,6 +57,8 @@ describe('global band fame', () => {
     expect(traveled.gameplay?.currentCity).toBe('porto-vesper');
     expect(traveled.cash).toBe(65);
     expect(traveled.gameplay?.currentLocation).toBe('apartment');
+    expect(traveled.playTimeSeconds).toBe(7200);
+    expect(traveled.apartment?.clockMinutes).toBe(11 * 60);
   });
 
   it('does not allow travel when the band cannot afford the fare', () => {
