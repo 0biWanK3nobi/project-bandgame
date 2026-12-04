@@ -108,6 +108,18 @@ describe('text-driven band simulation', () => {
     expect(chooseSongTitle(save, '')).toBe(save);
   });
 
+  it('adds venue networking, record discovery and studio soundcheck activities', () => {
+    const initial = createCareer();
+    const venue = beginActivity(travelToLocation(initial, 'venue'), 'network');
+    expect(venue.reputation).toBeGreaterThan(initial.reputation);
+    expect(getSimulation(venue).log.at(-1)).toContain('produtores');
+    const recordStore = beginActivity(travelToLocation(initial, 'record-store'), 'discover');
+    expect(getSimulation(recordStore).songwriting).toBeGreaterThan(getSimulation(initial).songwriting);
+    const studio = beginActivity(travelToLocation(initial, 'studio'), 'soundcheck');
+    expect(getSimulation(studio).production).toBeGreaterThan(getSimulation(initial).production);
+    expect(beginActivity(initial, 'network')).toBe(initial);
+  });
+
   it('allows substance roleplay in suitable establishments and rejects it in the instrument shop', () => {
     const initial = travelToLocation(createCareer(), 'venue');
     const used = consumeSubstance(initial, 'alcohol');
