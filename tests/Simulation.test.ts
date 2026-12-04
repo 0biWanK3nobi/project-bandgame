@@ -41,6 +41,21 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(composed).songs[0]).toMatchObject({ title: 'Sem Correntes', theme: 'Liberdade', recorded: false });
   });
 
+  it('does not start a recording session without an unrecorded composition', () => {
+    const initial = createCareer();
+    const attempted = beginActivity(initial, 'record');
+    expect(getSimulation(attempted).challenge).toBeNull();
+    expect(getSimulation(attempted).log.at(-1)).toContain('Não há uma demo pronta');
+    expect(attempted.day).toBe(initial.day);
+  });
+
+  it('prevents recruiting while a minigame is active', () => {
+    const initial = beginActivity(createCareer(), 'compose');
+    const attempted = recruitMember(initial, 'member-guitar');
+    expect(getSimulation(attempted).members).toHaveLength(0);
+    expect(getSimulation(attempted).challenge?.type).toBe('composition');
+  });
+
   it('records an existing song and improves its quality', () => {
     let save = chooseSongTheme(beginActivity(createCareer(), 'compose'), 'Cidade');
     const initialQuality = getSimulation(save).songs[0].quality;
