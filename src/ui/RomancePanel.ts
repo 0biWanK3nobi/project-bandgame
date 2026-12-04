@@ -7,6 +7,7 @@ export function renderRomancePanel(save: CareerSave, currentLocation: string): s
   const roster = getRomanceRoster(save);
   const partner = roster.find((entry) => entry.isPartner);
   const statusNames: Record<string, string> = { known: 'Conhecido(a)', crush: 'Interesse mútuo', dating: 'Namorando', serious: 'Relacionamento sério', ex: 'Ex-relacionamento' };
+  const approachNames: Record<string, string> = { talk: 'prefere conversas sinceras', flirt: 'responde melhor a flertes', date: 'gosta de programas a dois' };
   const action = (characterId: string, id: string, label: string) => '<button data-action="romance-action" data-character="' + characterId + '" data-value="' + id + '">' + label + '</button>';
   const cards = roster.map(({ character, bond, isPartner }) => {
     const placeName = character.location === 'venue' ? 'Porão 84' : 'Discos & Ruído';
@@ -33,7 +34,8 @@ export function renderRomancePanel(save: CareerSave, currentLocation: string): s
     const metrics = bond
       ? '<div class="sim-romance-metrics">' + [['AFETO', bond.affection], ['CONFIANÇA', bond.trust], ['QUÍMICA', bond.chemistry]].map(([label, value]) => '<div><span>' + label + '</span><b>' + value + '%</b><i><em style="width:' + value + '%"></em></i></div>').join('') + '</div>'
       : '<p class="sim-romance-bio">' + escape(character.bio) + '</p>';
-    return '<article class="sim-romance-card' + (isPartner ? ' is-partner' : '') + '"><div class="sim-romance-card-head"><div><strong>' + escape(character.name) + '</strong><small>' + character.age + ' anos · ' + escape(character.occupation) + '</small></div><span>' + (bond ? statusNames[bond.status] : escape(character.style)) + '</span></div>' + metrics + '<div class="sim-romance-actions">' + actions + '</div></article>';
+    const personality = '<p class="sim-romance-personality">' + escape(approachNames[character.preferredApproach]) + ' · afinidade musical: ' + escape(character.preferredGenres.join(', ')) + '</p>';
+    return '<article class="sim-romance-card' + (isPartner ? ' is-partner' : '') + '"><div class="sim-romance-card-head"><div><strong>' + escape(character.name) + '</strong><small>' + character.age + ' anos · ' + escape(character.occupation) + '</small></div><span>' + (bond ? statusNames[bond.status] : escape(character.style)) + '</span></div>' + metrics + personality + '<div class="sim-romance-actions">' + actions + '</div></article>';
   }).join('');
   const intro = partner
     ? '<p class="sim-romance-intro">Você está em um relacionamento com <strong>' + escape(partner.character.name) + '</strong>. Afeto, confiança e química evoluem com o tempo que vocês dedicam um ao outro.</p>'
