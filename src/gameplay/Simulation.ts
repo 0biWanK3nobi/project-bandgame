@@ -1,6 +1,7 @@
 import { DEFAULT_APARTMENT_STATE, type BandMember, type BandSimulationState, type CareerSave } from '../data/types';
 import { advanceApartmentTime } from './ApartmentTime';
-import { awardFame } from './FameSystem';
+import { awardFame, awardReleaseFame } from './FameSystem';
+import { INSTRUMENT_CATALOG, getEquipmentQuality, getProductionGrade, getProductionEquipmentBonus, type OwnedInstrument } from './MusicIndustry';
 import { advanceManagerDay, ensureBandManager, getManagerRoyaltyPercent, recordManagerShow } from './ManagerSystem';
 
 export type ChallengeType = 'rhythm' | 'composition' | 'mixing' | 'performance';
@@ -17,7 +18,7 @@ const SUBSTANCES: Record<SubstanceId,{label:string;energy:number;mood:number;phy
 
 export const createInitialSimulation = (): BandSimulationState => ({
   version: 1,
-  currentLocation: 'apartment', currentCity: 'hometown', fame: 0, fameDay: 1, fameEarnedToday: 0, health: { ...INITIAL_HEALTH }, substanceHistory: [], albums: [], ownedInstruments: [],
+  currentLocation: 'apartment', currentCity: 'hometown', fame: 0, fameDay: 1, fameEarnedToday: 0, health: { ...INITIAL_HEALTH }, substanceHistory: [], albums: [], ownedInstruments: [], instrumentInventory: [],
   energy: 82,
   mood: 68,
   chemistry: 10,
@@ -42,7 +43,7 @@ export function getSimulation(save: CareerSave): BandSimulationState {
     currentCity: ['hometown', 'porto-vesper', 'serra-brava'].includes(state.currentCity ?? '') ? state.currentCity : 'hometown',
     fame: Number.isFinite(state.fame) ? Math.max(0, Math.floor(state.fame ?? 0)) : 0,
     fameDay: Number.isInteger(state.fameDay) && (state.fameDay ?? 0) >= 1 ? state.fameDay : save.day,
-    fameEarnedToday: Number.isFinite(state.fameEarnedToday) ? Math.max(0, Math.min(80, Math.floor(state.fameEarnedToday ?? 0))) : 0,
+    fameEarnedToday: Number.isFinite(state.fameEarnedToday) ? Math.max(0, Math.min(1000, Math.floor(state.fameEarnedToday ?? 0))) : 0,
     health: (() => {
       const raw = { ...INITIAL_HEALTH, ...(state.health ?? {}) };
       const bounded = (value: number, fallback: number) => Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : fallback;
@@ -58,6 +59,7 @@ export function getSimulation(save: CareerSave): BandSimulationState {
     substanceHistory: Array.isArray(state.substanceHistory) ? state.substanceHistory.slice(-20) : [],
     albums: Array.isArray(state.albums) ? state.albums : [],
     ownedInstruments: Array.isArray(state.ownedInstruments) ? state.ownedInstruments : [],
+    instrumentInventory: Array.isArray(state.instrumentInventory) ? state.instrumentInventory.filter((item): item is OwnedInstrument => Boolean(item && typeof item.id === 'string' && Number.isFinite(item.quality) && Number.isFinite(item.condition))) : [],
     songs: Array.isArray(state.songs) ? state.songs : [],
     members: Array.isArray(state.members) ? state.members : [],
     activityCount: Number.isInteger(state.activityCount) ? state.activityCount : 0,
@@ -287,9 +289,15 @@ export function finishRecording(save: CareerSave, choice: string): CareerSave {
   if (index < 0) return { ...save, gameplay: pushLog({ ...state, challenge: null }, 'Não há uma composição pronta para gravar. Componha uma música primeiro.') };
   const [recordingType, balance, effects] = selections;
   const formatBonus = recordingType === 'Single' ? 5 : recordingType === 'Faixa de álbum' ? 3 : 0;
-  const bonus = formatBonus + (balance === 'Equilibrada' ? 7 : 5) + (effects === 'Ambiente' ? 4 : effects === 'Saturada' ? 3 : 2) + (choice === 'Dinâmica' ? 5 : choice === 'Quente' ? 4 : 2);
-  const songs = state.songs.map((song, i) => i === index ? { ...song, quality: Math.min(100, song.quality + bonus), recorded: true, recordingType, mix: [balance,effects,choice].join(' · ') } : song);
-  const next = pushLog({ ...state, challenge: null, songs, energy: Math.max(0, state.energy - 18), production: Math.min(100, state.production + 6) }, `"${songs[index].title}" foi gravada como ${recordingType.toLowerCase()}. Mix: ${balance} · ${effects} · ${choice}. Ganho de qualidade: +${bonus}%.`);
+  const equipmentBonus = getProductionEquipmentBonus(state.instrumentInventory ?? [], state.ownedInstruments ?? []);
+  const studioBonus = Math.round((state.production - 35) * 0.12);
+  const bonus = formatBonus + (balance === 'Equilibrada' ? 7 : 5) + (effects === 'Ambiente' ? 4 : effects === 'Saturada' ? 3 : 2) + (choice === 'Dinâmica' ? 5 : choice === 'Quente' ? 4 : 2) + equipmentBonus + studioBonus;
+  const songs = state.songs.map((song, i) => {
+    if (i !== index) return song;
+    const quality = Math.max(0, Math.min(100, song.quality + bonus));
+    return { ...song, quality, grade: getProductionGrade(quality), recorded: true, recordingType, mix: [balance,effects,choice].join(' · ') };
+  });
+  const next = pushLog({ ...state, challenge: null, songs, energy: Math.max(0, state.energy - 18), production: Math.min(100, state.production + 6) }, `"${songs[index].title}" foi gravada como ${recordingType.toLowerCase()}. Equipamento: ${getEquipmentQuality(state.instrumentInventory ?? [], state.ownedInstruments ?? [])}%. Mix: ${balance} · ${effects} · ${choice}. Qualidade final: ${songs[index].quality}/100 · nota ${songs[index].grade}.`);
   return spendTime(save, next, 90);
 }
 
@@ -384,25 +392,60 @@ export function consumeSubstance(save: CareerSave, id: string): CareerSave {
 }
 
 export function buyInstrument(save: CareerSave, id: string): CareerSave {
-  const state=getSimulation(save); if(state.currentLocation!=='music-shop'||state.challenge||state.pendingEvent)return save;
-  const catalog:Record<string,{label:string;price:number}>={guitar:{label:'Guitarra de estudo',price:180},bass:{label:'Baixo de estudo',price:160},drums:{label:'Kit de bateria básico',price:220},keyboard:{label:'Teclado básico',price:200},microphone:{label:'Microfone dinâmico',price:90}};
-  const item=catalog[id]; if(!item||(state.ownedInstruments??[]).includes(id))return save;
-  if(save.cash<item.price)return {...save,gameplay:pushLog(state,'Dinheiro insuficiente para comprar '+item.label+'.')};
-  const next=pushLog({...state,ownedInstruments:[...(state.ownedInstruments??[]),id]},item.label+' comprado e adicionado ao equipamento.');
+  const state=getSimulation(save);
+  if(state.currentLocation!=='music-shop'||state.challenge||state.pendingEvent)return save;
+  const item=INSTRUMENT_CATALOG.find(product=>product.id===id);
+  if(!item||(state.ownedInstruments??[]).includes(id))return save;
+  if(save.cash<item.price)return {...save,gameplay:pushLog(state,'Saldo insuficiente para comprar '+item.name+'.')};
+  const owned:OwnedInstrument={...item,condition:100,acquiredDay:save.day};
+  const next=pushLog({...state,ownedInstruments:[...(state.ownedInstruments??[]),id],instrumentInventory:[...(state.instrumentInventory??[]),owned]},item.name+' · '+item.brand+' comprado por R$ '+item.price.toLocaleString('pt-BR')+'. Equipamento adicionado à banda.');
   return spendTime({...save,cash:save.cash-item.price},next,25);
 }
 
+export function sellInstrument(save: CareerSave, id: string): CareerSave {
+  const state=getSimulation(save);
+  if(state.currentLocation!=='music-shop'||state.challenge||state.pendingEvent)return save;
+  const owned=(state.instrumentInventory??[]).find(item=>item.id===id);
+  if(!owned)return {...save,gameplay:pushLog(state,'Esse equipamento não está no inventário para venda.')};
+  const resale=Math.max(1,Math.round(owned.price*0.55*(owned.condition/100)));
+  const next=pushLog({...state,ownedInstruments:(state.ownedInstruments??[]).filter(item=>item!==id),instrumentInventory:(state.instrumentInventory??[]).filter(item=>item.id!==id)},owned.name+' vendido por R$ '+resale.toLocaleString('pt-BR')+'.');
+  return spendTime({...save,cash:save.cash+resale},next,20);
+}
+
+export function releaseDemo(save: CareerSave, songId: string): CareerSave {
+  const state=getSimulation(save), song=state.songs.find(item=>item.id===songId);
+  if(state.currentLocation!=='studio'||state.challenge||state.pendingEvent||!song?.recorded||song.recordingType!=='Demo'||song.releaseStatus||save.cash<250)return save;
+  const next=pushLog({...state,songs:state.songs.map(item=>item.id===songId?{...item,releaseStatus:'demo' as const}:item)},'Demo "'+song.title+'" lançada de forma independente. A resposta do público começa a ser medida.');
+  const advanced=spendTime({...save,cash:save.cash-250},next,30);
+  const fameState=awardFame(getSimulation(advanced),10,advanced.day,'lançamento de demo');
+  return {...advanced,gameplay:fameState,reputation:Math.min(100,advanced.reputation+1)};
+}
+
+export function releaseSingle(save: CareerSave, songId: string): CareerSave {
+  const state=getSimulation(save), song=state.songs.find(item=>item.id===songId);
+  if(state.currentLocation!=='studio'||state.challenge||state.pendingEvent||!song?.recorded||song.recordingType!=='Single'||song.releaseStatus||save.cash<1250)return save;
+  const next=pushLog({...state,songs:state.songs.map(item=>item.id===songId?{...item,releaseStatus:'single' as const}:item)},'Single "'+song.title+'" lançado. Nota '+(song.grade??getProductionGrade(song.quality))+'.');
+  const advanced=spendTime({...save,cash:save.cash-1250},next,60);
+  const fameState=awardFame(getSimulation(advanced),65+Math.round(song.quality*.12),advanced.day,'lançamento de single');
+  return {...advanced,gameplay:fameState,reputation:Math.min(100,advanced.reputation+Math.round(song.quality/20))};
+}
+
 export function releaseAlbum(save: CareerSave, title: string): CareerSave {
-  const state=getSimulation(save), tracks=state.songs.filter(song=>song.recorded).slice(-3);
+  const state=getSimulation(save);
   const alreadyReleased = new Set((state.albums ?? []).flatMap(album => album.trackIds));
-  if(state.currentLocation!=='studio'||state.challenge||state.pendingEvent||tracks.length<3||tracks.some(track=>alreadyReleased.has(track.id))||!title.trim()||title.trim().length>40)return save;
-  const album={id:'album-'+Date.now(),title:title.trim(),trackIds:tracks.map(song=>song.id),quality:Math.round(tracks.reduce((sum,song)=>sum+song.quality,0)/3),released:true};
-  const next=pushLog({...state,albums:[...(state.albums??[]),album]},'Álbum lançado: '+album.title+'.');
-  const advanced=spendTime(save,next,120);
-  const fameState=awardFame(getSimulation(advanced),15+Math.round(album.quality*0.25),advanced.day,'lançamento de álbum');
-  const royalty = getManagerRoyaltyPercent(fameState);
-  const albumPayout = Math.round(250 * (1 - royalty / 100));
-  return {...advanced,gameplay:fameState,reputation:Math.min(100,advanced.reputation+8),cash:advanced.cash+albumPayout};
+  const tracks=state.songs.filter(song=>song.recorded&&song.recordingType!=='Single'&&song.recordingType!=='Demo'&&!song.releaseStatus&&!alreadyReleased.has(song.id)).slice(-3);
+  const cost=6500+tracks.length*1100;
+  if(state.currentLocation!=='studio'||state.challenge||state.pendingEvent||tracks.length<3||!title.trim()||title.trim().length>40)return save;
+  if(save.cash<cost)return {...save,gameplay:pushLog(state,'Produzir e lançar um álbum exige R$ '+cost.toLocaleString('pt-BR')+'. Faltam R$ '+(cost-save.cash).toLocaleString('pt-BR')+'.')};
+  const quality=Math.round(tracks.reduce((sum,song)=>sum+song.quality,0)/tracks.length);
+  const album={id:'album-'+Date.now(),title:title.trim(),trackIds:tracks.map(song=>song.id),quality,grade:getProductionGrade(quality),released:true,productionCost:cost};
+  const markedSongs=state.songs.map(song=>tracks.some(track=>track.id===song.id)?{...song,releaseStatus:'album' as const}:song);
+  const next=pushLog({...state,songs:markedSongs,albums:[...(state.albums??[]),album]},'Álbum "'+album.title+'" lançado por R$ '+cost.toLocaleString('pt-BR')+'. Nota '+album.grade+' ('+quality+'/100).');
+  const advanced=spendTime({...save,cash:save.cash-cost},next,180);
+  const fameState=awardReleaseFame(getSimulation(advanced),250+Math.round(quality*1.5),advanced.day,'lançamento de álbum');
+  const royalty=getManagerRoyaltyPercent(fameState);
+  const albumPayout=Math.round(900*(1-royalty/100));
+  return {...advanced,gameplay:fameState,reputation:Math.min(100,advanced.reputation+12),cash:advanced.cash+albumPayout};
 }
 
 export function saveSimulation(save: CareerSave): CareerSave {
