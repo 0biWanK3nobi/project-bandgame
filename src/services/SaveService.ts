@@ -111,6 +111,9 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
   const validFame=(state.fame===undefined||(Number.isInteger(state.fame)&&state.fame>=0&&state.fame<=1000000))
     &&(state.fameDay===undefined||(Number.isInteger(state.fameDay)&&state.fameDay>=1))
     &&(state.fameEarnedToday===undefined||(Number.isInteger(state.fameEarnedToday)&&state.fameEarnedToday>=0&&state.fameEarnedToday<=80));
+  const validFans=(state.fans===undefined||(Number.isInteger(state.fans)&&state.fans>=0&&state.fans<=100000000))
+    &&(state.fansDay===undefined||(Number.isInteger(state.fansDay)&&state.fansDay>=1))
+    &&(state.fansEarnedToday===undefined||(Number.isInteger(state.fansEarnedToday)&&state.fansEarnedToday>=0&&state.fansEarnedToday<=250));
   const validHistory=state.substanceHistory===undefined||(Array.isArray(state.substanceHistory)&&state.substanceHistory.length<=20&&state.substanceHistory.every(item=>!!item&&['energy-drink','alcohol','cannabis','stimulant'].includes(item.id)&&Number.isInteger(item.day)&&item.day>=1&&typeof item.label==='string'));
   const validAlbums=state.albums===undefined||(Array.isArray(state.albums)&&state.albums.length<=100&&state.albums.every(album=>!!album&&typeof album.id==='string'&&typeof album.title==='string'&&album.title.length<=40&&Array.isArray(album.trackIds)&&album.trackIds.length===3&&bounded(album.quality)&&typeof album.released==='boolean'));
   const validEquipment=state.ownedInstruments===undefined||(Array.isArray(state.ownedInstruments)&&state.ownedInstruments.length<=20&&state.ownedInstruments.every(id=>['guitar','bass','drums','keyboard','microphone'].includes(id)));
@@ -145,7 +148,7 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
     && Number.isInteger(state.manager.completedDeals) && state.manager.completedDeals >= 0
     && Number.isInteger(state.manager.declinedDeals) && state.manager.declinedDeals >= 0
   );
-  return validHealth&&validLocation&&validCity&&validFame&&validHistory&&validAlbums&&validEquipment&&validManager&&state.version === 1 && bounded(state.energy) && bounded(state.mood)
+  return validHealth&&validLocation&&validCity&&validFame&&validFans&&validHistory&&validAlbums&&validEquipment&&validManager&&state.version === 1 && bounded(state.energy) && bounded(state.mood)
     && bounded(state.chemistry) && bounded(state.musicianship)
     && bounded(state.songwriting) && bounded(state.production)
     && (state.activityCount === undefined || (Number.isInteger(state.activityCount) && state.activityCount >= 0))
