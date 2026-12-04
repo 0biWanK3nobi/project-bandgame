@@ -117,4 +117,17 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(loaded!).activityCount).toBe(0);
   });
 
+  it('rejects unknown activity, note, theme and mix values without mutating progress', () => {
+    const initial = createCareer();
+    expect(beginActivity(initial, 'teleport' as never)).toBe(initial);
+    const composition = beginActivity(initial, 'compose');
+    expect(chooseSongTheme(composition, 'invented-theme')).toBe(composition);
+    const rhythm = beginActivity(initial, 'rehearse');
+    expect(playRhythmNote(rhythm, 'X')).toBe(rhythm);
+    const recording = finishRecording(beginActivity(
+      chooseSongTheme(composition, 'Cidade'), 'record'
+    ), 'invented-mix');
+    expect(getSimulation(recording).songs[0].recorded).toBe(false);
+  });
+
 });
