@@ -86,9 +86,9 @@ function trimOffers(offers: BandManagerOffer[]): BandManagerOffer[] {
 }
 
 export function advanceManagerDay(save: CareerSave): CareerSave {
-  const original = save.gameplay;
+  const original = save.gameplay ? ensureBandManager(save.gameplay, save.day) : undefined;
   const manager = original?.manager;
-  if (!original || !manager || save.day <= manager.lastProcessedDay) return save;
+  if (!original || !manager || save.day <= manager.lastProcessedDay) return original ? { ...save, gameplay: original } : save;
   let cash = save.cash;
   let nextManager: BandManagerState = { ...manager, offers: [...manager.offers] };
   let state: BandSimulationState = original;
@@ -143,7 +143,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
 }
 
 export function respondToManagerOffer(save: CareerSave, offerId: string, decision: 'accept' | 'decline'): CareerSave {
-  const state = save.gameplay;
+  const state = save.gameplay ? ensureBandManager(save.gameplay, save.day) : undefined;
   const manager = state?.manager;
   if (!state || !manager) return save;
   const offer = manager.offers.find((item) => item.id === offerId);
