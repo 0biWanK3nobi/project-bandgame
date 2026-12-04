@@ -65,6 +65,7 @@ const openApartment = async (event: Event): Promise<void> => {
 
   try {
     const instance = await getApartmentGame();
+    if (instance.scene.isActive(SCENE_KEYS.APARTMENT)) return;
     document.body.classList.add('apartment-active');
     instance.scene.run(SCENE_KEYS.APARTMENT, { save });
   } catch (error) {
