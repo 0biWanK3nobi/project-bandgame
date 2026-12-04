@@ -8,7 +8,7 @@ export const FAME_TIERS: FameTier[] = [
   { level: 1, title: 'Desconhecidos', min: 0, next: 100, unlocks: ['Circuito local'] },
   { level: 2, title: 'Iniciantes', min: 100, next: 250, unlocks: ['Mais convites locais'] },
   { level: 3, title: 'Conhecidos localmente', min: 250, next: 500, unlocks: ['Público recorrente', 'Entrevistas locais'] },
-  { level: 4, title: 'Promessas locais', min: 500, next: 900, unlocks: ['Contratações melhores', 'Novos eventos locais'] },
+  { level: 4, title: 'Promessas locais', min: 500, next: 900, unlocks: ['Empresário da banda', 'Contratações melhores', 'Novos eventos locais'] },
   { level: 5, title: 'Revelação regional', min: 900, next: 1500, unlocks: ['Porto Vesper', 'Festivais regionais'] },
   { level: 6, title: 'Em ascensão', min: 1500, next: 2400, unlocks: ['Turnês regionais', 'Patrocínios'] },
   { level: 7, title: 'Nome nacional', min: 2400, next: 3500, unlocks: ['Serra Brava', 'Festivais nacionais'] },
