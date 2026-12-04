@@ -78,6 +78,7 @@ export interface BandEvent {
 }
 
 export type CareerLocation = 'apartment' | 'rehearsal' | 'studio' | 'venue' | 'music-shop' | 'record-store';
+export type CareerCity = 'hometown' | 'porto-vesper' | 'serra-brava';
 export type SubstanceId = 'energy-drink' | 'alcohol' | 'cannabis' | 'stimulant';
 export interface HealthState { physical: number; mental: number; dependency: number; intoxication: number; coordination: number; lastUseDay: number; }
 export interface SubstanceRecord { id: SubstanceId; day: number; label: string; }
@@ -90,6 +91,10 @@ export interface RomanceState { bonds: RomanceBond[]; partnerId: string | null; 
 export interface BandSimulationState {
   version: 1;
   currentLocation?: CareerLocation;
+  currentCity?: CareerCity;
+  fame?: number;
+  fameDay?: number;
+  fameEarnedToday?: number;
   health?: HealthState;
   substanceHistory?: SubstanceRecord[];
   albums?: BandAlbum[];
