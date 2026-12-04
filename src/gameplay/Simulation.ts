@@ -1,4 +1,4 @@
-import { DEFAULT_APARTMENT_STATE, type BandMember, type BandSimulationState, type CareerSave } from '../data/types';
+import { DEFAULT_APARTMENT_STATE, type BandMember, type BandSimulationState, type CareerSave, type RomanceBond } from '../data/types';
 import { advanceApartmentTime } from './ApartmentTime';
 
 export type ChallengeType = 'rhythm' | 'composition' | 'mixing' | 'performance';
@@ -369,3 +369,113 @@ export function saveSimulation(save: CareerSave): CareerSave {
   const state = getSimulation(save);
   return { ...save, gameplay: state, updatedAt: new Date().toISOString() };
 }
+
+
+export type RomanceAction = 'meet' | 'talk' | 'flirt' | 'date' | 'gift' | 'commit' | 'serious' | 'apologize' | 'breakup';
+export interface RomanceCharacter { id: string; name: string; age: number; occupation: string; style: string; bio: string; location: 'venue' | 'record-store'; }
+export const ROMANCE_CHARACTERS: RomanceCharacter[] = [
+  { id: 'romance-luna', name: 'Luna', age: 23, occupation: 'Fotógrafa de shows', style: 'Alternativa', bio: 'Costuma fotografar bandas independentes e prefere conversas sinceras.', location: 'venue' },
+  { id: 'romance-marina', name: 'Marina', age: 25, occupation: 'Ilustradora', style: 'Indie', bio: 'Trabalha com capas de discos e frequenta a loja em busca de raridades.', location: 'record-store' },
+  { id: 'romance-bianca', name: 'Bianca', age: 24, occupation: 'Bartender e estudante de música', style: 'Rock', bio: 'Conhece a cena local e gosta de pessoas que cumprem o que prometem.', location: 'venue' },
+  { id: 'romance-enzo', name: 'Enzo', age: 24, occupation: 'Baixista', style: 'Punk', bio: 'Toca em uma banda de garagem e tem humor direto, mas leal.', location: 'record-store' },
+  { id: 'romance-theo', name: 'Theo', age: 26, occupation: 'Técnico de som', style: 'Heavy Metal', bio: 'Trabalha nos bastidores dos shows e valoriza dedicação e respeito.', location: 'venue' },
+  { id: 'romance-davi', name: 'Davi', age: 22, occupation: 'DJ e colecionador', style: 'Alternativo', bio: 'Garimpa vinis e organiza pequenas festas independentes.', location: 'record-store' }
+];
+
+export function getRomanceRoster(save: CareerSave) {
+  const state = getSimulation(save);
+  const romance = state.romance ?? { bonds: [], partnerId: null };
+  return ROMANCE_CHARACTERS.map((character) => ({
+    character,
+    bond: romance.bonds.find((item) => item.characterId === character.id) ?? null,
+    isPartner: romance.partnerId === character.id
+  }));
+}
+
+export function interactWithRomance(save: CareerSave, characterId: string, action: string): CareerSave {
+  const state = getSimulation(save);
+  const character = ROMANCE_CHARACTERS.find((item) => item.id === characterId);
+  const allowed: RomanceAction[] = ['meet', 'talk', 'flirt', 'date', 'gift', 'commit', 'serious', 'apologize', 'breakup'];
+  if (!character || !allowed.includes(action as RomanceAction) || state.challenge || state.pendingEvent) return save;
+  if (save.character.age < 18 || (state.romance?.partnerId && state.romance.partnerId !== characterId)) return save;
+  const romance = state.romance ?? { bonds: [], partnerId: null };
+  const existing = romance.bonds.find((item) => item.characterId === characterId);
+  const bond: RomanceBond = existing ?? { characterId, affection: 0, trust: 0, chemistry: 0, status: 'known', lastInteractionDay: save.day, lastDecayDay: save.day, conflicts: 0, gifts: 0 };
+  const atSocialLocation = state.currentLocation === 'venue' || state.currentLocation === 'record-store';
+  const atDateLocation = atSocialLocation || state.currentLocation === 'apartment';
+  const fail = (message: string) => ({ ...save, gameplay: pushLog(state, message) });
+  if (!existing && action !== 'meet') return save;
+  if (action === 'meet') {
+    if (existing || !atSocialLocation || (romance.partnerId && romance.partnerId !== characterId)) return save;
+    const nextBond: RomanceBond = { ...bond, affection: 8, trust: 10, chemistry: 7, lastInteractionDay: save.day, lastDecayDay: save.day };
+    const next = pushLog({ ...state, romance: { ...romance, bonds: [...romance.bonds, nextBond] } }, 'Você conheceu ' + character.name + ', ' + character.occupation.toLowerCase() + '. A conversa foi breve, mas deixou uma boa impressão.');
+    return spendTime(save, next, 15);
+  }
+  const updatedBond: RomanceBond = { ...bond, lastInteractionDay: save.day, lastDecayDay: save.day };
+  let message = '';
+  let minutes = 15;
+  let cash = save.cash;
+  switch (action as RomanceAction) {
+    case 'talk':
+      updatedBond.affection = Math.min(100, updatedBond.affection + 4);
+      updatedBond.trust = Math.min(100, updatedBond.trust + 6);
+      updatedBond.chemistry = Math.min(100, updatedBond.chemistry + 2);
+      message = 'Você teve uma conversa tranquila com ' + character.name + '. A confiança cresceu.';
+      break;
+    case 'flirt':
+      if (!atSocialLocation || updatedBond.status === 'ex') return save;
+      updatedBond.affection = Math.min(100, updatedBond.affection + 9);
+      updatedBond.chemistry = Math.min(100, updatedBond.chemistry + 7);
+      updatedBond.trust = Math.min(100, updatedBond.trust + 1);
+      if (updatedBond.affection >= 25) updatedBond.status = 'crush';
+      message = 'Você flertou com ' + character.name + '. A aproximação foi correspondida.';
+      break;
+    case 'date':
+      if (!atDateLocation || updatedBond.status === 'ex' || updatedBond.affection < 20 || updatedBond.trust < 15 || save.cash < 25) return fail(save.cash < 25 ? 'Você precisa de R$ 25 para pagar o encontro.' : 'Ainda falta intimidade e confiança para convidar essa pessoa para um encontro.');
+      cash -= 25; minutes = 90;
+      updatedBond.affection = Math.min(100, updatedBond.affection + 12);
+      updatedBond.trust = Math.min(100, updatedBond.trust + 10);
+      updatedBond.chemistry = Math.min(100, updatedBond.chemistry + 12);
+      message = 'O encontro com ' + character.name + ' foi especial. Vocês conversaram sem pressa e se conheceram melhor.';
+      break;
+    case 'gift':
+      if (updatedBond.status === 'ex' || save.cash < 35) return fail('Um presente simples custa R$ 35. Verifique seu dinheiro e o estado da relação.');
+      cash -= 35;
+      updatedBond.affection = Math.min(100, updatedBond.affection + 10);
+      updatedBond.trust = Math.min(100, updatedBond.trust + 4);
+      updatedBond.gifts += 1;
+      message = 'Você deu um presente a ' + character.name + '. O gesto foi apreciado.';
+      break;
+    case 'commit':
+      if (romance.partnerId || updatedBond.status === 'ex' || updatedBond.affection < 45 || updatedBond.trust < 35 || updatedBond.chemistry < 25) return fail('É preciso construir afeto, confiança e química antes de propor um namoro. Também não é possível manter dois relacionamentos ao mesmo tempo.');
+      updatedBond.status = 'dating';
+      message = 'Você pediu ' + character.name + ' em namoro. A resposta foi sim. Vocês decidiram construir uma relação juntos.';
+      break;
+    case 'serious':
+      if (romance.partnerId !== characterId || updatedBond.status !== 'dating' || updatedBond.affection < 65 || updatedBond.trust < 60 || updatedBond.chemistry < 55) return fail('A relação ainda precisa de mais afeto, confiança e experiências compartilhadas para dar esse passo.');
+      updatedBond.status = 'serious';
+      message = 'Você e ' + character.name + ' decidiram levar o relacionamento mais a sério.';
+      break;
+    case 'apologize':
+      if (updatedBond.conflicts < 1) return save;
+      updatedBond.conflicts -= 1;
+      updatedBond.trust = Math.min(100, updatedBond.trust + 12);
+      updatedBond.affection = Math.min(100, updatedBond.affection + 2);
+      message = 'Você reconheceu sua parte no desentendimento e pediu desculpas a ' + character.name + '. A conversa ajudou a reconstruir a confiança.';
+      break;
+    case 'breakup':
+      if (romance.partnerId !== characterId || !['dating', 'serious'].includes(updatedBond.status)) return save;
+      updatedBond.status = 'ex';
+      updatedBond.affection = Math.max(0, updatedBond.affection - 18);
+      message = 'Você e ' + character.name + ' decidiram terminar o relacionamento. O vínculo permanece como parte da história.';
+      break;
+  }
+  const nextRomance = {
+    bonds: romance.bonds.some((item) => item.characterId === characterId)
+      ? romance.bonds.map((item) => item.characterId === characterId ? updatedBond : item)
+      : [...romance.bonds, updatedBond],
+    partnerId: action === 'commit' ? characterId : action === 'breakup' ? null : romance.partnerId
+  };
+  return spendTime({ ...save, cash }, pushLog({ ...state, romance: nextRomance }, message), minutes);
+}
+
