@@ -122,7 +122,7 @@ describe('band manager', () => {
     const save = makeSave();
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
     const tour = offer({ id:'tour', type:'tour', title:'Mini turnê', status:'active', cashReward:620, fameReward:58, commissionPercent:0, durationDays:18, requiredShows:3 });
-    let result = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[tour] } } };
+    let result: CareerSave = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[tour] } } };
     result = recordManagerShow(result);
     expect(result.gameplay?.manager?.offers[0].completedShows).toBe(1);
     result = recordManagerShow(result);
