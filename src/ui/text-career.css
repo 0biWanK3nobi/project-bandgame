@@ -87,3 +87,15 @@
 
 /* Global interaction polish: keyboard focus, touch targets and reduced motion */
 .sim-panel button:focus-visible,.sim-challenge button:focus-visible,.sim-header button:focus-visible,.sim-footer button:focus-visible,.sim-romance button:focus-visible,.sim-manager button:focus-visible,.sim-panel a:focus-visible,.sim-panel input:focus-visible,.sim-panel select:focus-visible,.sim-panel textarea:focus-visible{outline:2px solid var(--amber-light);outline-offset:3px;z-index:1}.sim-panel button:disabled,.sim-challenge button:disabled,.sim-manager button:disabled{cursor:not-allowed;opacity:.48;filter:saturate(.55)}.manager-offer-actions button{min-height:40px}.manager-history-item{min-height:44px}@media(prefers-reduced-motion:reduce){.sim-panel *,.sim-challenge *,.sim-manager *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Music equipment marketplace */
+.sim-activity-grid .sim-shop-item{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0;min-height:148px;padding:13px;border:1px solid var(--line);background:rgba(255,255,255,.025)}
+.sim-shop-item>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.sim-shop-item strong{font-size:11px;line-height:1.35}
+.sim-shop-item small{color:var(--muted);font-size:9px;line-height:1.5}
+.sim-shop-item button{min-height:34px;padding:8px 10px;border:1px solid rgba(200,138,85,.4);background:rgba(200,138,85,.07);color:var(--amber-light);font-size:8px;font-weight:800;letter-spacing:.08em;cursor:pointer}
+.sim-shop-item button:disabled{cursor:not-allowed;opacity:.45}
+.sim-inventory-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.sim-inventory-list .sim-shop-item{display:flex;flex-direction:row;align-items:center;min-height:70px;padding:10px}
+.sim-inventory-list .sim-shop-item button{flex:0 0 auto}
+@media(max-width:760px){.sim-inventory-list{grid-template-columns:1fr}.sim-activity-grid .sim-shop-item{min-height:156px}}
