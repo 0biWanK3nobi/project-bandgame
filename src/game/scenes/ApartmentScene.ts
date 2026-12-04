@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { DEFAULT_APARTMENT_STATE, type ApartmentState, type CareerSave } from '../../data/types';
-import { DEFAULT_OPEN_PEEPS_APPEARANCE } from '../../data/appearance';
 import { createBrowserSaveService, type SaveService } from '../../services/SaveService';
 import { GAME_EVENTS, SCENE_KEYS } from '../SceneKeys';
 import { APARTMENT_FURNITURE_FRAMES } from './ApartmentAssets';
