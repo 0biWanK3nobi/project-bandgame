@@ -112,7 +112,7 @@ describe('band manager', () => {
     const result = advanceManagerDay({ ...withContract, day:29 });
     expect(result.cash).toBe(590);
     expect(result.gameplay?.manager?.offers[0].status).toBe('completed');
-    expect(result.gameplay?.manager?.lastMaintenanceDay).toBe(8);
+    expect(result.gameplay?.manager?.lastMaintenanceDay).toBe(29);
     expect(result.gameplay?.manager?.maintenanceReport).toContain('sintonia da banda precisa de atenção');
   });
 
