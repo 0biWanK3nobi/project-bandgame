@@ -226,7 +226,7 @@ describe('text-driven band simulation', () => {
     const rhythm = beginActivity(initial, 'rehearse');
     expect(playRhythmNote(rhythm, 'X')).toBe(rhythm);
     const recording = finishRecording(beginActivity(
-      chooseSongTitle(chooseSongTheme(chooseSongTheme(chooseSongTheme(composition, 'Cidade'), 'Acústico'), 'Narrativa'), 'Cidade em Chamas'), 'record'
+      travelToLocation(chooseSongTitle(chooseSongTheme(chooseSongTheme(chooseSongTheme(composition, 'Cidade'), 'Acústico'), 'Narrativa'), 'Cidade em Chamas'), 'studio'), 'record'
     ), 'invented-mix');
     expect(getSimulation(recording).songs[0].recorded).toBe(false);
   });
