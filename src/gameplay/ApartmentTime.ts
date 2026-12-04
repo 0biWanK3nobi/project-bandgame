@@ -1,5 +1,23 @@
 import type { ApartmentState, CareerSave } from '../data/types';
 
+export interface CalendarDate { year: number; month: number; day: number; monthName: string; formatted: string; }
+
+const MONTH_NAMES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const isLeapYear = (year: number): boolean => year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+
+/** Converts career day 1 to 1 January, year 1, using the Gregorian calendar. */
+export function getCalendarDate(dayNumber: number): CalendarDate {
+  let remaining = Math.max(1, Math.floor(Number.isFinite(dayNumber) ? dayNumber : 1)) - 1;
+  let year = 1;
+  while (remaining >= (isLeapYear(year) ? 366 : 365)) { remaining -= isLeapYear(year) ? 366 : 365; year += 1; }
+  const monthLengths = [31, isLeapYear(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let month = 0;
+  while (remaining >= monthLengths[month]) { remaining -= monthLengths[month]; month += 1; }
+  const day = remaining + 1;
+  const monthName = MONTH_NAMES[month];
+  return { year, month: month + 1, day, monthName, formatted: `${day} de ${monthName} do ano ${year}` };
+}
+
 export interface ApartmentTimeAdvance {
   save: CareerSave;
   apartment: ApartmentState;
