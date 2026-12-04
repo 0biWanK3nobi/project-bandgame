@@ -118,7 +118,8 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
       const alerts = [
         energy < 30 ? 'energia baixa' : '',
         chemistry < 30 ? 'sintonia da banda precisa de atenção' : '',
-        health < 40 ? 'condição física exige recuperação' : ''
+        health < 40 ? 'condição física exige recuperação' : '',
+        cash < 100 ? 'caixa da banda está baixo' : ''
       ].filter(Boolean);
       nextManager.maintenanceReport = alerts.length
         ? 'Revisão semanal: ' + alerts.join('; ') + '. Recomendo reorganizar os compromissos e priorizar a recuperação.'
@@ -152,6 +153,9 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
   const offer = manager.offers.find((item) => item.id === offerId);
   if (!offer || offer.status !== 'pending' || save.day > offer.expiresDay) return save;
   const isLongTerm = ['record-label', 'distribution', 'sponsorship', 'tour'].includes(offer.type);
+  if (decision === 'accept' && isLongTerm && manager.offers.filter((item) => item.status === 'active').length >= 4) {
+    return { ...save, gameplay: appendLog(state, 'A banda já possui quatro contratos ativos. Caio recomenda concluir ou encerrar um acordo antes de assumir outra obrigação.') };
+  }
   const offers = manager.offers.map((item) => item.id !== offerId ? item : {
     ...item,
     status: decision === 'decline' ? 'declined' as const : isLongTerm ? 'active' as const : 'completed' as const,
