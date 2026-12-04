@@ -2,6 +2,7 @@ import type { CareerSave } from '../data/types';
 import { getRecruitableMembers, getSimulation } from '../gameplay/Simulation';
 import { renderPortrait } from './Portrait';
 import { PORTRAITS } from '../data/types';
+import { renderRomancePanel } from './RomancePanel';
 
 const safe = (value: string): string => value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ?? character);
 const clock = (minutes: number): string => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
@@ -25,6 +26,7 @@ export function renderTextCareer(save: CareerSave): string {
   const healthPanel = '<section class="sim-panel sim-health"><div class="sim-panel-heading"><div><p class="sim-kicker">SAÚDE DO PERSONAGEM</p><h2>Condição geral</h2></div><span>RECUPERAÇÃO GRADUAL</span></div><div class="sim-health-grid">'+healthMetrics.map(([label,value]) => '<div class="sim-health-stat"><div><span>'+label+'</span><b>'+value+'%</b></div><i><em class="'+(label==='INTOXICAÇÃO'||label==='DEPENDÊNCIA'?'is-risk':'')+'" style="width:'+value+'%"></em></i></div>').join('')+'</div></section>';
   const substancePanel = location === 'apartment' ? '<section class="sim-panel"><div class="sim-panel-heading"><div><p class="sim-kicker">ROLEPLAY</p><h2>Consumo e consequências</h2></div></div><p class="sim-empty">Efeitos temporários alteram energia e humor, mas podem prejudicar saúde, coordenação e aumentar dependência.</p><div class="sim-choice-grid"><button class="sim-choice" data-action="consume" data-value="energy-drink">Energético</button><button class="sim-choice" data-action="consume" data-value="alcohol">Bebida alcoólica</button><button class="sim-choice" data-action="consume" data-value="cannabis">Cannabis</button><button class="sim-choice" data-action="consume" data-value="stimulant">Estimulante</button></div></section>' : '';
   const recruitable = getRecruitableMembers(save);
+  const romancePanel = renderRomancePanel(save, location);
   const eventPanel = state.pendingEvent ? `<section class="sim-challenge sim-event"><p class="sim-kicker">ACONTECIMENTO DA BANDA</p><h3>${safe(state.pendingEvent.title)}</h3><p>${safe(state.pendingEvent.description)}</p><div class="sim-choice-grid">${state.pendingEvent.choices.map((choice) => `<button class="sim-choice" data-action="sim-event" data-value="${choice.id}">${safe(choice.label)}</button>`).join('')}</div></section>` : '';
   const members = state.members.length ? state.members.map((member) => `<article class="sim-member"><div class="sim-member-head"><div><strong>${safe(member.name)}</strong><small>${safe(member.instrument)} · ${safe(member.trait)}</small></div><b>${member.bond}%</b></div><div class="sim-member-bond"><i style="width:${member.bond}%"></i></div><div class="sim-member-actions"><button data-action="sim-member" data-member="${member.id}" data-value="talk">Conversar</button><button data-action="sim-member" data-member="${member.id}" data-value="encourage">Apoiar</button><button data-action="sim-member" data-member="${member.id}" data-value="practice">Praticar</button></div></article>`).join('') : '<p class="sim-empty">Você ainda não recrutou ninguém. Comece a montar sua formação.</p>';
   const recruitment = recruitable.length && state.members.length < 3 ? recruitable.map((member) => `<button class="sim-recruit" data-action="sim-recruit" data-value="${member.id}"><span><strong>${safe(member.name)}</strong><small>${safe(member.instrument)} · ${safe(member.trait)}</small></span><b>R$ 90 +</b></button>`).join('') : '<p class="sim-empty">Limite de integrantes atingido ou todos os músicos disponíveis já foram convidados.</p>';
@@ -60,6 +62,7 @@ export function renderTextCareer(save: CareerSave): string {
       ${locationPanel}
       ${healthPanel}
       ${substancePanel}
+      ${romancePanel}
       ${eventPanel}
       ${challengePanel}
       <div class="sim-main-grid">
