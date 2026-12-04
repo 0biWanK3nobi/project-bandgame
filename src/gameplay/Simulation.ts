@@ -89,6 +89,7 @@ function spendTime(save: CareerSave, state: BandSimulationState, minutes: number
   health.coordination = Math.min(100, health.coordination + Math.round(hours * 5));
   health.physical = Math.min(100, health.physical + Math.round(hours * .8));
   health.mental = Math.min(100, health.mental + Math.round(hours * .5));
+  health.dependency = Math.max(0, Math.round(health.dependency - hours * .25));
   const progressed = maybeQueueEvent({ ...state, health });
   const advanced = advanceApartmentTime(
     save,
@@ -116,6 +117,8 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
   const permitted: Record<Activity,CareerLocation[]> = { rest:['apartment'], socialize:['apartment','venue','record-store'], rehearse:['apartment','rehearsal'], compose:['apartment','rehearsal'], record:['studio'], show:['venue'] };
   if (!permitted[activity].includes(location)) return { ...save, gameplay: pushLog(state, activity === 'record' ? 'Gravações só podem ser feitas em estúdios.' : activity === 'show' ? 'Apresentações só podem acontecer em palcos e bares.' : 'Essa atividade não está disponível neste local.') };
   if (activity === 'show' && (state.health?.intoxication ?? 0) >= 35) return { ...save, gameplay: pushLog(state, 'Você não está em condições de se apresentar. Espere os efeitos passarem e recupere a coordenação.') };
+  if ((activity === 'show' || activity === 'rehearse') && (state.health?.physical ?? 100) < 15) return { ...save, gameplay: pushLog(state, 'Sua saúde física está muito baixa para uma atividade musical intensa. Descanse e se recupere.') };
+  if (activity === 'compose' && (state.health?.mental ?? 100) < 15) return { ...save, gameplay: pushLog(state, 'Sua saúde mental está muito baixa para se concentrar na composição. Faça uma pausa.') };
   if (activity === 'record' && !state.songs.some((song) => !song.recorded)) {
     return { ...save, gameplay: pushLog(state, 'Não há uma demo pronta para gravar. Componha uma música primeiro.') };
   }
