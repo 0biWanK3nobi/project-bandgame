@@ -176,7 +176,8 @@ export function playRhythmNote(save: CareerSave, note: string, timingQuality = 1
   const score = challenge.score + (correct ? 1 : 0);
   const mistakes = (challenge.mistakes ?? 0) + (correct ? 0 : 1);
   if (step < challenge.pattern.length) {
-    const feedback = correct ? (streak >= 3 ? `Combo x${streak}! Sequência precisa.` : 'Nota certa. Continue no ritmo.') : 'Nota errada. A sequência foi quebrada.';
+    const timingFeedback = normalizedTiming >= 0.9 ? 'Cadência perfeita.' : normalizedTiming >= 0.7 ? 'Bom tempo.' : normalizedTiming >= 0.4 ? 'Ajuste a cadência.' : 'Fora do tempo.';
+    const feedback = `${correct ? (streak >= 3 ? `Combo x${streak}!` : 'Nota certa.') : 'Nota errada. Combo quebrado.'} ${timingFeedback}`;
     return { ...save, gameplay: { ...state, challenge: { ...challenge, step, score, streak, bestStreak, mistakes, timingScore, timingHits }, log: [...state.log, feedback].slice(-8) } };
   }
   const noteAccuracy = Math.round((score / challenge.pattern.length) * 100);
