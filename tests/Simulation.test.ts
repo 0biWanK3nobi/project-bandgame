@@ -377,6 +377,19 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(save).ownedInstruments).not.toContain('guitar-entry');
   });
 
+  it('keeps album-release fame rewards compatible with save validation above the routine daily cap', () => {
+    const base = createCareer();
+    const state = getSimulation(base);
+    const tracks = [1,2,3].map((n) => ({ id: 'album-track-' + n, title: 'Faixa ' + n, theme: 'Cidade', quality: 100, recorded: true, recordingType: 'Album' as const }));
+    const ready = { ...base, cash: 50000, gameplay: { ...state, currentLocation: 'studio' as const, songs: tracks } };
+    const released = releaseAlbum(ready, 'Disco de Teste');
+    expect(getSimulation(released).fameEarnedToday).toBeGreaterThan(80);
+    const storage = new MemoryStorage();
+    const service = new SaveService(storage);
+    service.saveSlot(released);
+    expect(service.getSlot(released.slotId)).not.toBeNull();
+  });
+
   it('uses fanbase size to increase single-release revenue', () => {
     const base = createCareer();
     const state = getSimulation(base);
