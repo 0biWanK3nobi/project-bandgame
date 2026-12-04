@@ -110,6 +110,37 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
   const validHistory=state.substanceHistory===undefined||(Array.isArray(state.substanceHistory)&&state.substanceHistory.length<=20&&state.substanceHistory.every(item=>!!item&&['energy-drink','alcohol','cannabis','stimulant'].includes(item.id)&&Number.isInteger(item.day)&&item.day>=1&&typeof item.label==='string'));
   const validAlbums=state.albums===undefined||(Array.isArray(state.albums)&&state.albums.length<=100&&state.albums.every(album=>!!album&&typeof album.id==='string'&&typeof album.title==='string'&&album.title.length<=40&&Array.isArray(album.trackIds)&&album.trackIds.length===3&&bounded(album.quality)&&typeof album.released==='boolean'));
   const validEquipment=state.ownedInstruments===undefined||(Array.isArray(state.ownedInstruments)&&state.ownedInstruments.length<=20&&state.ownedInstruments.every(id=>['guitar','bass','drums','keyboard','microphone'].includes(id)));
+  const validManager = state.manager === undefined || (
+    !!state.manager
+    && typeof state.manager.name === 'string' && state.manager.name.length <= 60
+    && typeof state.manager.agency === 'string' && state.manager.agency.length <= 80
+    && Number.isInteger(state.manager.hiredDay) && state.manager.hiredDay >= 1
+    && bounded(state.manager.trust)
+    && Array.isArray(state.manager.offers) && state.manager.offers.length <= 16
+    && state.manager.offers.every((offer) => !!offer
+      && typeof offer.id === 'string' && offer.id.length <= 100
+      && ['interview','radio','showcase','private-event','record-label','distribution','festival','sponsorship','tour','collaboration','advertising'].includes(offer.type)
+      && typeof offer.title === 'string' && offer.title.length <= 120
+      && typeof offer.source === 'string' && offer.source.length <= 100
+      && typeof offer.description === 'string' && offer.description.length <= 500
+      && typeof offer.terms === 'string' && offer.terms.length <= 500
+      && Number.isInteger(offer.createdDay) && offer.createdDay >= 1
+      && Number.isInteger(offer.expiresDay) && offer.expiresDay >= offer.createdDay
+      && ['pending','active','completed','declined','expired'].includes(offer.status)
+      && Number.isInteger(offer.cashReward) && offer.cashReward >= 0 && offer.cashReward <= 100000
+      && Number.isInteger(offer.fameReward) && offer.fameReward >= 0 && offer.fameReward <= 10000
+      && Number.isInteger(offer.weeklyPayout) && offer.weeklyPayout >= 0 && offer.weeklyPayout <= 100000
+      && Number.isInteger(offer.commissionPercent) && offer.commissionPercent >= 0 && offer.commissionPercent <= 40
+      && Number.isInteger(offer.durationDays) && offer.durationDays >= 0 && offer.durationDays <= 365
+      && Number.isInteger(offer.requiredShows) && offer.requiredShows >= 0 && offer.requiredShows <= 20
+      && Number.isInteger(offer.completedShows) && offer.completedShows >= 0 && offer.completedShows <= offer.requiredShows)
+    && Number.isInteger(state.manager.nextOfferDay) && state.manager.nextOfferDay >= 1
+    && Number.isInteger(state.manager.lastProcessedDay) && state.manager.lastProcessedDay >= 1
+    && Number.isInteger(state.manager.lastMaintenanceDay) && state.manager.lastMaintenanceDay >= 1
+    && typeof state.manager.maintenanceReport === 'string' && state.manager.maintenanceReport.length <= 500
+    && Number.isInteger(state.manager.completedDeals) && state.manager.completedDeals >= 0
+    && Number.isInteger(state.manager.declinedDeals) && state.manager.declinedDeals >= 0
+  );
   const validRomance = state.romance === undefined || (
     !!state.romance
     && Array.isArray(state.romance.bonds)
@@ -138,7 +169,7 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
       bond.characterId === state.romance!.partnerId && ['dating', 'serious'].includes(bond.status)
     ))
   );
-  return validHealth&&validLocation&&validCity&&validFame&&validHistory&&validAlbums&&validEquipment&&validRomance&&state.version === 1 && bounded(state.energy) && bounded(state.mood)
+  return validHealth&&validLocation&&validCity&&validFame&&validHistory&&validAlbums&&validEquipment&&validRomance&&validManager&&state.version === 1 && bounded(state.energy) && bounded(state.mood)
     && bounded(state.chemistry) && bounded(state.musicianship)
     && bounded(state.songwriting) && bounded(state.production)
     && (state.activityCount === undefined || (Number.isInteger(state.activityCount) && state.activityCount >= 0))
