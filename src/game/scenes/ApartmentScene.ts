@@ -327,16 +327,15 @@ export class ApartmentScene extends Phaser.Scene {
 
 
   private openSubstanceMenu(): void {
-    const options = [{id:'energy-drink',label:'ENERGÉTICO'},{id:'alcohol',label:'BEBIDA ALCOÓLICA'},{id:'cannabis',label:'CANNABIS'},{id:'stimulant',label:'ESTIMULANTE'}];
-    const overlay=this.add.container(0,0).setScrollFactor(0).setDepth(1200), cx=this.scale.width/2, cy=this.scale.height/2;
-    const bg=this.add.rectangle(cx,cy,this.scale.width,this.scale.height,0x080b0d,.8).setInteractive(); bg.on('pointerdown',()=>undefined); overlay.add(bg);
-    const panel=this.add.rectangle(cx,cy,310,170,0x202629,.98).setStrokeStyle(2,0xd0a36e).setInteractive(); panel.on('pointerdown',()=>undefined); overlay.add(panel);
+    const options=[{id:'energy-drink',label:'ENERGÉTICO'},{id:'alcohol',label:'BEBIDA ALCOÓLICA'},{id:'cannabis',label:'CANNABIS'},{id:'stimulant',label:'ESTIMULANTE'}];
+    const overlay=this.add.container(0,0).setScrollFactor(0).setDepth(1200),cx=this.scale.width/2,cy=this.scale.height/2;
+    const bg=this.add.rectangle(cx,cy,this.scale.width,this.scale.height,0x080b0d,.8).setInteractive();bg.on('pointerdown',()=>undefined);overlay.add(bg);
+    const panel=this.add.rectangle(cx,cy,310,170,0x202629,.98).setStrokeStyle(2,0xd0a36e).setInteractive();panel.on('pointerdown',()=>undefined);overlay.add(panel);
     overlay.add(this.add.text(cx-138,cy-68,'CONSUMO / ROLEPLAY',{fontFamily:'monospace',fontSize:'10px',color:'#e7bb85'}));
-    options.forEach((item,index)=>{ const button=this.add.text(cx-125+(index%2)*130,cy-24+Math.floor(index/2)*42,item.label,{fontFamily:'monospace',fontSize:'8px',color:'#e8decc',backgroundColor:'#30383a',padding:{x:7,y:8}}).setInteractive({useHandCursor:true});
-      button.on('pointerdown',()=>{ const next=consumeSubstance(this.save,item.id); if(next===this.save){this.showMessage('Ação indisponível neste momento.');return;} try{this.save=this.saves.updateCareer(next); const state=getSimulation(this.save); this.state.energy=state.energy; this.state.mood=state.mood; overlay.destroy(true); this.refreshHud(); this.showMessage('Consumo registrado. Os efeitos de saúde foram aplicados.');}catch(error){this.showMessage(error instanceof Error?error.message:'Falha ao salvar.');} }); overlay.add(button); });
-    const close=this.add.text(cx+135,cy-68,'FECHAR ×',{fontFamily:'monospace',fontSize:'8px',color:'#f0d8ba'}).setOrigin(1,0).setInteractive({useHandCursor:true}); close.on('pointerdown',()=>overlay.destroy(true)); overlay.add(close);
+    options.forEach((item,index)=>{const button=this.add.text(cx-125+(index%2)*130,cy-24+Math.floor(index/2)*42,item.label,{fontFamily:'monospace',fontSize:'8px',color:'#e8decc',backgroundColor:'#30383a',padding:{x:7,y:8}}).setInteractive({useHandCursor:true});
+      button.on('pointerdown',()=>{const next=consumeSubstance(this.save,item.id);if(next===this.save){this.showMessage('Ação indisponível neste momento.');return;}try{this.save=this.saves.updateCareer(next);const state=getSimulation(this.save);this.state.energy=state.energy;this.state.mood=state.mood;overlay.destroy(true);this.refreshHud();this.showMessage('Consumo registrado. Os efeitos de saúde foram aplicados.');}catch(error){this.showMessage(error instanceof Error?error.message:'Falha ao salvar.');}});overlay.add(button);});
+    const close=this.add.text(cx+135,cy-68,'FECHAR ×',{fontFamily:'monospace',fontSize:'8px',color:'#f0d8ba'}).setOrigin(1,0).setInteractive({useHandCursor:true});close.on('pointerdown',()=>overlay.destroy(true));overlay.add(close);
   }
-
   private openWardrobe(): void {
     const overlay = this.add.container(0, 0).setScrollFactor(0).setDepth(1200);
     const centerX = this.scale.width / 2;
