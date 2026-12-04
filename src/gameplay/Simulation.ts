@@ -43,10 +43,10 @@ export function getSimulation(save: CareerSave): BandSimulationState {
     currentCity: ['hometown', 'porto-vesper', 'serra-brava'].includes(state.currentCity ?? '') ? state.currentCity : 'hometown',
     fame: Number.isFinite(state.fame) ? Math.max(0, Math.floor(state.fame ?? 0)) : 0,
     fameDay: Number.isInteger(state.fameDay) && (state.fameDay ?? 0) >= 1 ? state.fameDay : save.day,
-    fameEarnedToday: Number.isFinite(state.fameEarnedToday) ? Math.max(0, Math.min(10000, Math.floor(state.fameEarnedToday ?? 0))) : 0,
+    fameEarnedToday: Number.isFinite(state.fameEarnedToday) ? Math.max(0, Math.floor(state.fameEarnedToday ?? 0)) : 0,
     fans: Number.isFinite(state.fans) ? Math.max(0, Math.min(100000000, Math.floor(state.fans ?? 0))) : 0,
     fansDay: Number.isInteger(state.fansDay) && state.fansDay === save.day ? state.fansDay : save.day,
-    fansEarnedToday: state.fansDay === save.day && Number.isFinite(state.fansEarnedToday) ? Math.max(0, Math.min(250, Math.floor(state.fansEarnedToday ?? 0))) : 0,
+    fansEarnedToday: state.fansDay === save.day && Number.isFinite(state.fansEarnedToday) ? Math.max(0, Math.floor(state.fansEarnedToday ?? 0)) : 0,
     health: (() => {
       const raw = { ...INITIAL_HEALTH, ...(state.health ?? {}) };
       const bounded = (value: number, fallback: number) => Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : fallback;
@@ -127,11 +127,10 @@ export function getShowEconomics(state: BandSimulationState, performanceScore = 
   return { level, cacheMin, cacheMax, cache, capacity: venue.capacity, expectedAttendance, ticketPrice: venue.ticketPrice, boxOffice, bandShare, total: cache + bandShare };
 }
 
-function awardFans(state: BandSimulationState, amount: number, day: number, source: string): BandSimulationState {
+export function awardFans(state: BandSimulationState, amount: number, day: number, source: string): BandSimulationState {
   const currentDay = state.fansDay ?? day;
   const earnedToday = currentDay === day ? (state.fansEarnedToday ?? 0) : 0;
-  const remaining = Math.max(0, 250 - earnedToday);
-  const gained = Math.min(remaining, Math.max(0, Math.round(Number.isFinite(amount) ? amount : 0)));
+  const gained = Math.max(0, Math.round(Number.isFinite(amount) ? amount : 0));
   if (!gained) return { ...state, fansDay: day, fansEarnedToday: earnedToday };
   return pushLog({ ...state, fans: Math.min(100000000, (state.fans ?? 0) + gained), fansDay: day, fansEarnedToday: earnedToday + gained }, '+' + gained.toLocaleString('pt-BR') + ' fãs · ' + source + '.');
 }
@@ -208,7 +207,9 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
   }
   if (activity === 'rest') {
     state = pushLog({ ...state, energy: Math.min(100, state.energy + 28), mood: Math.min(100, state.mood + 5) }, 'Você descansou e recuperou parte da energia.');
-    return spendTime({ ...save, cash: save.cash }, state, 120);
+    const clock = save.apartment?.clockMinutes ?? DEFAULT_APARTMENT_STATE.clockMinutes;
+    const minutesUntilMorning = 1440 - clock + 7 * 60;
+    return spendTime({ ...save, cash: save.cash }, state, minutesUntilMorning);
   }
   if (activity === 'socialize') {
     state = pushLog({ ...state, mood: Math.min(100, state.mood + 8), chemistry: Math.min(100, state.chemistry + 5) }, 'Uma conversa ajudou a aliviar a pressão e fortalecer a sintonia.');
