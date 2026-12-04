@@ -1,3 +1,4 @@
+import type Phaser from 'phaser';
 import { MenuApp } from './ui/MenuApp';
 import { createBrowserSaveService } from './services/SaveService';
 import { GAME_EVENTS, SCENE_KEYS } from './game/SceneKeys';
@@ -15,7 +16,7 @@ if (!appRoot) {
 
 // The career simulator is DOM/TypeScript driven. Phaser is loaded only when
 // the player explicitly opens the legacy interactive apartment.
-let game: import('phaser').Game | null = null;
+let game: Phaser.Game | null = null;
 let gameInitialization: Promise<import('phaser').Game> | null = null;
 
 const menu = new MenuApp(appRoot);
