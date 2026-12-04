@@ -43,7 +43,7 @@ export function getSimulation(save: CareerSave): BandSimulationState {
     currentCity: ['hometown', 'porto-vesper', 'serra-brava'].includes(state.currentCity ?? '') ? state.currentCity : 'hometown',
     fame: Number.isFinite(state.fame) ? Math.max(0, Math.floor(state.fame ?? 0)) : 0,
     fameDay: Number.isInteger(state.fameDay) && (state.fameDay ?? 0) >= 1 ? state.fameDay : save.day,
-    fameEarnedToday: Number.isFinite(state.fameEarnedToday) ? Math.max(0, Math.min(1000, Math.floor(state.fameEarnedToday ?? 0))) : 0,
+    fameEarnedToday: Number.isFinite(state.fameEarnedToday) ? Math.max(0, Math.min(10000, Math.floor(state.fameEarnedToday ?? 0))) : 0,
     fans: Number.isFinite(state.fans) ? Math.max(0, Math.min(100000000, Math.floor(state.fans ?? 0))) : 0,
     fansDay: Number.isInteger(state.fansDay) && state.fansDay === save.day ? state.fansDay : save.day,
     fansEarnedToday: state.fansDay === save.day && Number.isFinite(state.fansEarnedToday) ? Math.max(0, Math.min(250, Math.floor(state.fansEarnedToday ?? 0))) : 0,
@@ -114,10 +114,13 @@ export function getShowEconomics(state: BandSimulationState, performanceScore = 
   const band = SHOW_CACHES[Math.max(0, Math.min(SHOW_CACHES.length - 1, level - 1))];
   const venue = SHOW_VENUES[state.currentCity ?? 'hometown'] ?? SHOW_VENUES.hometown;
   const market = venue.marketMultiplier;
-  const scoreFactor = Math.max(0, Math.min(100, performanceScore)) / 100;
+  const safeScore = Number.isFinite(performanceScore) ? Math.max(0, Math.min(100, performanceScore)) : 75;
+  const scoreFactor = safeScore / 100;
   const cacheMin = Math.round(band.min * market);
   const cacheMax = Math.round(band.max * market);
-  const expectedAttendance = Math.min(venue.capacity, Math.max(5, Math.round((state.fans ?? 0) * 0.06 + (state.fame ?? 0) * 0.02 + 5)));
+  const fans = Number.isFinite(state.fans) ? Math.max(0, state.fans ?? 0) : 0;
+  const fame = Number.isFinite(state.fame) ? Math.max(0, state.fame ?? 0) : 0;
+  const expectedAttendance = Math.min(venue.capacity, Math.max(5, Math.round(fans * 0.06 + fame * 0.02 + 5)));
   const boxOffice = expectedAttendance * venue.ticketPrice;
   const bandShare = Math.round(boxOffice * 0.15);
   const cache = Math.round((cacheMin + (cacheMax - cacheMin) * scoreFactor));
@@ -285,7 +288,7 @@ export function playRhythmNote(save: CareerSave, note: string, timingQuality = 1
   const economics = getShowEconomics(fameState, finalScore);
   const audienceFans = Math.max(1, Math.round(finalScore * 0.12 + economics.expectedAttendance * 0.08 + economics.level * 2));
   const audienceState = awardFans(fameState, audienceFans, updated.day, 'novos espectadores no show');
-  const paid = recordManagerShow({ ...updated, gameplay: pushLog(audienceState, 'Porão / casa de shows: ' + economics.expectedAttendance + '/' + economics.capacity + ' pessoas · cachê R$ ' + economics.cache.toLocaleString('pt-BR') + ' + participação de 15% na bilheteria (R$ ' + economics.bandShare.toLocaleString('pt-BR') + ').'), reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + economics.total });
+  const paid = recordManagerShow({ ...updated, gameplay: pushLog(audienceState, 'Público estimado da apresentação: ' + economics.expectedAttendance + '/' + economics.capacity + ' pessoas · cachê R$ ' + economics.cache.toLocaleString('pt-BR') + ' + participação de 15% na bilheteria (R$ ' + economics.bandShare.toLocaleString('pt-BR') + ').'), reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + economics.total });
   return paid;
 }
 
