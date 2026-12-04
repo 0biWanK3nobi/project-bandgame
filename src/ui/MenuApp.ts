@@ -15,7 +15,7 @@ import { renderCareerMap } from './CareerMap';
 import type { OpenPeepsAppearance } from '../data/types';
 import { KENNEY_ASSET_URLS, renderKenneyPrompt } from './KenneyAssets';
 import { GAME_EVENTS } from '../game/SceneKeys';
-import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, chooseSongTitle, recruitMember, interactWithMember, resolveBandEvent, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum, type Activity } from '../gameplay/Simulation';
+import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, chooseSongTitle, recruitMember, interactWithMember, resolveBandEvent, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, releaseAlbum, releaseDemo, releaseSingle, type Activity } from '../gameplay/Simulation';
 import { renderTextCareer } from './TextCareerScreen';
 import { travelToCity } from '../gameplay/FameSystem';
 import { respondToManagerOffer } from '../gameplay/ManagerSystem';
@@ -353,6 +353,9 @@ export class MenuApp {
       }
       case 'consume': { if (this.activeSlot) { const save=this.saves.getSlot(this.activeSlot); if(save) this.saves.updateCareer(consumeSubstance(save,target.dataset.value??'')); } break; }
       case 'buy-instrument': { if (this.activeSlot) { const save=this.saves.getSlot(this.activeSlot); if(save) this.saves.updateCareer(buyInstrument(save,target.dataset.value??'')); } break; }
+      case 'sell-instrument': { if(this.activeSlot){const save=this.saves.getSlot(this.activeSlot);if(save)this.saves.updateCareer(sellInstrument(save,target.dataset.value??''));}break; }
+      case 'release-demo': { if(this.activeSlot){const save=this.saves.getSlot(this.activeSlot);if(save)this.saves.updateCareer(releaseDemo(save,target.dataset.value??''));}break; }
+      case 'release-single': { if(this.activeSlot){const save=this.saves.getSlot(this.activeSlot);if(save)this.saves.updateCareer(releaseSingle(save,target.dataset.value??''));}break; }
       case 'release-album': { if (this.activeSlot) { const save=this.saves.getSlot(this.activeSlot); if(save) this.saves.updateCareer(releaseAlbum(save,window.prompt('Nome do álbum:')??'')); } break; }
       case 'visit-place': { if (this.activeSlot) { const save=this.saves.getSlot(this.activeSlot); const map:Record<string,string>={home:'apartment','music-shop':'music-shop',rehearsal:'rehearsal',venue:'venue',studio:'studio','record-store':'record-store'}; const destination=map[target.dataset.place??'']; if(save&&destination){this.saves.updateCareer(travelToLocation(save,destination));this.screen='career';} } break; }
       case 'career-map': this.selectedMapPlace = 'home'; this.mapFilter = 'all'; this.screen = 'map'; break;
