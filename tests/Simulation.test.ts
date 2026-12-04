@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SaveService, type StorageLike } from '../src/services/SaveService';
 import type { CharacterProfile } from '../src/data/types';
-import { beginActivity, chooseSongTheme, finishRecording, getSimulation, playRhythmNote } from '../src/gameplay/Simulation';
+import { beginActivity, chooseSongTheme, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote } from '../src/gameplay/Simulation';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
