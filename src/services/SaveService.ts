@@ -83,13 +83,13 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
     && Number.isInteger(state.challenge.score) && state.challenge.score >= 0
     && (state.challenge.pattern === undefined || (Array.isArray(state.challenge.pattern)
       && state.challenge.pattern.length <= 12 && state.challenge.pattern.every((note) => ['E', 'A', 'D', 'G'].includes(note)))));
-  const validMembers = Array.isArray(state.members) && state.members.length <= 3 && state.members.every((member) =>
+  const validMembers = state.members === undefined || (Array.isArray(state.members) && state.members.length <= 3 && state.members.every((member) =>
     !!member && typeof member.id === 'string' && member.id.length <= 80
       && typeof member.name === 'string' && member.name.length <= 40
       && typeof member.instrument === 'string' && member.instrument.length <= 40
       && ['criativo', 'disciplinado', 'ambicioso', 'tranquilo'].includes(member.trait)
-      && bounded(member.skill) && bounded(member.bond));
-  const validEvent = state.pendingEvent === null || (!!state.pendingEvent
+      && bounded(member.skill) && bounded(member.bond)));
+  const validEvent = state.pendingEvent === undefined || state.pendingEvent === null || (!!state.pendingEvent
     && typeof state.pendingEvent.id === 'string'
     && ['creative-disagreement', 'schedule-pressure', 'new-idea'].includes(state.pendingEvent.kind)
     && typeof state.pendingEvent.title === 'string' && state.pendingEvent.title.length <= 100
@@ -99,7 +99,7 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
   return state.version === 1 && bounded(state.energy) && bounded(state.mood)
     && bounded(state.chemistry) && bounded(state.musicianship)
     && bounded(state.songwriting) && bounded(state.production)
-    && Number.isInteger(state.activityCount) && state.activityCount >= 0
+    && (state.activityCount === undefined || (Number.isInteger(state.activityCount) && state.activityCount >= 0))
     && validSongs && validLog && validChallenge && validMembers && validEvent;
 }
 
