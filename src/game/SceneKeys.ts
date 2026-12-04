@@ -11,7 +11,8 @@ export const GAME_EVENTS = {
   SHUTDOWN: 'bandgame:shutdown',
   VIEWPORT_CHANGED: 'viewport:changed',
   MOTION_PREFERENCE_CHANGED: 'bandgame:motion-preference',
-  APARTMENT_EXIT: 'bandgame:apartment-exit'
+  APARTMENT_EXIT: 'bandgame:apartment-exit',
+  APARTMENT_MAP: 'bandgame:apartment-open-map'
 } as const;
 
 export type SceneKey = (typeof SCENE_KEYS)[keyof typeof SCENE_KEYS];
