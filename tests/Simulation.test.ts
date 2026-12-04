@@ -101,7 +101,7 @@ describe('text-driven band simulation', () => {
     const initial = createCareer();
     const poor = recruitMember({ ...initial, cash: 20 }, 'member-guitar');
     expect(getSimulation(poor).members).toHaveLength(0);
-    let full = initial;
+    let full = { ...initial, cash: 1000 };
     for (const id of ['member-guitar', 'member-bass', 'member-drums']) full = recruitMember(full, id);
     expect(getSimulation(recruitMember(full, 'member-keys')).members).toHaveLength(3);
   });
