@@ -25,7 +25,7 @@ O loop principal não depende de exploração livre nem de movimentação contí
 - **Repertório:** músicas criadas e gravadas permanecem no salvamento.
 - **Integrantes:** recrute até três músicos adicionais, com instrumento, traço de personalidade, habilidade e vínculo individual.
 - **Relacionamentos:** conversar, apoiar e praticar com integrantes altera vínculo, humor, sintonia e técnica.
-- **Eventos ramificados:** acontecimentos surgem após ciclos de atividade; escolhas afetam relações, energia, humor, composição e sintonia.
+- **Eventos ramificados:** acontecimentos surgem após ciclos de atividade; escolhas afetam relações, energia, humor, composição e sintonia. A tela de carreira apresenta o evento pendente e suas escolhas até a resolução.
 - **Persistência:** o estado da simulação é armazenado no slot de carreira existente, sem exigir migração destrutiva dos salvamentos antigos.
 - **Interface responsiva:** painel textual com atividades, indicadores, repertório e diário de carreira.
 - **Apartamento da banda:** cenário estático com ações clicáveis na tela; não há personagem controlável, exploração livre, colisões ou interação por proximidade.
