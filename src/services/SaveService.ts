@@ -100,7 +100,13 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
     && typeof state.pendingEvent.description === 'string' && state.pendingEvent.description.length <= 300
     && Array.isArray(state.pendingEvent.choices) && state.pendingEvent.choices.length === 2
     && state.pendingEvent.choices.every((choice) => typeof choice.id === 'string' && typeof choice.label === 'string'));
-  return state.version === 1 && bounded(state.energy) && bounded(state.mood)
+  const h=state.health;
+  const validHealth=h===undefined||(!!h&&bounded(h.physical)&&bounded(h.mental)&&bounded(h.dependency)&&bounded(h.intoxication)&&bounded(h.coordination)&&Number.isInteger(h.lastUseDay)&&h.lastUseDay!>=0);
+  const validLocation=state.currentLocation===undefined||['apartment','rehearsal','studio','venue','music-shop','record-store'].includes(state.currentLocation);
+  const validHistory=state.substanceHistory===undefined||(Array.isArray(state.substanceHistory)&&state.substanceHistory.length<=20&&state.substanceHistory.every(item=>!!item&&['energy-drink','alcohol','cannabis','stimulant'].includes(item.id)&&Number.isInteger(item.day)&&item.day>=1&&typeof item.label==='string'));
+  const validAlbums=state.albums===undefined||(Array.isArray(state.albums)&&state.albums.length<=100&&state.albums.every(album=>!!album&&typeof album.id==='string'&&typeof album.title==='string'&&album.title.length<=40&&Array.isArray(album.trackIds)&&album.trackIds.length===3&&bounded(album.quality)&&typeof album.released==='boolean'));
+  const validEquipment=state.ownedInstruments===undefined||(Array.isArray(state.ownedInstruments)&&state.ownedInstruments.length<=20&&state.ownedInstruments.every(id=>['guitar','bass','drums','keyboard','microphone'].includes(id)));
+  return validHealth&&validLocation&&validHistory&&validAlbums&&validEquipment&&state.version === 1 && bounded(state.energy) && bounded(state.mood)
     && bounded(state.chemistry) && bounded(state.musicianship)
     && bounded(state.songwriting) && bounded(state.production)
     && (state.activityCount === undefined || (Number.isInteger(state.activityCount) && state.activityCount >= 0))
