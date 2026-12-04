@@ -17,6 +17,7 @@ import { KENNEY_ASSET_URLS, renderKenneyPrompt } from './KenneyAssets';
 import { GAME_EVENTS } from '../game/SceneKeys';
 import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, recruitMember, interactWithMember, resolveBandEvent, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum, interactWithRomance, type Activity } from '../gameplay/Simulation';
 import { renderTextCareer } from './TextCareerScreen';
+import { travelToCity } from '../gameplay/FameSystem';
 
 type Screen = 'home' | 'new-career' | 'load' | 'character' | 'career' | 'map' | 'settings' | 'credits';
 
@@ -351,6 +352,7 @@ export class MenuApp {
       case 'map-back': this.screen = 'career'; break;
       case 'map-place': this.selectedMapPlace = target.dataset.place ?? 'home'; break;
       case 'map-filter': this.mapFilter = target.dataset.filter ?? 'all'; break;
+      case 'map-city': { if (this.activeSlot) { const save = this.saves.getSlot(this.activeSlot); if (save) { this.saves.updateCareer(travelToCity(save, target.dataset.city ?? '')); this.selectedMapPlace = 'home'; this.mapFilter = 'all'; } } break; }
       case 'settings': this.screen = 'settings'; break;
       case 'credits': this.screen = 'credits'; break;
       case 'continue': {
