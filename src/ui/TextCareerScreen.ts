@@ -31,6 +31,7 @@ export function renderTextCareer(save: CareerSave): string {
       <section class="sim-vitals">
         ${[['ENERGIA',state.energy],['HUMOR',state.mood],['SINTONIA',state.chemistry],['TÉCNICA',state.musicianship]].map(([label,value]) => `<div class="sim-vital"><div><small>${label}</small><b>${value}%</b></div><span><i style="width:${value}%"></i></span></div>`).join('')}
       </section>
+      ${eventPanel}
       ${challengePanel}
       <div class="sim-main-grid">
         <section class="sim-panel sim-activities"><div class="sim-panel-heading"><div><p class="sim-kicker">ROTINA DA BANDA</p><h2>O que fazer agora?</h2></div><span>ESCOLHA UMA ATIVIDADE</span></div>
