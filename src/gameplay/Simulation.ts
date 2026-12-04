@@ -85,6 +85,7 @@ export function getSimulation(save: CareerSave): BandSimulationState {
     pendingEvent: state.pendingEvent ?? null,
     log: Array.isArray(state.log) ? state.log.slice(-8) : []
   };
+  normalized.instrumentInventory = normalized.instrumentInventory ?? [];
   normalized.ownedInstruments = normalized.instrumentInventory.map(item => item.id);
   return ensureBandManager(normalized, save.day);
 }
