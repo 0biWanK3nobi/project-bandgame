@@ -29,6 +29,14 @@ const handleApartmentExit = (): void => {
   game.scene.run(SCENE_KEYS.ATMOSPHERE);
 };
 
+const handleApartmentMap = (): void => {
+  if (!game) return;
+  game.scene.stop(SCENE_KEYS.APARTMENT);
+  document.body.classList.remove('apartment-active');
+  menu.showCareerMapAfterApartment();
+  game.scene.run(SCENE_KEYS.ATMOSPHERE);
+};
+
 async function getApartmentGame(): Promise<import('phaser').Game> {
   if (game) return game;
   if (gameInitialization) return gameInitialization;
@@ -45,6 +53,7 @@ async function getApartmentGame(): Promise<import('phaser').Game> {
     });
     game = instance;
     instance.events.on(GAME_EVENTS.APARTMENT_EXIT, handleApartmentExit);
+    instance.events.on(GAME_EVENTS.APARTMENT_MAP, handleApartmentMap);
     return instance;
   })();
 
@@ -85,6 +94,7 @@ window.addEventListener('beforeunload', () => {
   window.removeEventListener('bandgame:open-apartment', openApartment);
   if (game) {
     game.events.off(GAME_EVENTS.APARTMENT_EXIT, handleApartmentExit);
+    game.events.off(GAME_EVENTS.APARTMENT_MAP, handleApartmentMap);
     game.destroy(true);
     game = null;
   }
