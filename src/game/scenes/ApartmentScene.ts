@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEFAULT_APARTMENT_STATE, type ApartmentState, type CareerSave } from '../../data/types';
+import { DEFAULT_OPEN_PEEPS_APPEARANCE } from '../../data/appearance';
 import { createBrowserSaveService, type SaveService } from '../../services/SaveService';
 import { GAME_EVENTS, SCENE_KEYS } from '../SceneKeys';
 import { APARTMENT_FURNITURE_FRAMES } from './ApartmentAssets';
@@ -216,7 +217,7 @@ export class ApartmentScene extends Phaser.Scene {
     this.addHotspot('Abrir geladeira', 12 * TILE + 8, 5 * TILE, () => this.snack());
     this.addHotspot('Preparar uma refeição', 17 * TILE, 5 * TILE, () => this.cook());
     this.addHotspot('Dormir e começar outro dia', 3 * TILE + 8, 16 * TILE, () => this.sleep());
-    this.addHotspot('Consultar guarda-roupa', 7 * TILE + 8, 18 * TILE, () => this.showMessage('O guarda-roupa será conectado à personalização de roupas da carreira.'));
+    this.addHotspot('Consultar guarda-roupa', 7 * TILE + 8, 18 * TILE, () => this.openWardrobe());
     this.addHotspot('Compor ao piano', 22 * TILE + 4, 14 * TILE + 8, () => this.compose());
     this.addHotspot('Praticar guitarra', 27 * TILE + 12, 14 * TILE + 8, () => this.practice());
     this.addHotspot('Ensaiar na bateria', 27 * TILE + 12, 16 * TILE + 8, () => this.jam());
@@ -335,6 +336,56 @@ export class ApartmentScene extends Phaser.Scene {
   private openCareerMap(): void {
     this.persist();
     this.game.events.emit(GAME_EVENTS.APARTMENT_MAP);
+  }
+
+  private openWardrobe(): void {
+    const overlay = this.add.container(0, 0).setScrollFactor(0).setDepth(1200);
+    const centerX = this.scale.width / 2;
+    const centerY = this.scale.height / 2;
+    overlay.add(this.add.rectangle(centerX, centerY, this.scale.width, this.scale.height, 0x080b0d, .78));
+    overlay.add(this.add.rectangle(centerX, centerY, 320, 176, 0x202629, .98).setStrokeStyle(2, 0xd0a36e));
+    overlay.add(this.add.text(centerX - 140, centerY - 68, 'GUARDA-ROUPA', {
+      fontFamily: 'monospace', fontSize: '12px', color: '#e7bb85', fontStyle: 'bold'
+    }));
+    overlay.add(this.add.text(centerX - 140, centerY - 42, 'Escolha a cor da roupa de palco', {
+      fontFamily: 'monospace', fontSize: '8px', color: '#e8decc'
+    }));
+    const options = [
+      { label: 'AZUL', color: '#304f78' },
+      { label: 'VINHO', color: '#7b3e49' },
+      { label: 'VERDE', color: '#526b4f' },
+      { label: 'VIOLETA', color: '#66507f' },
+      { label: 'OCRE', color: '#8b7956' }
+    ];
+    options.forEach((option, index) => {
+      const x = centerX - 112 + index * 56;
+      const swatch = this.add.rectangle(x, centerY + 4, 38, 38, Number.parseInt(option.color.slice(1), 16))
+        .setStrokeStyle(2, 0xe8decc).setInteractive({ useHandCursor: true });
+      const label = this.add.text(x, centerY + 34, option.label, {
+        fontFamily: 'monospace', fontSize: '6px', color: '#e8decc'
+      }).setOrigin(.5);
+      swatch.on('pointerdown', () => {
+        const current = this.save.character.appearance ?? DEFAULT_OPEN_PEEPS_APPEARANCE;
+        this.save.character = {
+          ...this.save.character,
+          appearance: { ...current, clothingColor: option.color }
+        };
+        try {
+          this.persist();
+          overlay.destroy(true);
+          this.showMessage('Roupa de palco atualizada: ' + option.label + '.');
+        } catch (error) {
+          this.showMessage(error instanceof Error ? error.message : 'Não foi possível salvar a roupa.');
+        }
+      });
+      overlay.add([swatch, label]);
+    });
+    const close = this.add.text(centerX + 137, centerY - 69, 'FECHAR  ×', {
+      fontFamily: 'monospace', fontSize: '8px', color: '#f0d8ba',
+      backgroundColor: '#3a3030', padding: { x: 5, y: 4 }
+    }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
+    close.on('pointerdown', () => overlay.destroy(true));
+    overlay.add(close);
   }
 
   private changeTime(minutes: number): void {
