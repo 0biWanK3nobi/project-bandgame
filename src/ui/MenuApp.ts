@@ -337,7 +337,9 @@ export class MenuApp {
           const save = this.saves.getSlot(this.activeSlot);
           const characterId = target.dataset.character ?? '';
           const romanceAction = target.dataset.value ?? '';
-          if (save) this.saves.updateCareer(interactWithRomance(save, characterId, romanceAction));
+          if (save && (romanceAction !== 'breakup' || window.confirm('Terminar o relacionamento? Esta decisão ficará registrada na carreira.'))) {
+            this.saves.updateCareer(interactWithRomance(save, characterId, romanceAction));
+          }
         }
         break;
       }
