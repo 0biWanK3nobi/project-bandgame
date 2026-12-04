@@ -406,7 +406,7 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(save).ownedInstruments).not.toContain('guitar-entry');
   });
 
-  it('keeps album-release fame rewards compatible with save validation above the routine daily cap', () => {
+  it('keeps large album-release fame rewards compatible with save validation', () => {
     const base = createCareer();
     const state = getSimulation(base);
     const tracks = [1,2,3].map((n) => ({ id: 'album-track-' + n, title: 'Faixa ' + n, theme: 'Cidade', quality: 100, recorded: true, recordingType: 'Album' as const }));
@@ -464,7 +464,7 @@ describe('text-driven band simulation', () => {
     expect(getProductionGrade(0)).toBe('E');
   });
 
-  it('keeps album launch fame above the daily activity cap', () => {
+  it('awards the full album launch fame reward', () => {
     const base=createCareer();
     const state=getSimulation(base);
     const ready={...base,cash:12000,gameplay:{...state,currentLocation:'studio' as const,fame:400,fameDay:base.day,fameEarnedToday:80,songs:[
