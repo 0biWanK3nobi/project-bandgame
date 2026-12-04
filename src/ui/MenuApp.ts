@@ -15,7 +15,7 @@ import { renderCareerMap } from './CareerMap';
 import type { OpenPeepsAppearance } from '../data/types';
 import { KENNEY_ASSET_URLS, renderKenneyPrompt } from './KenneyAssets';
 import { GAME_EVENTS } from '../game/SceneKeys';
-import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, recruitMember, interactWithMember, resolveBandEvent, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum, type Activity } from '../gameplay/Simulation';
+import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, chooseSongTitle, recruitMember, interactWithMember, resolveBandEvent, travelToLocation, consumeSubstance, buyInstrument, releaseAlbum, type Activity } from '../gameplay/Simulation';
 import { renderTextCareer } from './TextCareerScreen';
 
 type Screen = 'home' | 'new-career' | 'load' | 'character' | 'career' | 'map' | 'settings' | 'credits';
@@ -297,6 +297,23 @@ export class MenuApp {
         if (this.activeSlot) {
           const save = this.saves.getSlot(this.activeSlot);
           if (save) this.saves.updateCareer(chooseSongTheme(save, target.dataset.value ?? ''));
+        }
+        break;
+      }
+      case 'sim-song-title': {
+        if (this.activeSlot) {
+          const save = this.saves.getSlot(this.activeSlot);
+          if (save) this.saves.updateCareer(chooseSongTitle(save, target.dataset.value ?? ''));
+        }
+        break;
+      }
+      case 'sim-custom-title': {
+        if (this.activeSlot) {
+          const save = this.saves.getSlot(this.activeSlot);
+          if (save) {
+            const title = window.prompt('Nome da música (até 80 caracteres):');
+            if (title !== null) this.saves.updateCareer(chooseSongTitle(save, title));
+          }
         }
         break;
       }
