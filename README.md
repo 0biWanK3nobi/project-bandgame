@@ -19,8 +19,8 @@ O loop principal não depende de exploração livre nem de movimentação contí
 - **Simulação textual:** estado de carreira persistente e registro dos últimos acontecimentos.
 - **Rotina:** ensaio, composição, socialização e descanso no apartamento; gravação e apresentações ficam restritas aos locais profissionais adequados.
 - **Minigame de ritmo e palco:** sequências progressivas, acertos, erros, combo, quebra de sequência, melhor combo e nota final por desempenho. A precisão combina acerto de notas e regularidade temporal entre toques, com janela de cadência de 500 ms e tolerância gradual. Ensaios e shows usam padrões de comprimentos diferentes, com desafios maiores conforme a técnica evolui.
-- **Composição em três etapas:** tema, arquitetura do arranjo e identidade do refrão. As decisões são combinadas para determinar a qualidade inicial e ficam registradas no repertório.
-- **Gravação em três etapas:** balanço entre voz e instrumentos, tratamento de efeitos e masterização. A combinação das escolhas altera a qualidade final e fica registrada na faixa.
+- **Composição em quatro etapas:** tema, arquitetura do arranjo, identidade musical e título. O jogador escolhe entre sugestões coerentes com o tema ou escreve um nome próprio; títulos duplicados são recusados.
+- **Gravação em três etapas:** balanço entre voz e instrumentos, tratamento de efeitos e masterização. As etapas intermediárias agora são validadas e podem ser salvas sem invalidar a carreira. A combinação das escolhas altera a qualidade final e fica registrada na faixa.
 - **Progressão:** energia, humor, sintonia, técnica, composição, produção, dinheiro, reputação e calendário.
 - **Repertório:** músicas criadas e gravadas permanecem no salvamento.
 - **Integrantes:** recrute até três músicos adicionais, com instrumento, traço de personalidade, habilidade e vínculo individual.
@@ -28,7 +28,7 @@ O loop principal não depende de exploração livre nem de movimentação contí
 - **Eventos ramificados:** acontecimentos surgem após ciclos de atividade; escolhas afetam relações, energia, humor, composição e sintonia. A tela de carreira apresenta o evento pendente e suas escolhas até a resolução.
 - **Persistência:** o estado da simulação é armazenado no slot de carreira existente, sem exigir migração destrutiva dos salvamentos antigos.
 - **Interface responsiva:** painel textual com atividades, indicadores, repertório e diário de carreira.
-- **Apartamento da banda:** hub estático de rotina e interpretação de personagem, com descanso, ensaio, composição, socialização e consumo recreativo ficcional. Não há gravação profissional nem shows no apartamento.
+- **Apartamento da banda:** hub estático de rotina e interpretação de personagem, com descanso, ensaio, composição, socialização e consumo recreativo ficcional em locais compatíveis, incluindo apartamento, sala de ensaio, estúdio, bar e loja de discos. Não há gravação profissional nem shows no apartamento.
 - **Calendário unificado:** ações domésticas e atividades da carreira avançam o mesmo relógio, dia e tempo total; a virada de dia ao dormir é coberta por testes automatizados.
 - **Integração do apartamento:** ensaio, composição, gravação, mixagem, descanso e socialização encaminham para o mesmo estado e os mesmos desafios da simulação de carreira. Necessidades domésticas complementares são sincronizadas aos atributos de energia, humor e sintonia.
 - **Mapa e locais especializados:** viaje entre apartamento, sala de ensaio, estúdio, bar/palco, loja de instrumentos e loja de discos. Cada local expõe apenas suas atividades pertinentes.
@@ -51,7 +51,7 @@ O loop principal não depende de exploração livre nem de movimentação contí
 - Adicionar feedback audiovisual opcional, calibração de latência e níveis de dificuldade para o timing dos minigames sem comprometer acessibilidade e controles móveis.
 - Expandir calendário, compromissos, contratos, despesas e progressão de carreira.
 - Substituir nomes e eventos genéricos por conteúdo narrativo autoral quando definido pelo responsável pelo jogo.
-- Adicionar testes de integração para sequências de dias, integração apartamento-carreira e equilíbrio da economia.
+- Expandir a seleção de faixas, sessões de gravação por instrumento, tomadas alternativas e controle de orçamento de estúdio.\n- Adicionar testes de integração para sequências de dias, integração apartamento-carreira e equilíbrio da economia.
 - Realizar validação visual e de usabilidade em dispositivos móveis.
 
 ## Stack
