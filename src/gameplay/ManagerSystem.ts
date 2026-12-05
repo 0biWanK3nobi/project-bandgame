@@ -243,7 +243,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
           const fansReward = tierValue(reward.fans, progress);
           const reputationReward = tierValue(reward.reputation, progress);
           pool.push({ ...regularTour, cashReward, fameReward, fansReward, reputationReward,
-            terms: 'Ao aceitar, a turnê é simulada integralmente: o calendário avança três meses. Recompensas: R$ ' + cashReward.toLocaleString('pt-BR') + ', +' + fameReward.toLocaleString('pt-BR') + ' fama, +' + fansReward.toLocaleString('pt-BR') + ' fãs e +' + reputationReward + ' reputação. A banda retorna completamente esgotada.' });
+            terms: 'Ao aceitar, a turnê é simulada integralmente: o calendário avança cinco meses. Recompensas: R$ ' + cashReward.toLocaleString('pt-BR') + ', +' + fameReward.toLocaleString('pt-BR') + ' fama, +' + fansReward.toLocaleString('pt-BR') + ' fãs e +' + reputationReward + ' reputação. A banda retorna completamente esgotada.' });
         }
       }
       if (pool.length) {
