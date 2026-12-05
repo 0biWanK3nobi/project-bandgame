@@ -39,7 +39,7 @@ function getAlbumMonthlyRevenue(album: NonNullable<BandSimulationState['albums']
   const trackFactor = 0.85 + Math.min(0.45, (album.trackIds?.length ?? 3) * 0.05);
   const ageMonths = Math.max(0, Math.floor((day - (album.releaseDay ?? day)) / 30));
   const lifecycle = ageMonths <= 2 ? 1.35 : ageMonths <= 5 ? 1.15 : ageMonths <= 11 ? 1 : ageMonths <= 17 ? 0.82 : ageMonths <= 23 ? 0.65 : Math.max(0.2, 0.65 - (ageMonths - 23) * 0.018);
-  const promotion = day <= (album.promotionBoostUntilDay ?? 0) ? Math.max(1, album.promotionBoostMultiplier ?? 1) : 1;
+  const promotion = day >= (album.promotionBoostFromDay ?? 0) && day <= (album.promotionBoostUntilDay ?? 0) ? Math.max(1, album.promotionBoostMultiplier ?? 1) : 1;
   return Math.max(0, Math.round(base * popularity * trackFactor * lifecycle * promotion));
 }
 
@@ -139,7 +139,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
     const previousDate = getCalendarDate(day - 1);
     const currentDate = getCalendarDate(day);
     if (currentDate.month !== previousDate.month || currentDate.year !== previousDate.year) {
-      const albums = (state.albums ?? []).filter((album) => album.released);
+      const albums = (state.albums ?? []).filter((album) => album.released && (album.releaseDay ?? 0) <= day);
       if (albums.length) {
         const royalty = Math.min(35, (state.manager?.offers ?? []).filter((offer) => offer.status === 'active' && ['record-label','distribution'].includes(offer.type)).reduce((total, offer) => total + offer.commissionPercent, 0));
         const payouts = albums.map((album) => ({ album, amount: getAlbumMonthlyRevenue(album, state, day) }));
@@ -295,7 +295,7 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
     const earnedToday = nextState.fansDay === tourDay ? (nextState.fansEarnedToday ?? 0) : 0;
     if (offer.tourKind === 'album-release' && offer.tourAlbumId) {
       nextState = { ...nextState, albums: (nextState.albums ?? []).map((album) => album.id === offer.tourAlbumId
-        ? { ...album, promotionBoostUntilDay: tourDay + 90, promotionBoostMultiplier: 1.45 } : album) };
+        ? { ...album, promotionBoostFromDay: tourDay, promotionBoostUntilDay: tourDay + 90, promotionBoostMultiplier: 1.45 } : album) };
     }
     nextState = {
       ...nextState,
@@ -326,7 +326,7 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
   const message = isTour
     ? (offer.tourKind === 'album-release'
       ? 'Turnê de lançamento concluída automaticamente! Quatro meses se passaram. A banda recebeu R$ ' + offer.cashReward.toLocaleString('pt-BR') + ', +' + offer.fameReward.toLocaleString('pt-BR') + ' fama, +' + (offer.fansReward ?? 0).toLocaleString('pt-BR') + ' fãs e +' + (offer.reputationReward ?? 0) + ' reputação. A estrada deixou todos completamente esgotados.'
-      : 'Turnê regular concluída automaticamente! Três meses se passaram. A banda recebeu R$ ' + offer.cashReward.toLocaleString('pt-BR') + ' e +' + offer.fameReward.toLocaleString('pt-BR') + ' fama. A estrada deixou todos completamente esgotados.')
+      : 'Turnê regular concluída automaticamente! Três meses se passaram. A banda recebeu R$ ' + offer.cashReward.toLocaleString('pt-BR') + ', +' + offer.fameReward.toLocaleString('pt-BR') + ' fama, +' + (offer.fansReward ?? 0).toLocaleString('pt-BR') + ' fãs e +' + (offer.reputationReward ?? 0) + ' reputação. A estrada deixou todos completamente esgotados.')
     : (isLongTerm
       ? 'Acordo aceito: ' + offer.title + '. Caio acompanhará prazos e obrigações.'
       : 'Compromisso confirmado: ' + offer.title + '. O empresário cuidará dos contatos e da agenda.');
