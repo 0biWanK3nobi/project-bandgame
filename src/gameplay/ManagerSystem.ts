@@ -253,7 +253,8 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
       }
       if (pool.length) {
         const launchOffer = pool.find((offer) => offer.type === 'tour' && offer.tourKind === 'album-release');
-        const template = launchOffer ?? pool[(day + nextManager.offers.length + (fame % 7)) % pool.length];
+        const regularTourOffer = pool.find((offer) => offer.type === 'tour' && offer.tourKind === 'standard');
+        const template = launchOffer ?? regularTourOffer ?? pool[(day + nextManager.offers.length + (fame % 7)) % pool.length];
         const newOffer = createOffer(template, day, nextManager.offers.length + 1, state.currentCity ?? 'hometown');
         if (activeTour) {
           const queuedOffers = nextManager.offers.filter((offer) => offer.status === 'pending').length;
