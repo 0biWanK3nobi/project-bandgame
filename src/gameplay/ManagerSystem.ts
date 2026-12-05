@@ -91,7 +91,7 @@ function createManager(day: number, city: string): BandManagerState {
     hiredDay: day,
     trust: 50,
     offers: initial.map((offer, index) => createOffer(offer, day, index + 1, city)),
-    nextOfferDay: day + 2,
+    nextOfferDay: day + 7,
     lastProcessedDay: day,
     lastMaintenanceDay: day,
     maintenanceReport: 'Primeira análise concluída. Estou organizando a agenda, os contatos e a apresentação profissional da banda.',
@@ -120,6 +120,10 @@ function managerFame(state: BandSimulationState, points: number, day: number, sc
   const award = Math.max(1, Math.round(points * (scaleByCareer ? 1 + (level - 1) * 0.12 : 1)));
   if (!award) return state;
   return { ...state, fame: Math.min(1000000, (state.fame ?? 0) + award), fameDay: day, fameEarnedToday: Math.min(1000000000, earned + award) };
+}
+
+function offerInterval(day: number, offerCount: number): number {
+  return 7 + ((day + offerCount) % 8);
 }
 
 function trimOffers(offers: BandManagerOffer[]): BandManagerOffer[] {
@@ -191,14 +195,14 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
       nextManager.lastMaintenanceDay = day;
       state = appendLog(state, 'Caio concluiu a revisão administrativa semanal da banda.');
     }
-    if (day >= nextManager.nextOfferDay && nextManager.offers.filter((offer) => offer.status === 'pending').length < 3) {
+    if (day >= nextManager.nextOfferDay) {
       const fame = state.fame ?? 0;
       const available = OFFER_POOL.filter((offer) => offer.minFame <= fame && offer.type !== 'tour');
       const unused = available.filter((offer) => !nextManager.offers.some((existing) => existing.type === offer.type && ['pending', 'active'].includes(existing.status)));
       const pool: OfferTemplate[] = [...(unused.length ? unused : available)];
       const releasedAlbums = (state.albums ?? []).filter((album) => album.released);
-      const activeTour = nextManager.offers.some((offer) => offer.type === 'tour' && ['pending', 'active'].includes(offer.status));
-      if (releasedAlbums.length && !activeTour) {
+      const activeTour = nextManager.offers.find((offer) => offer.type === 'tour' && offer.status === 'active');
+      if (releasedAlbums.length) {
         const promotableAlbum = [...releasedAlbums].reverse().find((album) => !nextManager.offers.some((offer) => offer.tourAlbumId === album.id));
         if (promotableAlbum) {
           const albumQuality = Math.max(0, Math.min(100, promotableAlbum.quality));
@@ -225,14 +229,14 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
             type: 'tour', title: 'Turnê de lançamento: ' + promotableAlbum.title,
             source: 'Valença Management',
             description: 'Uma rota promocional dedicada a apresentar "' + promotableAlbum.title + '" em diferentes cidades e ampliar as vendas e a descoberta do álbum.',
-            terms: 'Ao aceitar, a campanha é simulada integralmente e ocupa quatro meses no calendário. A banda retorna esgotada e recebe R$ ' + promotionBonus.toLocaleString('pt-BR') + ', +' + fameReward.toLocaleString('pt-BR') + ' de fama e +' + fansReward.toLocaleString('pt-BR') + ' fãs e +' + reputationReward + ' de reputação pública.',
+            terms: 'Ao aceitar, a campanha é simulada integralmente e ocupa nove meses no calendário. A banda retorna esgotada e recebe R$ ' + promotionBonus.toLocaleString('pt-BR') + ', +' + fameReward.toLocaleString('pt-BR') + ' de fama e +' + fansReward.toLocaleString('pt-BR') + ' fãs e +' + reputationReward + ' de reputação pública.',
             cashReward: promotionBonus, fameReward, fansReward, reputationReward, weeklyPayout: 0, commissionPercent: 0,
             durationDays: 270, requiredShows: 4, minFame: 2200,
             tourKind: 'album-release', tourAlbumId: promotableAlbum.id
           } as OfferTemplate);
         }
       }
-      if (releasedAlbums.length && !activeTour && !pool.some((offer) => offer.type === 'tour')) {
+      if (releasedAlbums.length && !nextManager.offers.some((offer) => offer.type === 'tour' && offer.tourKind === 'standard' && ['pending', 'active'].includes(offer.status))) {
         const regularTour = OFFER_POOL.find((offer) => offer.type === 'tour');
         if (regularTour) {
           const tier = getFameTier(fame);
@@ -247,12 +251,14 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
         }
       }
       if (pool.length) {
-        const template = pool[(day + nextManager.offers.length + (fame % 7)) % pool.length];
+        const launchOffer = pool.find((offer) => offer.type === 'tour' && offer.tourKind === 'album-release');
+        const template = launchOffer ?? pool[(day + nextManager.offers.length + (fame % 7)) % pool.length];
         const newOffer = createOffer(template, day, nextManager.offers.length + 1, state.currentCity ?? 'hometown');
+        if (activeTour) newOffer.expiresDay = Math.max(newOffer.expiresDay, activeTour.expiresDay + 4);
         nextManager.offers.push(newOffer);
         state = appendLog(state, 'Nova proposta recebida pelo empresário: ' + newOffer.title + '.');
       }
-      nextManager.nextOfferDay = day + 3;
+      nextManager.nextOfferDay = day + offerInterval(day, nextManager.offers.length);
     }
     nextManager.lastProcessedDay = day;
   }
@@ -272,11 +278,11 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
     return { ...save, gameplay: appendLog(state, 'A banda já possui quatro contratos ativos. Caio recomenda concluir ou encerrar um acordo antes de assumir outra obrigação.') };
   }
 
-  const months = offer.tourKind === 'album-release' ? 4 : 3;
+  const months = offer.tourKind === 'album-release' ? 9 : 5;
   const tourDay = isTour && decision === 'accept' ? getDayNumberAfterMonths(save.day, months) : save.day;
   const offers = manager.offers.map((item) => item.id !== offerId ? item : {
     ...item,
-    status: decision === 'decline' ? 'declined' as const : isTour ? 'completed' as const : isLongTerm ? 'active' as const : 'completed' as const,
+    status: decision === 'decline' ? 'declined' as const : isTour ? 'active' as const : isLongTerm ? 'active' as const : 'completed' as const,
     ...(decision === 'accept' && isTour ? { createdDay: save.day, expiresDay: tourDay, completedShows: item.requiredShows } : {}),
     ...(decision === 'accept' && isLongTerm ? { createdDay: save.day, expiresDay: save.day + offer.durationDays } : {})
   });
@@ -322,12 +328,12 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
     trust: Math.min(100, manager.trust + 2),
     completedDeals: manager.completedDeals + 1,
     offers: trimOffers(offers),
-    ...(isTour ? { nextOfferDay: tourDay + 3 } : {})
+    ...(isTour ? { nextOfferDay: save.day + offerInterval(save.day, manager.offers.length) } : {})
   };
   const message = isTour
     ? (offer.tourKind === 'album-release'
-      ? 'Turnê de lançamento concluída automaticamente! Quatro meses se passaram. A banda recebeu R$ ' + offer.cashReward.toLocaleString('pt-BR') + ', +' + offer.fameReward.toLocaleString('pt-BR') + ' fama, +' + (offer.fansReward ?? 0).toLocaleString('pt-BR') + ' fãs e +' + (offer.reputationReward ?? 0) + ' reputação. A estrada deixou todos completamente esgotados.'
-      : 'Turnê regular concluída automaticamente! Três meses se passaram. A banda recebeu R$ ' + offer.cashReward.toLocaleString('pt-BR') + ', +' + offer.fameReward.toLocaleString('pt-BR') + ' fama, +' + (offer.fansReward ?? 0).toLocaleString('pt-BR') + ' fãs e +' + (offer.reputationReward ?? 0) + ' reputação. A estrada deixou todos completamente esgotados.')
+      ? 'Turnê de lançamento concluída automaticamente! Nove meses se passaram. A banda recebeu R$ ' + offer.cashReward.toLocaleString('pt-BR') + ', +' + offer.fameReward.toLocaleString('pt-BR') + ' fama, +' + (offer.fansReward ?? 0).toLocaleString('pt-BR') + ' fãs e +' + (offer.reputationReward ?? 0) + ' reputação. A estrada deixou todos completamente esgotados.'
+      : 'Turnê regular concluída automaticamente! Cinco meses se passaram. A banda recebeu R$ ' + offer.cashReward.toLocaleString('pt-BR') + ', +' + offer.fameReward.toLocaleString('pt-BR') + ' fama, +' + (offer.fansReward ?? 0).toLocaleString('pt-BR') + ' fãs e +' + (offer.reputationReward ?? 0) + ' reputação. A estrada deixou todos completamente esgotados.')
     : (isLongTerm
       ? 'Acordo aceito: ' + offer.title + '. Caio acompanhará prazos e obrigações.'
       : 'Compromisso confirmado: ' + offer.title + '. O empresário cuidará dos contatos e da agenda.');
@@ -341,7 +347,14 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
   };
   if (!isTour) return acceptedSave;
   const timeAdvanced = advanceManagerDay(advanceCareerMonths(acceptedSave, months));
-  return { ...timeAdvanced, gameplay: appendLog(timeAdvanced.gameplay ?? nextState, message) };
+  const completedGameplay = timeAdvanced.gameplay ? {
+    ...timeAdvanced.gameplay,
+    manager: timeAdvanced.gameplay.manager ? {
+      ...timeAdvanced.gameplay.manager,
+      offers: timeAdvanced.gameplay.manager.offers.map((item) => item.id === offerId ? { ...item, status: 'completed' as const } : item)
+    } : timeAdvanced.gameplay.manager
+  } : nextState;
+  return { ...timeAdvanced, gameplay: appendLog(completedGameplay, message) };
 }
 
 export function getManagerRoyaltyPercent(state: BandSimulationState): number {
