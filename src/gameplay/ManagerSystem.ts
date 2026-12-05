@@ -145,7 +145,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
     if (currentDate.month !== previousDate.month || currentDate.year !== previousDate.year) {
       const albums = (state.albums ?? []).filter((album) => album.released && (album.releaseDay ?? 0) <= day);
       if (albums.length) {
-        const royalty = Math.min(35, (state.manager?.offers ?? []).filter((offer) => offer.status === 'active' && ['record-label','distribution'].includes(offer.type)).reduce((total, offer) => total + offer.commissionPercent, 0));
+        const royalty = Math.min(35, (state.manager?.offers ?? []).filter((offer) => offer.status === 'active' && offer.createdDay <= day && day < offer.expiresDay && ['record-label','distribution'].includes(offer.type)).reduce((total, offer) => total + offer.commissionPercent, 0));
         const payouts = albums.map((album) => ({ album, amount: getAlbumMonthlyRevenue(album, state, day) }));
         const gross = payouts.reduce((sum, payout) => sum + payout.amount, 0);
         const net = Math.round(gross * (1 - royalty / 100));
@@ -314,7 +314,7 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
     const earnedToday = nextState.fansDay === tourDay ? (nextState.fansEarnedToday ?? 0) : 0;
     if (offer.tourKind === 'album-release' && offer.tourAlbumId) {
       nextState = { ...nextState, albums: (nextState.albums ?? []).map((album) => album.id === offer.tourAlbumId
-        ? { ...album, promotionBoostFromDay: tourDay, promotionBoostUntilDay: tourDay + 90, promotionBoostMultiplier: 1.45 } : album) };
+        ? { ...album, promotionBoostFromDay: save.day, promotionBoostUntilDay: tourDay + 90, promotionBoostMultiplier: 1.45 } : album) };
     }
     nextState = {
       ...nextState,

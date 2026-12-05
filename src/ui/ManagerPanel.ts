@@ -26,9 +26,9 @@ export function renderManagerPanel(save: CareerSave): string {
     const progress = Math.min(100, Math.round(fame / 2200 * 100));
     return '<section class="sim-panel manager-locked"><div class="sim-panel-heading"><div><p class="sim-kicker">GESTÃO PROFISSIONAL</p><h2>Empresário da banda</h2></div><b>NÍVEL 4</b></div><p>Ao alcançar 2.200 pontos de fama, a banda será representada por um empresário. Ele cuidará da agenda, dos contratos, da manutenção administrativa e das oportunidades profissionais.</p><div class="sim-fame-track"><i style="width:' + progress + '%"></i></div><small>' + fame.toLocaleString('pt-BR') + ' / 2.200 FAMA PARA DESBLOQUEAR</small></section>';
   }
-  const pending = manager.offers.filter((offer) => offer.status === 'pending').slice(0, 4);
+  const pending = manager.offers.filter((offer) => offer.status === 'pending');
   const active = manager.offers.filter((offer) => offer.status === 'active');
-  const history = manager.offers.filter((offer) => ['completed', 'declined', 'expired'].includes(offer.status)).slice(-4).reverse();
+  const history = manager.offers.filter((offer) => ['completed', 'declined', 'expired'].includes(offer.status)).reverse();
   const historyMarkup = history.length ? history.map((offer) => '<article class="manager-history-item"><div><strong>' + safe(offer.title) + '</strong><small>' + safe(offer.source) + '</small></div><span class="is-' + offer.status + '">' + ({ completed: 'CONCLUÍDO', declined: 'RECUSADO', expired: 'EXPIRADO', pending: 'PENDENTE', active: 'ATIVO' }[offer.status]) + '</span></article>').join('') : '<p class="manager-empty">Os acordos concluídos, recusados ou expirados aparecerão aqui.</p>';
   const pendingMarkup = pending.length ? pending.map((offer) => offerCard(offer, save.day)).join('') : '<p class="manager-empty">Nenhuma proposta aguardando resposta. Caio continuará prospectando oportunidades.</p>';
   const activeMarkup = active.length ? active.map((offer) => offerCard(offer, save.day)).join('') : '<p class="manager-empty">Nenhum contrato ativo no momento.</p>';

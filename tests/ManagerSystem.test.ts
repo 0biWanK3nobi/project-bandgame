@@ -153,4 +153,54 @@ describe('band manager', () => {
     expect(result.gameplay?.members).toEqual([]);
     expect(result.gameplay?.log.some((entry) => entry.includes('concluída automaticamente'))).toBe(true);
   });
+
+  it('does not charge royalties on the day a label contract expires', () => {
+    const save = makeSave(2200, 32, 250);
+    const manager = unlockBandManager(save.gameplay!, 1).manager!;
+    const album = { id:'album-royalty', title:'Disco', trackIds:['a','b','c'], quality:80, released:true, releaseDay:1 };
+    const expiredAtMonthBoundary = offer({
+      id:'label-expiring', type:'record-label', status:'active',
+      createdDay:1, expiresDay:32, commissionPercent:25
+    });
+    const base = {
+      ...save,
+      day:32,
+      gameplay: {
+        ...save.gameplay!,
+        albums:[album],
+        albumRevenueProcessedDay:31,
+        manager:{ ...manager, offers:[expiredAtMonthBoundary], lastProcessedDay:31 }
+      }
+    };
+    const withoutContract = advanceManagerDay({
+      ...base,
+      gameplay:{ ...base.gameplay!, manager:{ ...manager, offers:[], lastProcessedDay:31 } }
+    });
+    const withExpiredContract = advanceManagerDay(base);
+    expect(withExpiredContract.cash).toBe(withoutContract.cash);
+    expect(withExpiredContract.gameplay?.manager?.offers.find((item) => item.id === 'label-expiring')?.status).toBe('completed');
+  });
+
+  it('starts album-release promotion when the tour is accepted, not after returning', () => {
+    const save = makeSave(2200, 10);
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const tour = offer({
+      id:'launch-tour', type:'tour', tourKind:'album-release', tourAlbumId:'album-1',
+      status:'pending', requiredShows:4, cashReward:45000, fameReward:2500,
+      fansReward:15000, reputationReward:20
+    });
+    const withAlbum = {
+      ...save,
+      gameplay:{
+        ...save.gameplay!,
+        albums:[{ id:'album-1', title:'Primeiro Disco', trackIds:['a','b','c'], quality:80, released:true, releaseDay:1 }],
+        manager:{ ...manager, offers:[tour] }
+      }
+    };
+    const result = respondToManagerOffer(withAlbum, tour.id, 'accept');
+    const promoted = result.gameplay?.albums?.find((album) => album.id === 'album-1');
+    expect(promoted?.promotionBoostFromDay).toBe(save.day);
+    expect(promoted?.promotionBoostUntilDay).toBeGreaterThan(result.day);
+    expect(promoted?.promotionBoostMultiplier).toBe(1.45);
+  });
 });
