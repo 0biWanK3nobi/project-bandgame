@@ -20,24 +20,24 @@ const makeSave = (fame = 0, cash = 250): CareerSave => ({
 describe('global band fame', () => {
   it('maps fame points to the ten progression tiers', () => {
     expect(getFameTier(0).level).toBe(1);
-    expect(getFameTier(900).level).toBe(5);
-    expect(getFameTier(2400).level).toBe(7);
-    expect(getFameTier(7500).level).toBe(10);
+    expect(getFameTier(900).level).toBe(3);
+    expect(getFameTier(2400).level).toBe(4);
+    expect(getFameTier(7500).level).toBe(5);
   });
 
   it('unlocks the band manager when global fame reaches level four', () => {
-    const state = { ...createInitialSimulation(), fame: 499, fameDay: 1, fameEarnedToday: 0 };
+    const state = { ...createInitialSimulation(), fame: 2199, fameDay: 1, fameEarnedToday: 0 };
     const result = awardFame(state, 1, 1, 'show');
-    expect(result.fame).toBe(500);
+    expect(result.fame).toBe(2200);
     expect(result.manager?.name).toBe('Caio Valença');
     expect(result.manager?.offers).toHaveLength(2);
   });
 
   it('calculates progress to the next tier without resetting total fame', () => {
     const progress = getFameProgress(450);
-    expect(progress.tier.level).toBe(3);
-    expect(progress.remaining).toBe(50);
-    expect(progress.progress).toBe(80);
+    expect(progress.tier.level).toBe(2);
+    expect(progress.remaining).toBe(450);
+    expect(progress.progress).toBe(25);
   });
 
   it('awards the full fame reward repeatedly on the same in-game day', () => {
@@ -53,16 +53,16 @@ describe('global band fame', () => {
   });
 
   it('unlocks Porto Vesper and Serra Brava at their global fame thresholds', () => {
-    expect(getUnlockedCities(899)).toEqual(['hometown']);
-    expect(getUnlockedCities(900)).toEqual(['hometown', 'porto-vesper']);
-    expect(getUnlockedCities(2400)).toEqual(['hometown', 'porto-vesper', 'serra-brava']);
+    expect(getUnlockedCities(4999)).toEqual(['hometown']);
+    expect(getUnlockedCities(5000)).toEqual(['hometown', 'porto-vesper']);
+    expect(getUnlockedCities(15000)).toEqual(['hometown', 'porto-vesper', 'serra-brava']);
   });
 
   it('blocks locked travel and charges the fare for unlocked cities', () => {
-    const locked = travelToCity(makeSave(899), 'porto-vesper');
+    const locked = travelToCity(makeSave(4999), 'porto-vesper');
     expect(locked.gameplay?.currentCity).toBe('hometown');
 
-    const traveled = travelToCity(makeSave(900, 100), 'porto-vesper');
+    const traveled = travelToCity(makeSave(5000, 100), 'porto-vesper');
     expect(traveled.gameplay?.currentCity).toBe('porto-vesper');
     expect(traveled.cash).toBe(65);
     expect(traveled.gameplay?.currentLocation).toBe('apartment');
@@ -71,7 +71,7 @@ describe('global band fame', () => {
   });
 
   it('does not allow travel when the band cannot afford the fare', () => {
-    const save = makeSave(2400, 20);
+    const save = makeSave(15000, 20);
     const result = travelToCity(save, 'serra-brava');
     expect(result.cash).toBe(20);
     expect(result.gameplay?.currentCity).toBe('hometown');
