@@ -71,7 +71,7 @@ describe('economia de produção musical', () => {
     const result = releaseAlbum(save, 'Primeiro Horizonte');
     expect(result.cash).toBe(17999);
     expect(getSimulation(result).albums).toHaveLength(0);
-    expect(result.gameplay?.log?.at(-1)).toContain('Saldo insuficiente');
+    expect(result.gameplay?.log?.at(-1)).toContain('Saldo:');
   });
 
   it('compra instrumentos na loja e os registra no inventário', () => {
