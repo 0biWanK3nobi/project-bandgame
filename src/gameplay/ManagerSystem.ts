@@ -146,7 +146,8 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
         const gross = payouts.reduce((sum, payout) => sum + payout.amount, 0);
         const net = Math.round(gross * (1 - royalty / 100));
         cash += net;
-        state = appendLog(state, 'Royalties mensais dos álbuns: ' + payouts.map(({ album, amount }) => album.title + ' R$ ' + amount.toLocaleString('pt-BR')).join(' · ') + ' · total líquido R$ ' + net.toLocaleString('pt-BR') + (royalty ? ' após ' + royalty + '% de comissão.' : '.'));
+        const financialEntry = getCalendarDate(day).monthName + '/' + getCalendarDate(day).year + ' · Royalties mensais: ' + payouts.map(({ album, amount }) => album.title + ' R$ ' + amount.toLocaleString('pt-BR')).join(' · ') + ' · total líquido R$ ' + net.toLocaleString('pt-BR') + (royalty ? ' após ' + royalty + '% de comissão.' : '.');
+        state = appendLog({ ...state, financialHistory: [...(state.financialHistory ?? []), financialEntry].slice(-100) }, 'Royalties mensais dos álbuns recebidos: R$ ' + net.toLocaleString('pt-BR') + '.');
       }
     }
     state = { ...state, albumRevenueProcessedDay: day };
