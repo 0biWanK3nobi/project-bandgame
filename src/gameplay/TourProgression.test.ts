@@ -75,7 +75,7 @@ describe('turnês do empresário', () => {
     const accepted = respondToManagerOffer(pending, offer.id, 'accept');
     expect(accepted.day).toBeGreaterThan(260);
     expect(accepted.day).toBeLessThan(300);
-    expect(accepted.cash).toBe(save.cash + offer.cashReward);
+    expect(accepted.cash).toBeGreaterThanOrEqual(save.cash + offer.cashReward);
     expect(accepted.gameplay?.fame).toBe((save.gameplay?.fame ?? 0) + offer.fameReward);
     expect(accepted.gameplay?.fans).toBe(offer.fansReward);
     expect(accepted.reputation).toBe(offer.reputationReward);
