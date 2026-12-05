@@ -43,7 +43,7 @@ describe('lotação e alcance de público por cidade', () => {
 
   it('a performance influencia a demanda sem alterar a capacidade física', () => {
     const base = createInitialSimulation();
-    const state = { ...base, currentCity: 'porto-vesper', fame: 5000, fans: 5000 };
+    const state = { ...base, currentCity: 'porto-vesper' as const, fame: 5000, fans: 5000 };
     expect(getShowEconomics(state, 100).expectedAttendance).toBeGreaterThan(getShowEconomics(state, 0).expectedAttendance);
     expect(getShowEconomics(state, 100).capacity).toBe(900);
   });
