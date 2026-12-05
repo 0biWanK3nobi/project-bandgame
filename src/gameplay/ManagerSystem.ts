@@ -138,7 +138,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
   const manager = original.manager;
   let cash = save.cash;
   let state: BandSimulationState = original;
-  const revenueProcessedDay = Math.max(1, original.albumRevenueProcessedDay ?? manager?.lastProcessedDay ?? save.day);
+  const revenueProcessedDay = Math.max(1, original.albumRevenueProcessedDay ?? 1);
   for (let day = revenueProcessedDay + 1; day <= save.day; day += 1) {
     const previousDate = getCalendarDate(day - 1);
     const currentDate = getCalendarDate(day);

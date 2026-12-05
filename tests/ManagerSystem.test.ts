@@ -182,6 +182,20 @@ describe('band manager', () => {
     expect(rewarded.gameplay?.log.filter((entry) => entry.includes('Turnê de lançamento concluída automaticamente'))).toHaveLength(1);
   });
 
+
+  it('pays monthly album royalties even before the band unlocks a manager', () => {
+    const save = makeSave(1000, 32, 250);
+    const album = { id:'independent-album', title:'Lançamento Independente', trackIds:['a','b','c'], quality:80, released:true, releaseDay:1 };
+    const withoutManager = {
+      ...save,
+      gameplay:{ ...save.gameplay!, albums:[album], albumRevenueProcessedDay:undefined }
+    };
+    const result = advanceManagerDay(withoutManager);
+    expect(result.cash).toBeGreaterThan(250);
+    expect(result.gameplay?.manager).toBeUndefined();
+    expect(result.gameplay?.albumRevenueProcessedDay).toBe(32);
+  });
+
   it('does not charge royalties on the day a label contract expires', () => {
     const save = makeSave(2200, 32, 250);
     const manager = unlockBandManager(save.gameplay!, 1).manager!;
