@@ -27,6 +27,15 @@ export const INSTRUMENT_CATALOG: InstrumentProduct[] = [
 ];
 export const ALBUM_BASE_PRODUCTION_COST = 6500;
 export const ALBUM_PER_TRACK_PRODUCTION_COST = 1100;
+
+/** Full production and launch price for a standard three-track album, by city and band fame level. */
+export function getAlbumProductionCost(city: string, fameLevel: number): number {
+ const cityBaseCosts: Record<string, number> = { hometown: 12000, 'porto-vesper': 18000, 'serra-brava': 27000 };
+ const baseCost = cityBaseCosts[city] ?? cityBaseCosts.hometown;
+ const level = Math.max(1, Math.min(10, Math.floor(Number.isFinite(fameLevel) ? fameLevel : 1)));
+ const levelMultiplier = 1 + (level - 1) * 0.18;
+ return Math.round((baseCost * levelMultiplier) / 100) * 100;
+}
 export const DEMO_RELEASE_COST = 250;
 export const SINGLE_RELEASE_COST = 1250;
 
