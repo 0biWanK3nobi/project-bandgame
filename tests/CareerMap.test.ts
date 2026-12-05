@@ -50,18 +50,18 @@ describe('renderCareerMap', () => {
 
   it('shows Porto Vesper only after the band reaches its fame threshold', () => {
     const locked = renderCareerMap(save, 'home', 'all');
-    expect(locked).toContain('REQUER 900 FAMA');
+    expect(locked).toContain('REQUER 5000 FAMA');
     expect(locked).toContain('data-city="porto-vesper" disabled');
 
-    const portoSave = { ...save, gameplay: { ...createInitialSimulation(), fame: 900, currentCity: 'porto-vesper' as const } };
+    const portoSave = { ...save, gameplay: { ...createInitialSimulation(), fame: 5000, currentCity: 'porto-vesper' as const } };
     const unlocked = renderCareerMap(portoSave, 'venue', 'all');
     expect(unlocked).toContain('Porto Vesper');
     expect(unlocked).toContain('Clube Maré Alta');
     expect(unlocked).toContain('Armazém 12');
   });
 
-  it('renders Serra Brava as a distinct national market at 2,400 fame', () => {
-    const serraSave = { ...save, gameplay: { ...createInitialSimulation(), fame: 2400, currentCity: 'serra-brava' as const } };
+  it('renders Serra Brava as a distinct national market at 15,000 fame', () => {
+    const serraSave = { ...save, gameplay: { ...createInitialSimulation(), fame: 15000, currentCity: 'serra-brava' as const } };
     const html = renderCareerMap(serraSave, 'venue', 'all');
     expect(html).toContain('Serra Brava');
     expect(html).toContain('Arena Subsolo');
