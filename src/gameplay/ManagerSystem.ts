@@ -1,7 +1,47 @@
 import type { BandManagerOffer, BandManagerState, BandSimulationState, CareerSave, ManagerOfferType } from '../data/types';
-import { advanceCareerMonths, getDayNumberAfterMonths } from './ApartmentTime';
+import { advanceCareerMonths, getCalendarDate, getDayNumberAfterMonths } from './ApartmentTime';
+import { getFameTier } from './FameSystem';
 
 const MANAGER_UNLOCK_FAME = 2200;
+
+const TOUR_REWARDS = [
+  { cash:[15000,22000], fame:[1000,1400], fans:[5000,8000], reputation:[10,16] },
+  { cash:[22000,35000], fame:[1400,2000], fans:[8000,15000], reputation:[12,20] },
+  { cash:[35000,55000], fame:[2000,3000], fans:[15000,25000], reputation:[15,24] },
+  { cash:[55000,85000], fame:[3000,4500], fans:[25000,45000], reputation:[18,28] },
+  { cash:[85000,130000], fame:[4500,6500], fans:[45000,70000], reputation:[22,32] },
+  { cash:[130000,200000], fame:[6500,9000], fans:[70000,120000], reputation:[25,35] }
+] as const;
+const ALBUM_MONTHLY_BASE = [
+  { max:39, min:300, maxValue:900 },
+  { max:59, min:900, maxValue:1800 },
+  { max:74, min:1800, maxValue:3500 },
+  { max:89, min:3500, maxValue:6500 },
+  { max:100, min:6500, maxValue:10000 }
+] as const;
+function tourTierIndex(fame: number): number {
+  const level = getFameTier(fame).level;
+  return level <= 2 ? 0 : level === 3 ? 1 : level === 4 ? 2 : level === 5 ? 3 : level <= 8 ? 4 : 5;
+}
+function tierValue(range: readonly [number, number], progress: number): number {
+  return Math.round(range[0] + (range[1] - range[0]) * Math.max(0, Math.min(1, progress)));
+}
+function getAlbumMonthlyRevenue(album: NonNullable<BandSimulationState['albums']>[number], state: BandSimulationState, day: number): number {
+  const quality = Math.max(0, Math.min(100, Number(album.quality) || 0));
+  const band = ALBUM_MONTHLY_BASE.find((item) => quality <= item.max) ?? ALBUM_MONTHLY_BASE[4];
+  const bandIndex = ALBUM_MONTHLY_BASE.indexOf(band);
+  const lowerQuality = bandIndex === 0 ? 0 : ALBUM_MONTHLY_BASE[bandIndex - 1].max + 1;
+  const qualityProgress = (quality - lowerQuality) / Math.max(1, band.max - lowerQuality);
+  const base = band.min + (band.maxValue - band.min) * qualityProgress;
+  const fans = Math.max(0, state.fans ?? 0);
+  const fame = Math.max(0, state.fame ?? 0);
+  const popularity = 0.75 + Math.min(1.25, Math.log10(fans + 1) / 5) + Math.min(0.8, fame / 70000);
+  const trackFactor = 0.85 + Math.min(0.45, (album.trackIds?.length ?? 3) * 0.05);
+  const ageMonths = Math.max(0, Math.floor((day - (album.releaseDay ?? day)) / 30));
+  const lifecycle = ageMonths <= 2 ? 1.35 : ageMonths <= 5 ? 1.15 : ageMonths <= 11 ? 1 : ageMonths <= 17 ? 0.82 : ageMonths <= 23 ? 0.65 : Math.max(0.2, 0.65 - (ageMonths - 23) * 0.018);
+  const promotion = day >= (album.promotionBoostFromDay ?? 0) && day <= (album.promotionBoostUntilDay ?? 0) ? Math.max(1, album.promotionBoostMultiplier ?? 1) : 1;
+  return Math.max(0, Math.round(base * popularity * trackFactor * lifecycle * promotion));
+}
 
 type OfferTemplate = Omit<BandManagerOffer, 'id' | 'createdDay' | 'expiresDay' | 'status' | 'completedShows'> & { minFame: number };
 
@@ -14,7 +54,7 @@ const OFFER_POOL: OfferTemplate[] = [
   { type:'distribution', title:'Acordo de distribuição digital', source:'Norte Distribuição', description:'Uma distribuidora oferece colocar os próximos lançamentos da banda em plataformas digitais e organizar os repasses.', terms:'Adiantamento de R$ 180. Comissão de 10% sobre receitas de álbuns por 45 dias.', cashReward:180, fameReward:5, weeklyPayout:0, commissionPercent:10, durationDays:45, requiredShows:0, minFame:5000 },
   { type:'festival', title:'Convite para o Festival das Docas', source:'Festival das Docas', description:'A organização quer incluir a banda em uma noite dedicada a novos nomes da região.', terms:'Participação única com horário definido pela produção. Cachê e exposição regional.', cashReward:260, fameReward:42, weeklyPayout:0, commissionPercent:0, durationDays:0, requiredShows:0, minFame:5000 },
   { type:'sponsorship', title:'Parceria com marca de equipamentos', source:'Ponte Amplificadores', description:'Uma marca regional oferece apoio financeiro em troca de presença nos materiais de divulgação e uso dos equipamentos.', terms:'R$ 160 de entrada e R$ 85 por semana durante 28 dias. A marca espera menções públicas ocasionais.', cashReward:160, fameReward:8, weeklyPayout:85, commissionPercent:0, durationDays:28, requiredShows:0, minFame:9000 },
-  { type:'tour', title:'Turnê regular · circuito de três shows', source:'Rota Independente', description:'Um circuito de apresentações por casas parceiras, sem campanha de lançamento associada. A agenda de estrada ocupa três meses da carreira.', terms:'Ao aceitar, a turnê é simulada integralmente: o calendário avança três meses, o cachê e as recompensas são liberados e a banda retorna completamente esgotada.', cashReward:620, fameReward:58, weeklyPayout:0, commissionPercent:0, durationDays:90, requiredShows:3, minFame:2200, tourKind:'standard' },
+  { type:'tour', title:'Turnê regular · circuito de três shows', source:'Rota Independente', description:'Um circuito de apresentações por casas parceiras, sem campanha de lançamento associada. A agenda de estrada ocupa cinco meses da carreira.', terms:'Ao aceitar, a turnê é simulada integralmente: o calendário avança cinco meses, o cachê e as recompensas são liberados e a banda retorna completamente esgotada.', cashReward:620, fameReward:58, weeklyPayout:0, commissionPercent:0, durationDays:150, requiredShows:3, minFame:2200, tourKind:'standard' },
   { type:'collaboration', title:'Colaboração com artista convidado', source:'Estúdio Quarto Norte', description:'Um artista da região quer gravar uma faixa em parceria com a banda e divulgar o lançamento em conjunto.', terms:'Participação única em uma colaboração. A divisão artística deve ser combinada antes da gravação.', cashReward:150, fameReward:34, weeklyPayout:0, commissionPercent:0, durationDays:0, requiredShows:0, minFame:9000 },
   { type:'festival', title:'Palco principal do Festival Serra Elétrica', source:'Serra Elétrica Produções', description:'A produção oferece um horário de destaque em um festival de alcance nacional.', terms:'Apresentação de destaque, exigência de pontualidade e material de divulgação oficial.', cashReward:480, fameReward:72, weeklyPayout:0, commissionPercent:0, durationDays:0, requiredShows:0, minFame:15000 },
   { type:'advertising', title:'Campanha publicitária nacional', source:'Estúdio Prisma', description:'Uma agência quer licenciar a imagem da banda para uma campanha de uma marca ligada à cultura jovem.', terms:'Pagamento único de R$ 520. Uso de imagem limitado à campanha e ao período acordado.', cashReward:520, fameReward:22, weeklyPayout:0, commissionPercent:0, durationDays:0, requiredShows:0, minFame:15000 },
@@ -51,7 +91,7 @@ function createManager(day: number, city: string): BandManagerState {
     hiredDay: day,
     trust: 50,
     offers: initial.map((offer, index) => createOffer(offer, day, index + 1, city)),
-    nextOfferDay: day + 2,
+    nextOfferDay: day + 7,
     lastProcessedDay: day,
     lastMaintenanceDay: day,
     maintenanceReport: 'Primeira análise concluída. Estou organizando a agenda, os contatos e a apresentação profissional da banda.',
@@ -82,19 +122,43 @@ function managerFame(state: BandSimulationState, points: number, day: number, sc
   return { ...state, fame: Math.min(1000000, (state.fame ?? 0) + award), fameDay: day, fameEarnedToday: Math.min(1000000000, earned + award) };
 }
 
+function offerInterval(day: number, offerCount: number): number {
+  return 7 + ((day + offerCount) % 8);
+}
+
 function trimOffers(offers: BandManagerOffer[]): BandManagerOffer[] {
   const active = offers.filter((offer) => offer.status === 'pending' || offer.status === 'active');
   const history = offers.filter((offer) => !['pending', 'active'].includes(offer.status)).slice(-8);
-  return [...active, ...history].slice(-16);
+  return [...active, ...history];
 }
 
 export function advanceManagerDay(save: CareerSave): CareerSave {
   const original = save.gameplay ? ensureBandManager(save.gameplay, save.day) : undefined;
-  const manager = original?.manager;
-  if (!original || !manager || save.day <= manager.lastProcessedDay) return original ? { ...save, gameplay: original } : save;
+  if (!original) return save;
+  const manager = original.manager;
   let cash = save.cash;
-  let nextManager: BandManagerState = { ...manager, offers: [...manager.offers] };
   let state: BandSimulationState = original;
+  const revenueProcessedDay = Math.max(1, original.albumRevenueProcessedDay ?? manager?.lastProcessedDay ?? save.day);
+  for (let day = revenueProcessedDay + 1; day <= save.day; day += 1) {
+    const previousDate = getCalendarDate(day - 1);
+    const currentDate = getCalendarDate(day);
+    if (currentDate.month !== previousDate.month || currentDate.year !== previousDate.year) {
+      const albums = (state.albums ?? []).filter((album) => album.released && (album.releaseDay ?? 0) <= day);
+      if (albums.length) {
+        const royalty = Math.min(35, (state.manager?.offers ?? []).filter((offer) => offer.status === 'active' && ['record-label','distribution'].includes(offer.type)).reduce((total, offer) => total + offer.commissionPercent, 0));
+        const payouts = albums.map((album) => ({ album, amount: getAlbumMonthlyRevenue(album, state, day) }));
+        const gross = payouts.reduce((sum, payout) => sum + payout.amount, 0);
+        const net = Math.round(gross * (1 - royalty / 100));
+        cash += net;
+        const financialEntry = getCalendarDate(day).monthName + '/' + getCalendarDate(day).year + ' · Royalties mensais: ' + payouts.map(({ album, amount }) => album.title + ' R$ ' + amount.toLocaleString('pt-BR')).join(' · ') + ' · total líquido R$ ' + net.toLocaleString('pt-BR') + (royalty ? ' após ' + royalty + '% de comissão.' : '.');
+        state = appendLog({ ...state, financialHistory: [...(state.financialHistory ?? []), financialEntry].slice(-100) }, 'Royalties mensais dos álbuns recebidos: R$ ' + net.toLocaleString('pt-BR') + '.');
+      }
+    }
+    state = { ...state, albumRevenueProcessedDay: day };
+  }
+  if (!manager) return { ...save, cash, gameplay: state, updatedAt: new Date().toISOString() };
+  if (save.day <= manager.lastProcessedDay) return { ...save, cash, gameplay: state };
+  let nextManager: BandManagerState = { ...manager, offers: [...manager.offers] };
   for (let day = manager.lastProcessedDay + 1; day <= save.day; day += 1) {
     nextManager.offers = nextManager.offers.map((offer) => {
       if (offer.status === 'pending' && day > offer.expiresDay) {
@@ -131,46 +195,75 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
       nextManager.lastMaintenanceDay = day;
       state = appendLog(state, 'Caio concluiu a revisão administrativa semanal da banda.');
     }
-    if (day >= nextManager.nextOfferDay && nextManager.offers.filter((offer) => offer.status === 'pending').length < 3) {
+    const hasUnpromotedReleasedAlbum = (state.albums ?? []).some((album) => album.released && !nextManager.offers.some((offer) => offer.tourAlbumId === album.id));
+    if (day >= nextManager.nextOfferDay || hasUnpromotedReleasedAlbum) {
       const fame = state.fame ?? 0;
       const available = OFFER_POOL.filter((offer) => offer.minFame <= fame && offer.type !== 'tour');
       const unused = available.filter((offer) => !nextManager.offers.some((existing) => existing.type === offer.type && ['pending', 'active'].includes(existing.status)));
       const pool: OfferTemplate[] = [...(unused.length ? unused : available)];
       const releasedAlbums = (state.albums ?? []).filter((album) => album.released);
-      const activeTour = nextManager.offers.some((offer) => offer.type === 'tour' && ['pending', 'active'].includes(offer.status));
-      if (releasedAlbums.length && !activeTour) {
+      const activeTour = nextManager.offers.find((offer) => offer.type === 'tour' && offer.status === 'active');
+      if (releasedAlbums.length) {
         const promotableAlbum = [...releasedAlbums].reverse().find((album) => !nextManager.offers.some((offer) => offer.tourAlbumId === album.id));
         if (promotableAlbum) {
           const albumQuality = Math.max(0, Math.min(100, promotableAlbum.quality));
           const currentFame = Math.max(0, state.fame ?? 0);
           const currentFans = Math.max(0, state.fans ?? 0);
-          const qualityMultiplier = 0.9 + albumQuality / 250;
-          const promotionBonus = Math.round((18000 + currentFame * 0.55 + currentFans * 0.18 + albumQuality * 350) * qualityMultiplier);
-          const fameReward = Math.round(1800 + currentFame * 0.06 + albumQuality * 18);
-          const fansReward = Math.round(8000 + currentFans * 0.12 + albumQuality * 120);
-          const reputationReward = Math.round(10 + albumQuality * 0.15);
+          const tier = getFameTier(currentFame);
+          const progress = tier.next === null ? 1 : (currentFame - tier.min) / Math.max(1, tier.next - tier.min);
+          const launchRanges = [
+            { cash:[45000,60000], fame:[2500,3500], fans:[15000,22000], reputation:[20,28] },
+            { cash:[60000,90000], fame:[3500,5000], fans:[22000,35000], reputation:[24,32] },
+            { cash:[90000,140000], fame:[5000,7000], fans:[35000,55000], reputation:[28,36] },
+            { cash:[140000,210000], fame:[7000,10000], fans:[55000,85000], reputation:[32,42] },
+            { cash:[210000,320000], fame:[10000,14000], fans:[85000,130000], reputation:[36,46] },
+            { cash:[320000,500000], fame:[14000,20000], fans:[130000,200000], reputation:[40,50] }
+          ] as const;
+          const launch = launchRanges[tourTierIndex(currentFame)];
+          const qualityFactor = 0.85 + albumQuality / 100 * 0.3;
+          const popularityFactor = 0.9 + Math.min(0.2, currentFans / 1000000);
+          const promotionBonus = Math.min(launch.cash[1], Math.max(launch.cash[0], Math.round(tierValue(launch.cash, progress) * qualityFactor * popularityFactor)));
+          const fameReward = Math.min(launch.fame[1], Math.max(launch.fame[0], Math.round(tierValue(launch.fame, progress) * qualityFactor)));
+          const fansReward = Math.min(launch.fans[1], Math.max(launch.fans[0], Math.round(tierValue(launch.fans, progress) * qualityFactor)));
+          const reputationReward = tierValue(launch.reputation, progress);
           pool.push({
             type: 'tour', title: 'Turnê de lançamento: ' + promotableAlbum.title,
             source: 'Valença Management',
             description: 'Uma rota promocional dedicada a apresentar "' + promotableAlbum.title + '" em diferentes cidades e ampliar as vendas e a descoberta do álbum.',
-            terms: 'Ao aceitar, a campanha é simulada integralmente e ocupa quatro meses no calendário. A banda retorna esgotada e recebe R$ ' + promotionBonus.toLocaleString('pt-BR') + ', +' + fameReward.toLocaleString('pt-BR') + ' de fama e +' + fansReward.toLocaleString('pt-BR') + ' fãs e +' + reputationReward + ' de reputação pública.',
+            terms: 'Ao aceitar, a campanha é simulada integralmente e ocupa nove meses no calendário. A banda retorna esgotada e recebe R$ ' + promotionBonus.toLocaleString('pt-BR') + ', +' + fameReward.toLocaleString('pt-BR') + ' de fama e +' + fansReward.toLocaleString('pt-BR') + ' fãs e +' + reputationReward + ' de reputação pública.',
             cashReward: promotionBonus, fameReward, fansReward, reputationReward, weeklyPayout: 0, commissionPercent: 0,
-            durationDays: 120, requiredShows: 4, minFame: 2200,
+            durationDays: 270, requiredShows: 4, minFame: 2200,
             tourKind: 'album-release', tourAlbumId: promotableAlbum.id
           } as OfferTemplate);
         }
       }
-      if (releasedAlbums.length && !activeTour && !pool.some((offer) => offer.type === 'tour')) {
+      if (releasedAlbums.length && !nextManager.offers.some((offer) => offer.type === 'tour' && offer.tourKind === 'standard' && offer.status === 'pending')) {
         const regularTour = OFFER_POOL.find((offer) => offer.type === 'tour');
-        if (regularTour) pool.push(regularTour);
+        if (regularTour) {
+          const tier = getFameTier(fame);
+          const progress = tier.next === null ? 1 : (fame - tier.min) / Math.max(1, tier.next - tier.min);
+          const reward = TOUR_REWARDS[tourTierIndex(fame)];
+          const cashReward = tierValue(reward.cash, progress);
+          const fameReward = tierValue(reward.fame, progress);
+          const fansReward = tierValue(reward.fans, progress);
+          const reputationReward = tierValue(reward.reputation, progress);
+          pool.push({ ...regularTour, cashReward, fameReward, fansReward, reputationReward,
+            terms: 'Ao aceitar, a turnê é simulada integralmente: o calendário avança cinco meses. Recompensas: R$ ' + cashReward.toLocaleString('pt-BR') + ', +' + fameReward.toLocaleString('pt-BR') + ' fama, +' + fansReward.toLocaleString('pt-BR') + ' fãs e +' + reputationReward + ' reputação. A banda retorna completamente esgotada.' });
+        }
       }
       if (pool.length) {
-        const template = pool[(day + nextManager.offers.length + (fame % 7)) % pool.length];
+        const launchOffer = pool.find((offer) => offer.type === 'tour' && offer.tourKind === 'album-release');
+        const regularTourOffer = pool.find((offer) => offer.type === 'tour' && offer.tourKind === 'standard');
+        const template = launchOffer ?? regularTourOffer ?? pool[(day + nextManager.offers.length + (fame % 7)) % pool.length];
         const newOffer = createOffer(template, day, nextManager.offers.length + 1, state.currentCity ?? 'hometown');
+        if (activeTour) {
+          const queuedOffers = nextManager.offers.filter((offer) => offer.status === 'pending').length;
+          newOffer.expiresDay = Math.max(newOffer.expiresDay, activeTour.expiresDay + 4 + queuedOffers * 4);
+        }
         nextManager.offers.push(newOffer);
         state = appendLog(state, 'Nova proposta recebida pelo empresário: ' + newOffer.title + '.');
       }
-      nextManager.nextOfferDay = day + 3;
+      nextManager.nextOfferDay = day + offerInterval(day, nextManager.offers.length);
     }
     nextManager.lastProcessedDay = day;
   }
@@ -190,11 +283,11 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
     return { ...save, gameplay: appendLog(state, 'A banda já possui quatro contratos ativos. Caio recomenda concluir ou encerrar um acordo antes de assumir outra obrigação.') };
   }
 
-  const months = offer.tourKind === 'album-release' ? 4 : 3;
+  const months = offer.tourKind === 'album-release' ? 9 : 5;
   const tourDay = isTour && decision === 'accept' ? getDayNumberAfterMonths(save.day, months) : save.day;
   const offers = manager.offers.map((item) => item.id !== offerId ? item : {
     ...item,
-    status: decision === 'decline' ? 'declined' as const : isTour ? 'completed' as const : isLongTerm ? 'active' as const : 'completed' as const,
+    status: decision === 'decline' ? 'declined' as const : isTour ? 'active' as const : isLongTerm ? 'active' as const : 'completed' as const,
     ...(decision === 'accept' && isTour ? { createdDay: save.day, expiresDay: tourDay, completedShows: item.requiredShows } : {}),
     ...(decision === 'accept' && isLongTerm ? { createdDay: save.day, expiresDay: save.day + offer.durationDays } : {})
   });
@@ -212,6 +305,10 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
     const gainedFans = Math.max(0, Math.round(offer.fansReward ?? 0));
     const currentFans = Math.max(0, nextState.fans ?? 0);
     const earnedToday = nextState.fansDay === tourDay ? (nextState.fansEarnedToday ?? 0) : 0;
+    if (offer.tourKind === 'album-release' && offer.tourAlbumId) {
+      nextState = { ...nextState, albums: (nextState.albums ?? []).map((album) => album.id === offer.tourAlbumId
+        ? { ...album, promotionBoostFromDay: tourDay, promotionBoostUntilDay: tourDay + 90, promotionBoostMultiplier: 1.45 } : album) };
+    }
     nextState = {
       ...nextState,
       fans: Math.min(100000000, currentFans + gainedFans),
@@ -236,12 +333,12 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
     trust: Math.min(100, manager.trust + 2),
     completedDeals: manager.completedDeals + 1,
     offers: trimOffers(offers),
-    ...(isTour ? { nextOfferDay: tourDay + 3 } : {})
+    ...(isTour ? { nextOfferDay: save.day + offerInterval(save.day, manager.offers.length) } : {})
   };
   const message = isTour
     ? (offer.tourKind === 'album-release'
-      ? 'Turnê de lançamento concluída automaticamente! Quatro meses se passaram. A banda recebeu R$ ' + offer.cashReward.toLocaleString('pt-BR') + ', +' + offer.fameReward.toLocaleString('pt-BR') + ' fama, +' + (offer.fansReward ?? 0).toLocaleString('pt-BR') + ' fãs e +' + (offer.reputationReward ?? 0) + ' reputação. A estrada deixou todos completamente esgotados.'
-      : 'Turnê regular concluída automaticamente! Três meses se passaram. A banda recebeu R$ ' + offer.cashReward.toLocaleString('pt-BR') + ' e +' + offer.fameReward.toLocaleString('pt-BR') + ' fama. A estrada deixou todos completamente esgotados.')
+      ? 'Turnê de lançamento concluída automaticamente! Nove meses se passaram. A banda recebeu R$ ' + offer.cashReward.toLocaleString('pt-BR') + ', +' + offer.fameReward.toLocaleString('pt-BR') + ' fama, +' + (offer.fansReward ?? 0).toLocaleString('pt-BR') + ' fãs e +' + (offer.reputationReward ?? 0) + ' reputação. A estrada deixou todos completamente esgotados.'
+      : 'Turnê regular concluída automaticamente! Cinco meses se passaram. A banda recebeu R$ ' + offer.cashReward.toLocaleString('pt-BR') + ', +' + offer.fameReward.toLocaleString('pt-BR') + ' fama, +' + (offer.fansReward ?? 0).toLocaleString('pt-BR') + ' fãs e +' + (offer.reputationReward ?? 0) + ' reputação. A estrada deixou todos completamente esgotados.')
     : (isLongTerm
       ? 'Acordo aceito: ' + offer.title + '. Caio acompanhará prazos e obrigações.'
       : 'Compromisso confirmado: ' + offer.title + '. O empresário cuidará dos contatos e da agenda.');
@@ -255,7 +352,14 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
   };
   if (!isTour) return acceptedSave;
   const timeAdvanced = advanceManagerDay(advanceCareerMonths(acceptedSave, months));
-  return { ...timeAdvanced, gameplay: appendLog(timeAdvanced.gameplay ?? nextState, message) };
+  const completedGameplay = timeAdvanced.gameplay ? {
+    ...timeAdvanced.gameplay,
+    manager: timeAdvanced.gameplay.manager ? {
+      ...timeAdvanced.gameplay.manager,
+      offers: timeAdvanced.gameplay.manager.offers.map((item) => item.id === offerId ? { ...item, status: 'completed' as const } : item)
+    } : timeAdvanced.gameplay.manager
+  } : nextState;
+  return { ...timeAdvanced, gameplay: appendLog(completedGameplay, message) };
 }
 
 export function getManagerRoyaltyPercent(state: BandSimulationState): number {
