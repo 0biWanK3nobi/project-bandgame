@@ -237,7 +237,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
           } as OfferTemplate);
         }
       }
-      if (releasedAlbums.length && !nextManager.offers.some((offer) => offer.type === 'tour' && offer.tourKind === 'standard' && offer.status === 'pending')) {
+      if (!nextManager.offers.some((offer) => offer.type === 'tour' && offer.tourKind === 'standard' && offer.status === 'pending')) {
         const regularTour = OFFER_POOL.find((offer) => offer.type === 'tour');
         if (regularTour) {
           const tier = getFameTier(fame);
