@@ -33,9 +33,9 @@ describe('turnês do empresário', () => {
 
   it('oferece uma campanha de lançamento vinculada a um álbum e calculada por qualidade', () => {
     let save = makeSave();
-    save = { ...save, gameplay: { ...save.gameplay!, albums: [{ id: 'album-1', title: 'Primeiro Disco', trackIds: ['a','b','c'], quality: 100, grade: 'A', released: true }] } };
+    save = { ...save, gameplay: { ...save.gameplay!, albums: [{ id: 'album-1', title: 'Primeiro Disco', trackIds: ['a','b','c'], quality: 100, grade: 'A', released: true }], manager: { ...save.gameplay!.manager!, nextOfferDay: 100 } } };
     let found: BandManagerOffer | undefined;
-    for (let day = 2; day <= 150 && !found; day += 1) {
+    for (let day = 2; day <= 5 && !found; day += 1) {
       save = advanceManagerDay({ ...save, day });
       found = save.gameplay?.manager?.offers.find((offer) => offer.type === 'tour' && offer.tourKind === 'album-release');
     }
