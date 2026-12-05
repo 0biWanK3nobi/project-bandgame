@@ -84,7 +84,7 @@ export type CareerCity = 'hometown' | 'porto-vesper' | 'serra-brava';
 export type SubstanceId = 'energy-drink' | 'alcohol' | 'cannabis' | 'stimulant';
 export interface HealthState { physical: number; mental: number; dependency: number; intoxication: number; coordination: number; lastUseDay: number; }
 export interface SubstanceRecord { id: SubstanceId; day: number; label: string; }
-export interface BandAlbum { id: string; title: string; trackIds: string[]; quality: number; grade?: string; released: boolean; productionCost?: number; releaseDay?: number; promotionBoostUntilDay?: number; promotionBoostMultiplier?: number; }
+export interface BandAlbum { id: string; title: string; trackIds: string[]; quality: number; grade?: string; released: boolean; productionCost?: number; releaseDay?: number; promotionBoostFromDay?: number; promotionBoostUntilDay?: number; promotionBoostMultiplier?: number; }
 export interface OwnedInstrument { id:string; category:string; name:string; brand:string; quality:number; price:number; description:string; condition:number; acquiredDay:number; }
 
 
