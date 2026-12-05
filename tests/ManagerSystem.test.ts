@@ -213,6 +213,33 @@ describe('band manager', () => {
     expect(result.gameplay?.albumRevenueProcessedDay).toBe(32);
   });
 
+
+  it('backfills royalties with the commission from a contract that has since expired', () => {
+    const save = makeSave(2200, 32, 250);
+    const manager = unlockBandManager(save.gameplay!, 1).manager!;
+    const album = { id:'backfill-album', title:'Álbum antigo', trackIds:['a','b','c'], quality:80, released:true, releaseDay:1 };
+    const completedContract = offer({
+      id:'completed-label', type:'record-label', status:'completed',
+      createdDay:1, expiresDay:40, commissionPercent:25
+    });
+    const withContract = {
+      ...save,
+      day:32,
+      gameplay:{
+        ...save.gameplay!,
+        albums:[album],
+        albumRevenueProcessedDay:31,
+        manager:{ ...manager, offers:[completedContract], lastProcessedDay:32 }
+      }
+    };
+    const withoutContract = advanceManagerDay({
+      ...withContract,
+      gameplay:{ ...withContract.gameplay!, manager:{ ...manager, offers:[], lastProcessedDay:32 } }
+    });
+    const backfilled = advanceManagerDay(withContract);
+    expect(backfilled.cash).toBeLessThan(withoutContract.cash);
+  });
+
   it('does not charge royalties on the day a label contract expires', () => {
     const save = makeSave(2200, 32, 250);
     const manager = unlockBandManager(save.gameplay!, 1).manager!;

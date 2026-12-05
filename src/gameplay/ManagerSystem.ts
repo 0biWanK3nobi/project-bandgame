@@ -145,7 +145,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
     if (currentDate.month !== previousDate.month || currentDate.year !== previousDate.year) {
       const albums = (state.albums ?? []).filter((album) => album.released && (album.releaseDay ?? 0) < day);
       if (albums.length) {
-        const royalty = Math.min(35, (state.manager?.offers ?? []).filter((offer) => offer.status === 'active' && offer.createdDay <= day && day < offer.expiresDay && ['record-label','distribution'].includes(offer.type)).reduce((total, offer) => total + offer.commissionPercent, 0));
+        const royalty = Math.min(35, (state.manager?.offers ?? []).filter((offer) => ['active', 'completed'].includes(offer.status) && offer.createdDay <= day && day < offer.expiresDay && ['record-label','distribution'].includes(offer.type)).reduce((total, offer) => total + offer.commissionPercent, 0));
         const payouts = albums.map((album) => ({ album, amount: getAlbumMonthlyRevenue(album, state, day) }));
         const gross = payouts.reduce((sum, payout) => sum + payout.amount, 0);
         const net = Math.round(gross * (1 - royalty / 100));
