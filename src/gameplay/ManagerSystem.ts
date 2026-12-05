@@ -164,7 +164,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
   // Remove legacy pending tour offers from saves created before album-gated tours.
   let nextManager: BandManagerState = {
     ...manager,
-    offers: manager.offers.filter((offer) => hasReleasedAlbum || offer.type !== 'tour' || offer.status !== 'pending')
+    offers: manager.offers.filter((offer) => hasReleasedAlbum || offer.type !== 'tour' || !['pending', 'active'].includes(offer.status))
   };
   for (let day = processingStartDay; day <= save.day; day += 1) {
     nextManager.offers = nextManager.offers.map((offer) => {

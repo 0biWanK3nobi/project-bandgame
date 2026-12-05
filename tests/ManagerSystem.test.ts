@@ -128,14 +128,14 @@ describe('band manager', () => {
     const save = makeSave();
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
     const tour = offer({ id:'legacy-tour', type:'tour', tourKind:'standard', status:'pending', requiredShows:3 });
-    const withLegacyOffer = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[...manager.offers, tour], lastProcessedDay:1 } } };
+    const activeTour = offer({ id:'legacy-active-tour', type:'tour', tourKind:'standard', status:'active', requiredShows:3 });
+    const withLegacyOffer = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[...manager.offers, tour, activeTour], lastProcessedDay:1 } } };
 
     const accepted = respondToManagerOffer(withLegacyOffer, tour.id, 'accept');
     expect(accepted).toBe(withLegacyOffer);
 
     const processed = advanceManagerDay({ ...withLegacyOffer, day:20 });
-    expect(processed.gameplay?.manager?.offers.some((item) => item.type === 'tour' && item.status === 'pending')).toBe(false);
-    expect(processed.gameplay?.manager?.offers.some((item) => item.type === 'tour' && item.status === 'active')).toBe(false);
+    expect(processed.gameplay?.manager?.offers.some((item) => item.type === 'tour' && ['pending','active'].includes(item.status))).toBe(false);
   });
 
   it('completes a regular tour immediately when accepted and advances five calendar months', () => {
