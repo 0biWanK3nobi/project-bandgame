@@ -203,4 +203,27 @@ describe('band manager', () => {
     expect(promoted?.promotionBoostUntilDay).toBeGreaterThan(result.day);
     expect(promoted?.promotionBoostMultiplier).toBe(1.45);
   });
+
+  it('does not pay a weekly sponsorship installment twice when an album triggers same-day offer processing', () => {
+    const save = makeSave(2200, 8, 250);
+    const manager = unlockBandManager(save.gameplay!, 1).manager!;
+    const sponsorship = offer({
+      id:'same-day-sponsor', type:'sponsorship', status:'active',
+      createdDay:1, expiresDay:29, cashReward:0, fameReward:0, weeklyPayout:85,
+      commissionPercent:0, durationDays:28
+    });
+    const album = { id:'new-album', title:'Novo Disco', trackIds:['a','b','c'], quality:80, released:true, releaseDay:1 };
+    const saveWithRelease = {
+      ...save,
+      day:8,
+      gameplay:{
+        ...save.gameplay!,
+        albums:[album],
+        manager:{ ...manager, offers:[sponsorship], lastProcessedDay:8 }
+      }
+    };
+    const processed = advanceManagerDay(saveWithRelease);
+    expect(processed.cash).toBe(250);
+    expect(processed.gameplay?.manager?.offers.some((item) => item.tourKind === 'album-release' && item.tourAlbumId === album.id)).toBe(true);
+  });
 });

@@ -157,20 +157,22 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
     state = { ...state, albumRevenueProcessedDay: day };
   }
   if (!manager) return { ...save, cash, gameplay: state, updatedAt: new Date().toISOString() };
-  if (save.day <= manager.lastProcessedDay) return { ...save, cash, gameplay: state };
+  const hasUnpromotedAtCurrentDay = (state.albums ?? []).some((album) => album.released && !manager.offers.some((offer) => offer.tourAlbumId === album.id));
+  if (save.day <= manager.lastProcessedDay && !hasUnpromotedAtCurrentDay) return { ...save, cash, gameplay: state };
+  const processingStartDay = save.day <= manager.lastProcessedDay ? save.day : manager.lastProcessedDay + 1;
   const hasReleasedAlbum = (state.albums ?? []).some((album) => album.released);
   // Remove legacy pending tour offers from saves created before album-gated tours.
   let nextManager: BandManagerState = {
     ...manager,
     offers: manager.offers.filter((offer) => hasReleasedAlbum || offer.type !== 'tour' || offer.status !== 'pending')
   };
-  for (let day = manager.lastProcessedDay + 1; day <= save.day; day += 1) {
+  for (let day = processingStartDay; day <= save.day; day += 1) {
     nextManager.offers = nextManager.offers.map((offer) => {
       if (offer.status === 'pending' && day > offer.expiresDay) {
         state = appendLog(state, 'A proposta "' + offer.title + '" expirou sem resposta.');
         return { ...offer, status: 'expired' };
       }
-      if (offer.status === 'active' && offer.type === 'sponsorship' && day <= offer.expiresDay && day > offer.createdDay && (day - offer.createdDay) % 7 === 0) {
+      if (offer.status === 'active' && offer.type === 'sponsorship' && day > manager.lastProcessedDay && day <= offer.expiresDay && day > offer.createdDay && (day - offer.createdDay) % 7 === 0) {
         cash += offer.weeklyPayout;
         state = appendLog(state, 'Pagamento semanal recebido: R$ ' + offer.weeklyPayout + ' · ' + offer.source + '.');
       }

@@ -545,10 +545,6 @@ export function releaseAlbum(save: CareerSave, title: string): CareerSave {
   const fameState=awardReleaseFame(getSimulation(advanced),250+Math.round(quality*1.5),advanced.day,'lançamento de álbum');
   const fanState=awardFans(fameState,100+Math.round(quality*1.4),advanced.day,'lançamento de álbum');
   let postReleaseState=ensureBandManager(fanState,advanced.day);
-  const hasUnpromotedAlbum=(postReleaseState.albums??[]).some(album=>album.released&&!postReleaseState.manager?.offers.some(offer=>offer.tourAlbumId===album.id));
-  if(postReleaseState.manager&&hasUnpromotedAlbum){
-    postReleaseState={...postReleaseState,manager:{...postReleaseState.manager,lastProcessedDay:Math.min(postReleaseState.manager.lastProcessedDay,advanced.day-1),nextOfferDay:Math.min(postReleaseState.manager.nextOfferDay,advanced.day)}};
-  }
   const processed=advanceManagerDay({...advanced,gameplay:postReleaseState});
   const finalState=processed.gameplay??postReleaseState;
   const royalty=getManagerRoyaltyPercent(finalState);
