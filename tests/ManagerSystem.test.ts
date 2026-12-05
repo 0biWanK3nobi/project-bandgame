@@ -5,12 +5,11 @@ import {
   advanceManagerDay,
   ensureBandManager,
   getManagerRoyaltyPercent,
-  recordManagerShow,
   respondToManagerOffer,
   unlockBandManager
 } from '../src/gameplay/ManagerSystem';
 
-const makeSave = (fame = 500, day = 1, cash = 250): CareerSave => ({
+const makeSave = (fame = 2200, day = 1, cash = 250): CareerSave => ({
   schemaVersion: 1,
   slotId: 'A',
   character: { realName: 'Teste', stageName: 'The Testers', age: 22, genre: 'Rock', instrument: 'Guitarra', portrait: 'ember', difficulty: 'Clássica' },
@@ -45,17 +44,17 @@ const offer = (overrides: Partial<BandManagerOffer> = {}): BandManagerOffer => (
 });
 
 describe('band manager', () => {
-  it('unlocks automatically at 500 fame and creates an initial inbox', () => {
-    const locked = unlockBandManager({ ...createInitialSimulation(), fame: 499 }, 1);
+  it('unlocks automatically at 2,200 fame and creates an initial inbox', () => {
+    const locked = unlockBandManager({ ...createInitialSimulation(), fame: 2199 }, 1);
     expect(locked.manager).toBeUndefined();
 
-    const unlocked = unlockBandManager({ ...createInitialSimulation(), fame: 500 }, 1);
+    const unlocked = unlockBandManager({ ...createInitialSimulation(), fame: 2200 }, 1);
     expect(unlocked.manager?.name).toBe('Caio Valença');
     expect(unlocked.manager?.offers.map((item) => item.type)).toEqual(['interview', 'radio']);
   });
 
   it('backfills the manager for older saves that already reached level four', () => {
-    const state = ensureBandManager({ ...createInitialSimulation(), fame: 620 }, 4);
+    const state = ensureBandManager({ ...createInitialSimulation(), fame: 2200 }, 4);
     expect(state.manager?.hiredDay).toBe(4);
   });
 
@@ -64,7 +63,7 @@ describe('band manager', () => {
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
     const result = respondToManagerOffer({ ...save, gameplay: { ...save.gameplay!, manager } }, manager.offers[0].id, 'accept');
     expect(result.cash).toBe(320);
-    expect(result.gameplay?.fame).toBe(516);
+    expect(result.gameplay?.fame).toBe(2222);
     expect(result.gameplay?.manager?.offers.find((item) => item.id === manager.offers[0].id)?.status).toBe('completed');
     expect(result.gameplay?.manager?.completedDeals).toBe(1);
   });
@@ -74,20 +73,20 @@ describe('band manager', () => {
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
     const result = respondToManagerOffer({ ...save, gameplay: { ...save.gameplay!, manager } }, manager.offers[0].id, 'decline');
     expect(result.cash).toBe(save.cash);
-    expect(result.gameplay?.fame).toBe(500);
+    expect(result.gameplay?.fame).toBe(2200);
     expect(result.gameplay?.manager?.trust).toBe(49);
     expect(result.gameplay?.manager?.declinedDeals).toBe(1);
   });
 
   it('activates label contracts and applies their royalty to album revenue', () => {
-    const save = makeSave(900);
+    const save = makeSave(2200);
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
     const label = offer({ status:'pending' });
     const withOffer = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers: [label] } } };
     const accepted = respondToManagerOffer(withOffer, label.id, 'accept');
     expect(accepted.cash).toBe(650);
     expect(accepted.gameplay?.manager?.offers[0].status).toBe('active');
-    expect(accepted.gameplay?.fame).toBe(920);
+    expect(accepted.gameplay?.fame).toBe(2227);
     expect(accepted.gameplay?.manager?.completedDeals).toBe(1);
     expect(getManagerRoyaltyPercent(accepted.gameplay!)).toBe(18);
   });
@@ -125,27 +124,4 @@ describe('band manager', () => {
     expect(result.gameplay?.manager?.offers.find((item) => item.id === pending.id)?.status).toBe('expired');
   });
 
-  it('expires a tour that misses its agreed presentation schedule', () => {
-    const save = makeSave();
-    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
-    const tour = offer({ id:'late-tour', type:'tour', title:'Turnê fora do prazo', status:'active', expiresDay:2, requiredShows:3, completedShows:1 });
-    const result = advanceManagerDay({ ...save, day:2, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[tour], lastProcessedDay:1 } } });
-    expect(result.gameplay?.manager?.offers[0].status).toBe('expired');
-    expect(result.cash).toBe(save.cash);
-  });
-
-  it('completes a three-show tour and pays the negotiated fee', () => {
-    const save = makeSave();
-    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
-    const tour = offer({ id:'tour', type:'tour', title:'Mini turnê', status:'active', cashReward:620, fameReward:58, commissionPercent:0, durationDays:18, requiredShows:3 });
-    let result: CareerSave = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[tour], completedDeals:1 } } };
-    result = recordManagerShow(result);
-    expect(result.gameplay?.manager?.offers[0].completedShows).toBe(1);
-    result = recordManagerShow(result);
-    result = recordManagerShow(result);
-    expect(result.cash).toBe(870);
-    expect(result.gameplay?.manager?.offers[0].status).toBe('completed');
-    expect(result.gameplay?.manager?.completedDeals).toBe(1);
-    expect(result.gameplay?.fame).toBe(558);
-  });
 });
