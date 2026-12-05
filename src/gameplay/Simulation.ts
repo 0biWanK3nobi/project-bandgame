@@ -103,10 +103,13 @@ const SHOW_CACHES: Array<{ min: number; max: number }> = [
   { min: 2600, max: 3800 }, { min: 3800, max: 5500 }, { min: 5500, max: 8000 },
   { min: 8000, max: 12000 }
 ];
-const SHOW_VENUES: Record<string, { capacity: number; ticketPrice: number; marketMultiplier: number }> = {
-  hometown: { capacity: 80, ticketPrice: 25, marketMultiplier: 1 },
-  'porto-vesper': { capacity: 300, ticketPrice: 35, marketMultiplier: 1.5 },
-  'serra-brava': { capacity: 900, ticketPrice: 50, marketMultiplier: 2.2 }
+const SHOW_VENUES: Record<string, { capacity: number; ticketPrice: number; marketMultiplier: number; localFanShare: number; fameReach: number }> = {
+  // Casas pequenas e circuito de bares da cidade natal.
+  hometown: { capacity: 180, ticketPrice: 25, marketMultiplier: 1, localFanShare: 0.12, fameReach: 0.01 },
+  // Casas médias, clubes e espaços de shows de uma capital regional.
+  'porto-vesper': { capacity: 900, ticketPrice: 35, marketMultiplier: 1.5, localFanShare: 0.07, fameReach: 0.007 },
+  // Grandes casas e arenas de uma praça nacional.
+  'serra-brava': { capacity: 3000, ticketPrice: 50, marketMultiplier: 2.2, localFanShare: 0.045, fameReach: 0.004 }
 };
 
 export function getShowEconomics(state: BandSimulationState, performanceScore = 75) {
@@ -120,11 +123,19 @@ export function getShowEconomics(state: BandSimulationState, performanceScore = 
   const cacheMax = Math.round(band.max * market);
   const fans = Number.isFinite(state.fans) ? Math.max(0, state.fans ?? 0) : 0;
   const fame = Number.isFinite(state.fame) ? Math.max(0, state.fame ?? 0) : 0;
-  const expectedAttendance = Math.min(venue.capacity, Math.max(5, Math.round(fans * 0.06 + fame * 0.02 + 5)));
+  // Só uma parcela da base global consegue comparecer em cada cidade.
+  // A fama amplia a descoberta local, mas não substitui uma base real de fãs.
+  const localFanDemand = fans * venue.localFanShare;
+  const fameDrivenDemand = fame * venue.fameReach;
+  const performanceDraw = 0.85 + scoreFactor * 0.35;
+  const rawDemand = Math.max(5, Math.round((localFanDemand + fameDrivenDemand) * performanceDraw));
+  const expectedAttendance = Math.min(venue.capacity, rawDemand);
+  const occupancyPercent = Math.round((expectedAttendance / venue.capacity) * 100);
+  const soldOut = expectedAttendance >= venue.capacity;
   const boxOffice = expectedAttendance * venue.ticketPrice;
   const bandShare = Math.round(boxOffice * 0.15);
   const cache = Math.round((cacheMin + (cacheMax - cacheMin) * scoreFactor));
-  return { level, cacheMin, cacheMax, cache, capacity: venue.capacity, expectedAttendance, ticketPrice: venue.ticketPrice, boxOffice, bandShare, total: cache + bandShare };
+  return { level, cacheMin, cacheMax, cache, capacity: venue.capacity, expectedAttendance, occupancyPercent, soldOut, ticketPrice: venue.ticketPrice, boxOffice, bandShare, total: cache + bandShare };
 }
 
 export function awardFans(state: BandSimulationState, amount: number, day: number, source: string): BandSimulationState {
