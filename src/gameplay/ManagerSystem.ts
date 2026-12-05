@@ -216,9 +216,9 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
           const launch = launchRanges[tourTierIndex(currentFame)];
           const qualityFactor = 0.85 + albumQuality / 100 * 0.3;
           const popularityFactor = 0.9 + Math.min(0.2, currentFans / 1000000);
-          const promotionBonus = Math.round(tierValue(launch.cash, progress) * qualityFactor * popularityFactor);
-          const fameReward = Math.round(tierValue(launch.fame, progress) * qualityFactor);
-          const fansReward = Math.round(tierValue(launch.fans, progress) * qualityFactor);
+          const promotionBonus = Math.min(launch.cash[1], Math.max(launch.cash[0], Math.round(tierValue(launch.cash, progress) * qualityFactor * popularityFactor)));
+          const fameReward = Math.min(launch.fame[1], Math.max(launch.fame[0], Math.round(tierValue(launch.fame, progress) * qualityFactor)));
+          const fansReward = Math.min(launch.fans[1], Math.max(launch.fans[0], Math.round(tierValue(launch.fans, progress) * qualityFactor)));
           const reputationReward = tierValue(launch.reputation, progress);
           pool.push({
             type: 'tour', title: 'Turnê de lançamento: ' + promotableAlbum.title,
