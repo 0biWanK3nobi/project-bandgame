@@ -124,6 +124,20 @@ describe('band manager', () => {
     expect(result.gameplay?.manager?.offers.find((item) => item.id === pending.id)?.status).toBe('expired');
   });
 
+  it('offers regular tours even when the band has not released an album', () => {
+    const save = makeSave(2200, 1);
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const progressed = advanceManagerDay({
+      ...save,
+      day: manager.nextOfferDay,
+      gameplay: { ...save.gameplay!, manager }
+    });
+    const tourOffers = progressed.gameplay?.manager?.offers.filter((item) => item.type === 'tour' && item.tourKind === 'standard' && item.status === 'pending') ?? [];
+    expect(tourOffers).toHaveLength(1);
+    expect(tourOffers[0].durationDays).toBe(150);
+    expect(tourOffers[0].requiredShows).toBe(3);
+  });
+
   it('completes a regular tour immediately when accepted and advances five calendar months', () => {
     const save = makeSave();
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
