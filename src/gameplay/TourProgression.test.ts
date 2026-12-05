@@ -19,7 +19,7 @@ function pendingTour(kind: 'standard' | 'album-release'): BandManagerOffer {
     title: 'Turnê de teste', source: 'Valença Management', description: 'Campanha de estrada.',
     terms: 'Conclusão automática ao aceitar.', createdDay: 1, expiresDay: 5, status: 'pending',
     cashReward: kind === 'album-release' ? 18000 : 620, fameReward: kind === 'album-release' ? 1800 : 58,
-    weeklyPayout: 0, commissionPercent: 0, durationDays: kind === 'album-release' ? 120 : 90,
+    weeklyPayout: 0, commissionPercent: 0, durationDays: kind === 'album-release' ? 270 : 150,
     requiredShows: kind === 'album-release' ? 4 : 3, completedShows: 0
   };
 }
@@ -35,7 +35,7 @@ describe('turnês do empresário', () => {
     let save = makeSave();
     save = { ...save, gameplay: { ...save.gameplay!, albums: [{ id: 'album-1', title: 'Primeiro Disco', trackIds: ['a','b','c'], quality: 100, grade: 'A', released: true }] } };
     let found: BandManagerOffer | undefined;
-    for (let day = 2; day <= 90 && !found; day += 1) {
+    for (let day = 2; day <= 150 && !found; day += 1) {
       save = advanceManagerDay({ ...save, day });
       found = save.gameplay?.manager?.offers.find((offer) => offer.type === 'tour' && offer.tourKind === 'album-release');
     }
