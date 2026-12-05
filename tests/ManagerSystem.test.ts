@@ -183,6 +183,23 @@ describe('band manager', () => {
   });
 
 
+
+  it('does not pay a full month of royalties on the album release day itself', () => {
+    const save = makeSave(1000, 32, 250);
+    const album = { id:'release-day-album', title:'Lançado hoje', trackIds:['a','b','c'], quality:80, released:true, releaseDay:32 };
+    const releaseDay = advanceManagerDay({
+      ...save,
+      gameplay:{ ...save.gameplay!, albums:[album], albumRevenueProcessedDay:31 }
+    });
+    expect(releaseDay.cash).toBe(250);
+    const nextMonth = advanceManagerDay({
+      ...releaseDay,
+      day:60,
+      gameplay:{ ...releaseDay.gameplay!, albumRevenueProcessedDay:32 }
+    });
+    expect(nextMonth.cash).toBeGreaterThan(250);
+  });
+
   it('pays monthly album royalties even before the band unlocks a manager', () => {
     const save = makeSave(1000, 32, 250);
     const album = { id:'independent-album', title:'Lançamento Independente', trackIds:['a','b','c'], quality:80, released:true, releaseDay:1 };

@@ -143,7 +143,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
     const previousDate = getCalendarDate(day - 1);
     const currentDate = getCalendarDate(day);
     if (currentDate.month !== previousDate.month || currentDate.year !== previousDate.year) {
-      const albums = (state.albums ?? []).filter((album) => album.released && (album.releaseDay ?? 0) <= day);
+      const albums = (state.albums ?? []).filter((album) => album.released && (album.releaseDay ?? 0) < day);
       if (albums.length) {
         const royalty = Math.min(35, (state.manager?.offers ?? []).filter((offer) => offer.status === 'active' && offer.createdDay <= day && day < offer.expiresDay && ['record-label','distribution'].includes(offer.type)).reduce((total, offer) => total + offer.commissionPercent, 0));
         const payouts = albums.map((album) => ({ album, amount: getAlbumMonthlyRevenue(album, state, day) }));
