@@ -195,7 +195,8 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
       nextManager.lastMaintenanceDay = day;
       state = appendLog(state, 'Caio concluiu a revisão administrativa semanal da banda.');
     }
-    if (day >= nextManager.nextOfferDay) {
+    const hasUnpromotedReleasedAlbum = (state.albums ?? []).some((album) => album.released && !nextManager.offers.some((offer) => offer.tourAlbumId === album.id));
+    if (day >= nextManager.nextOfferDay || hasUnpromotedReleasedAlbum) {
       const fame = state.fame ?? 0;
       const available = OFFER_POOL.filter((offer) => offer.minFame <= fame && offer.type !== 'tour');
       const unused = available.filter((offer) => !nextManager.offers.some((existing) => existing.type === offer.type && ['pending', 'active'].includes(existing.status)));
