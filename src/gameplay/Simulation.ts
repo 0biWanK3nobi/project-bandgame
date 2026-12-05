@@ -304,7 +304,7 @@ export function playRhythmNote(save: CareerSave, note: string, timingQuality = 1
   const economics = getShowEconomics(fameState, finalScore);
   const audienceFans = Math.max(1, Math.round(economics.expectedAttendance * 0.45 + finalScore * 0.35 + economics.level * 5));
   const audienceState = awardFans(fameState, audienceFans, updated.day, 'novos espectadores no show');
-  const paid = recordManagerShow({ ...updated, gameplay: pushLog(audienceState, 'Público estimado da apresentação: ' + economics.expectedAttendance + '/' + economics.capacity + ' pessoas · cachê R$ ' + economics.cache.toLocaleString('pt-BR') + ' + participação de 15% na bilheteria (R$ ' + economics.bandShare.toLocaleString('pt-BR') + ').'), reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + economics.total });
+  const paid = recordManagerShow({ ...updated, gameplay: pushLog(audienceState, 'Público estimado da apresentação: ' + economics.expectedAttendance.toLocaleString('pt-BR') + '/' + economics.capacity.toLocaleString('pt-BR') + ' pessoas · ' + (economics.soldOut ? 'CASA LOTADA' : economics.occupancyPercent + '% de ocupação') + ' · cachê R$ ' + economics.cache.toLocaleString('pt-BR') + ' + participação de 15% na bilheteria (R$ ' + economics.bandShare.toLocaleString('pt-BR') + ').'), reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + economics.total });
   return paid;
 }
 
