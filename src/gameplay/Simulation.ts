@@ -544,9 +544,16 @@ export function releaseAlbum(save: CareerSave, title: string): CareerSave {
   const advanced=spendTime({...save,cash:save.cash-cost},next,21*24*60);
   const fameState=awardReleaseFame(getSimulation(advanced),250+Math.round(quality*1.5),advanced.day,'lançamento de álbum');
   const fanState=awardFans(fameState,100+Math.round(quality*1.4),advanced.day,'lançamento de álbum');
-  const royalty=getManagerRoyaltyPercent(fanState);
-  const albumPayout=Math.round((900+Math.min(2500,(fanState.fans??0)*.12))*(1-royalty/100));
-  return {...advanced,gameplay:pushLog(fanState,'Repasse inicial de vendas do álbum: R$ '+albumPayout.toLocaleString('pt-BR')+'.'),reputation:Math.min(100,advanced.reputation+12),cash:advanced.cash+albumPayout};
+  let postReleaseState=ensureBandManager(fanState,advanced.day);
+  const hasUnpromotedAlbum=(postReleaseState.albums??[]).some(album=>album.released&&!postReleaseState.manager?.offers.some(offer=>offer.tourAlbumId===album.id));
+  if(postReleaseState.manager&&hasUnpromotedAlbum){
+    postReleaseState={...postReleaseState,manager:{...postReleaseState.manager,lastProcessedDay:Math.min(postReleaseState.manager.lastProcessedDay,advanced.day-1),nextOfferDay:Math.min(postReleaseState.manager.nextOfferDay,advanced.day)}};
+  }
+  const processed=advanceManagerDay({...advanced,gameplay:postReleaseState});
+  const finalState=processed.gameplay??postReleaseState;
+  const royalty=getManagerRoyaltyPercent(finalState);
+  const albumPayout=Math.round((900+Math.min(2500,(finalState.fans??0)*.12))*(1-royalty/100));
+  return {...processed,gameplay:pushLog(finalState,'Repasse inicial de vendas do álbum: R$ '+albumPayout.toLocaleString('pt-BR')+'.'),reputation:Math.min(100,processed.reputation+12),cash:processed.cash+albumPayout};
 }
 
 export function saveSimulation(save: CareerSave): CareerSave {
