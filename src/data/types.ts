@@ -142,6 +142,8 @@ export interface BandSimulationState {
   fansEarnedToday?: number;
   /** Last career day processed by recurring album royalties. */
   albumRevenueProcessedDay?: number;
+  /** Durable ledger of monthly album royalty payments. */
+  financialHistory?: string[];
   health?: HealthState;
   substanceHistory?: SubstanceRecord[];
   albums?: BandAlbum[];
