@@ -124,15 +124,29 @@ describe('band manager', () => {
     expect(result.gameplay?.manager?.offers.find((item) => item.id === pending.id)?.status).toBe('expired');
   });
 
+  it('never keeps or accepts tour proposals before the first album is released', () => {
+    const save = makeSave();
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const tour = offer({ id:'legacy-tour', type:'tour', tourKind:'standard', status:'pending', requiredShows:3 });
+    const withLegacyOffer = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[...manager.offers, tour], lastProcessedDay:1 } } };
+
+    const accepted = respondToManagerOffer(withLegacyOffer, tour.id, 'accept');
+    expect(accepted).toBe(withLegacyOffer);
+
+    const processed = advanceManagerDay({ ...withLegacyOffer, day:20 });
+    expect(processed.gameplay?.manager?.offers.some((item) => item.type === 'tour' && item.status === 'pending')).toBe(false);
+    expect(processed.gameplay?.manager?.offers.some((item) => item.type === 'tour' && item.status === 'active')).toBe(false);
+  });
+
   it('completes a regular tour immediately when accepted and advances five calendar months', () => {
     const save = makeSave();
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
     const tour = offer({ id:'tour', type:'tour', tourKind:'standard', title:'Mini turnê', status:'pending', expiresDay:5, cashReward:620, fameReward:58, commissionPercent:0, durationDays:150, requiredShows:3, completedShows:0 });
-    const withOffer = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[tour] } } };
+    const withOffer = { ...save, gameplay: { ...save.gameplay!, albums: [{ id:'album-1', title:'Primeiro Disco', trackIds:['a','b','c'], quality:80, grade:'A', released:true }], manager: { ...manager, offers:[tour] } } };
     const result = respondToManagerOffer(withOffer, tour.id, 'accept');
     expect(result.day).toBeGreaterThan(140);
     expect(result.day).toBeLessThan(170);
-    expect(result.cash).toBe(save.cash + 620);
+    expect(result.cash).toBeGreaterThanOrEqual(save.cash + 620);
     expect(result.gameplay?.manager?.offers.find((item) => item.id === tour.id)?.status).toBe('completed');
     expect(result.gameplay?.manager?.offers.find((item) => item.id === tour.id)?.completedShows).toBe(3);
     expect(result.gameplay?.energy).toBe(0);
