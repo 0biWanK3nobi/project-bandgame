@@ -138,14 +138,14 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
   const manager = original.manager;
   let cash = save.cash;
   let state: BandSimulationState = original;
-  const revenueProcessedDay = Math.max(1, original.albumRevenueProcessedDay ?? manager?.lastProcessedDay ?? save.day);
+  const revenueProcessedDay = Math.max(1, original.albumRevenueProcessedDay ?? 1);
   for (let day = revenueProcessedDay + 1; day <= save.day; day += 1) {
     const previousDate = getCalendarDate(day - 1);
     const currentDate = getCalendarDate(day);
     if (currentDate.month !== previousDate.month || currentDate.year !== previousDate.year) {
-      const albums = (state.albums ?? []).filter((album) => album.released && (album.releaseDay ?? 0) <= day);
+      const albums = (state.albums ?? []).filter((album) => album.released && (album.releaseDay ?? 0) < day);
       if (albums.length) {
-        const royalty = Math.min(35, (state.manager?.offers ?? []).filter((offer) => offer.status === 'active' && ['record-label','distribution'].includes(offer.type)).reduce((total, offer) => total + offer.commissionPercent, 0));
+        const royalty = Math.min(35, (state.manager?.offers ?? []).filter((offer) => ['active', 'completed'].includes(offer.status) && offer.createdDay <= day && day < offer.expiresDay && ['record-label','distribution'].includes(offer.type)).reduce((total, offer) => total + offer.commissionPercent, 0));
         const payouts = albums.map((album) => ({ album, amount: getAlbumMonthlyRevenue(album, state, day) }));
         const gross = payouts.reduce((sum, payout) => sum + payout.amount, 0);
         const net = Math.round(gross * (1 - royalty / 100));
@@ -157,20 +157,22 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
     state = { ...state, albumRevenueProcessedDay: day };
   }
   if (!manager) return { ...save, cash, gameplay: state, updatedAt: new Date().toISOString() };
-  if (save.day <= manager.lastProcessedDay) return { ...save, cash, gameplay: state };
+  const hasUnpromotedAtCurrentDay = (state.albums ?? []).some((album) => album.released && !manager.offers.some((offer) => offer.tourAlbumId === album.id));
+  if (save.day <= manager.lastProcessedDay && !hasUnpromotedAtCurrentDay) return { ...save, cash, gameplay: state };
+  const processingStartDay = save.day <= manager.lastProcessedDay ? save.day : manager.lastProcessedDay + 1;
   const hasReleasedAlbum = (state.albums ?? []).some((album) => album.released);
   // Remove legacy pending tour offers from saves created before album-gated tours.
   let nextManager: BandManagerState = {
     ...manager,
-    offers: manager.offers.filter((offer) => hasReleasedAlbum || offer.type !== 'tour' || offer.status !== 'pending')
+    offers: manager.offers.filter((offer) => hasReleasedAlbum || offer.type !== 'tour' || !['pending', 'active'].includes(offer.status))
   };
-  for (let day = manager.lastProcessedDay + 1; day <= save.day; day += 1) {
+  for (let day = processingStartDay; day <= save.day; day += 1) {
     nextManager.offers = nextManager.offers.map((offer) => {
       if (offer.status === 'pending' && day > offer.expiresDay) {
         state = appendLog(state, 'A proposta "' + offer.title + '" expirou sem resposta.');
         return { ...offer, status: 'expired' };
       }
-      if (offer.status === 'active' && offer.type === 'sponsorship' && day <= offer.expiresDay && day > offer.createdDay && (day - offer.createdDay) % 7 === 0) {
+      if (offer.status === 'active' && offer.type === 'sponsorship' && day > manager.lastProcessedDay && day <= offer.expiresDay && day > offer.createdDay && (day - offer.createdDay) % 7 === 0) {
         cash += offer.weeklyPayout;
         state = appendLog(state, 'Pagamento semanal recebido: R$ ' + offer.weeklyPayout + ' · ' + offer.source + '.');
       }
@@ -304,35 +306,15 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
     return { ...save, gameplay: appendLog({ ...state, manager: nextManager }, 'Proposta recusada: ' + offer.title + '. O empresário seguirá buscando alternativas.') };
   }
 
-  let cash = save.cash + offer.cashReward;
+  let cash = isTour ? save.cash : save.cash + offer.cashReward;
   let nextState: BandSimulationState = state;
   if (!isTour) nextState = managerFame(nextState, offer.fameReward, save.day);
-  else {
-    nextState = managerFame(nextState, offer.fameReward, tourDay, false);
-    const gainedFans = Math.max(0, Math.round(offer.fansReward ?? 0));
-    const currentFans = Math.max(0, nextState.fans ?? 0);
-    const earnedToday = nextState.fansDay === tourDay ? (nextState.fansEarnedToday ?? 0) : 0;
-    if (offer.tourKind === 'album-release' && offer.tourAlbumId) {
-      nextState = { ...nextState, albums: (nextState.albums ?? []).map((album) => album.id === offer.tourAlbumId
-        ? { ...album, promotionBoostFromDay: tourDay, promotionBoostUntilDay: tourDay + 90, promotionBoostMultiplier: 1.45 } : album) };
-    }
+  else if (offer.tourKind === 'album-release' && offer.tourAlbumId) {
     nextState = {
       ...nextState,
-      fans: Math.min(100000000, currentFans + gainedFans),
-      fansDay: tourDay,
-      fansEarnedToday: Math.min(100000000, earnedToday + gainedFans),
-      energy: 0,
-      mood: 0,
-      chemistry: 0,
-      health: {
-        physical: 15,
-        mental: 15,
-        dependency: nextState.health?.dependency ?? 0,
-        intoxication: 0,
-        coordination: 25,
-        lastUseDay: nextState.health?.lastUseDay ?? 0
-      },
-      members: nextState.members.map((member) => ({ ...member, fatigue: 100, bond: Math.max(0, member.bond - 20) }))
+      albums: (nextState.albums ?? []).map((album) => album.id === offer.tourAlbumId
+        ? { ...album, promotionBoostFromDay: save.day, promotionBoostUntilDay: tourDay + 90, promotionBoostMultiplier: 1.45 }
+        : album)
     };
   }
   const nextManager: BandManagerState = {
@@ -349,24 +331,50 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
     : (isLongTerm
       ? 'Acordo aceito: ' + offer.title + '. Caio acompanhará prazos e obrigações.'
       : 'Compromisso confirmado: ' + offer.title + '. O empresário cuidará dos contatos e da agenda.');
-  nextState = appendLog({ ...nextState, manager: nextManager }, message);
+  nextState = { ...nextState, manager: nextManager };
   const acceptedSave: CareerSave = {
     ...save,
     cash,
-    reputation: isTour ? Math.min(100, save.reputation + (offer.reputationReward ?? 0)) : save.reputation,
+    reputation: save.reputation,
     gameplay: nextState,
     updatedAt: new Date().toISOString()
   };
-  if (!isTour) return acceptedSave;
+  if (!isTour) return { ...acceptedSave, gameplay: appendLog(nextState, message) };
+
   const timeAdvanced = advanceManagerDay(advanceCareerMonths(acceptedSave, months));
-  const completedGameplay = timeAdvanced.gameplay ? {
-    ...timeAdvanced.gameplay,
-    manager: timeAdvanced.gameplay.manager ? {
-      ...timeAdvanced.gameplay.manager,
-      offers: timeAdvanced.gameplay.manager.offers.map((item) => item.id === offerId ? { ...item, status: 'completed' as const } : item)
-    } : timeAdvanced.gameplay.manager
-  } : nextState;
-  return { ...timeAdvanced, gameplay: appendLog(completedGameplay, message) };
+  const returnedState = timeAdvanced.gameplay ?? nextState;
+  const fameAfterTour = managerFame(returnedState, offer.fameReward, tourDay, false);
+  const currentFans = Math.max(0, fameAfterTour.fans ?? 0);
+  const gainedFans = Math.max(0, Math.round(offer.fansReward ?? 0));
+  const earnedToday = fameAfterTour.fansDay === tourDay ? (fameAfterTour.fansEarnedToday ?? 0) : 0;
+  const exhaustedState: BandSimulationState = {
+    ...fameAfterTour,
+    fans: Math.min(100000000, currentFans + gainedFans),
+    fansDay: tourDay,
+    fansEarnedToday: Math.min(100000000, earnedToday + gainedFans),
+    energy: 0,
+    mood: 0,
+    chemistry: 0,
+    health: {
+      physical: 15,
+      mental: 15,
+      dependency: fameAfterTour.health?.dependency ?? 0,
+      intoxication: 0,
+      coordination: 25,
+      lastUseDay: fameAfterTour.health?.lastUseDay ?? 0
+    },
+    members: fameAfterTour.members.map((member) => ({ ...member, fatigue: 100, bond: Math.max(0, member.bond - 20) })),
+    manager: fameAfterTour.manager ? {
+      ...fameAfterTour.manager,
+      offers: fameAfterTour.manager.offers.map((item) => item.id === offerId ? { ...item, status: 'completed' as const } : item)
+    } : fameAfterTour.manager
+  };
+  return {
+    ...timeAdvanced,
+    cash: timeAdvanced.cash + offer.cashReward,
+    reputation: Math.min(100, timeAdvanced.reputation + (offer.reputationReward ?? 0)),
+    gameplay: appendLog(exhaustedState, message)
+  };
 }
 
 export function getManagerRoyaltyPercent(state: BandSimulationState): number {

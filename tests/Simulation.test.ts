@@ -70,6 +70,19 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(save).log.some(entry => entry.includes('participação de 15% na bilheteria'))).toBe(true);
   });
 
+
+  it('unlocks the manager immediately when a live show crosses 2,200 fame', () => {
+    const initial = createCareer();
+    const nearUnlock = {
+      ...initial,
+      gameplay:{ ...getSimulation(initial), fame:2190, fameDay:initial.day, fameEarnedToday:0 }
+    };
+    let save = beginActivity(travelToLocation(nearUnlock, 'venue'), 'show');
+    for (const note of getSimulation(save).challenge!.pattern!) save = playRhythmNote(save, note, 1);
+    expect(getSimulation(save).fame).toBeGreaterThanOrEqual(2200);
+    expect(getSimulation(save).manager?.name).toBe('Caio Valença');
+  });
+
   it('restricts recording and live shows to their dedicated locations', () => {
     const initial=createCareer();
     expect(getSimulation(beginActivity(initial,'record')).log.at(-1)).toContain('estúdios');
@@ -116,6 +129,34 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(album).fame).toBeGreaterThanOrEqual(250);
     expect(album.cash).toBeLessThan(12000);
   });
+
+  it('offers an album-release tour immediately when the album launch unlocks the manager', () => {
+    const initial = createCareer();
+    const base = getSimulation(initial);
+    const ready = {
+      ...initial,
+      cash:50000,
+      gameplay:{
+        ...base,
+        fame:2000,
+        fameDay:initial.day,
+        currentLocation:'studio' as const,
+        songs:[
+          {id:'launch-1',title:'Faixa 1',theme:'Cidade',quality:80,recorded:true},
+          {id:'launch-2',title:'Faixa 2',theme:'Memórias',quality:80,recorded:true},
+          {id:'launch-3',title:'Faixa 3',theme:'Liberdade',quality:80,recorded:true}
+        ]
+      }
+    };
+    const released = releaseAlbum(ready, 'Disco de Estreia');
+    const manager = getSimulation(released).manager;
+    expect(getSimulation(released).fame).toBeGreaterThanOrEqual(2200);
+    expect(manager).toBeDefined();
+    expect(manager?.offers.some((offer) =>
+      offer.type === 'tour' && offer.tourKind === 'album-release' && offer.tourAlbumId === getSimulation(released).albums?.[0].id
+    )).toBe(true);
+  });
+
   it('starts activities as explicit interactive challenges', () => {
     const save = beginActivity(createCareer(), 'rehearse');
     expect(getSimulation(save).challenge).toMatchObject({ type: 'rhythm', step: 0, score: 0 });

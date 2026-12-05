@@ -128,14 +128,14 @@ describe('band manager', () => {
     const save = makeSave();
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
     const tour = offer({ id:'legacy-tour', type:'tour', tourKind:'standard', status:'pending', requiredShows:3 });
-    const withLegacyOffer = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[...manager.offers, tour], lastProcessedDay:1 } } };
+    const activeTour = offer({ id:'legacy-active-tour', type:'tour', tourKind:'standard', status:'active', requiredShows:3 });
+    const withLegacyOffer = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[...manager.offers, tour, activeTour], lastProcessedDay:1 } } };
 
     const accepted = respondToManagerOffer(withLegacyOffer, tour.id, 'accept');
     expect(accepted).toBe(withLegacyOffer);
 
     const processed = advanceManagerDay({ ...withLegacyOffer, day:20 });
-    expect(processed.gameplay?.manager?.offers.some((item) => item.type === 'tour' && item.status === 'pending')).toBe(false);
-    expect(processed.gameplay?.manager?.offers.some((item) => item.type === 'tour' && item.status === 'active')).toBe(false);
+    expect(processed.gameplay?.manager?.offers.some((item) => item.type === 'tour' && ['pending','active'].includes(item.status))).toBe(false);
   });
 
   it('completes a regular tour immediately when accepted and advances five calendar months', () => {
@@ -152,5 +152,164 @@ describe('band manager', () => {
     expect(result.gameplay?.energy).toBe(0);
     expect(result.gameplay?.members).toEqual([]);
     expect(result.gameplay?.log.some((entry) => entry.includes('concluída automaticamente'))).toBe(true);
+  });
+
+
+  it('credits tour rewards after the tour simulation and records completion only once', () => {
+    const save = makeSave(2200, 10, 1000);
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const album = { id:'album-ledger', title:'Álbum', trackIds:['a','b','c'], quality:80, released:true, releaseDay:1 };
+    const buildSave = (id: string, cashReward: number, fameReward: number, fansReward: number, reputationReward: number): CareerSave => {
+      const tour = offer({
+        id, type:'tour', tourKind:'album-release', tourAlbumId:album.id, status:'pending',
+        requiredShows:4, cashReward, fameReward, fansReward, reputationReward
+      });
+      return {
+        ...save,
+        gameplay:{
+          ...save.gameplay!,
+          albums:[album],
+          manager:{ ...manager, offers:[tour] }
+        }
+      };
+    };
+    const noRewards = respondToManagerOffer(buildSave('tour-no-rewards', 0, 0, 0, 0), 'tour-no-rewards', 'accept');
+    const rewarded = respondToManagerOffer(buildSave('tour-with-rewards', 45000, 2500, 15000, 20), 'tour-with-rewards', 'accept');
+    expect(rewarded.cash - noRewards.cash).toBe(45000);
+    expect((rewarded.gameplay?.fans ?? 0) - (noRewards.gameplay?.fans ?? 0)).toBe(15000);
+    expect((rewarded.gameplay?.fame ?? 0) - (noRewards.gameplay?.fame ?? 0)).toBe(2500);
+    expect(rewarded.reputation - noRewards.reputation).toBe(20);
+    expect(rewarded.gameplay?.log.filter((entry) => entry.includes('Turnê de lançamento concluída automaticamente'))).toHaveLength(1);
+  });
+
+
+
+  it('does not pay a full month of royalties on the album release day itself', () => {
+    const save = makeSave(1000, 32, 250);
+    const album = { id:'release-day-album', title:'Lançado hoje', trackIds:['a','b','c'], quality:80, released:true, releaseDay:32 };
+    const releaseDay = advanceManagerDay({
+      ...save,
+      gameplay:{ ...save.gameplay!, albums:[album], albumRevenueProcessedDay:31 }
+    });
+    expect(releaseDay.cash).toBe(250);
+    const nextMonth = advanceManagerDay({
+      ...releaseDay,
+      day:60,
+      gameplay:{ ...releaseDay.gameplay!, albumRevenueProcessedDay:32 }
+    });
+    expect(nextMonth.cash).toBeGreaterThan(250);
+  });
+
+  it('pays monthly album royalties even before the band unlocks a manager', () => {
+    const save = makeSave(1000, 32, 250);
+    const album = { id:'independent-album', title:'Lançamento Independente', trackIds:['a','b','c'], quality:80, released:true, releaseDay:1 };
+    const withoutManager = {
+      ...save,
+      gameplay:{ ...save.gameplay!, albums:[album], albumRevenueProcessedDay:undefined }
+    };
+    const result = advanceManagerDay(withoutManager);
+    expect(result.cash).toBeGreaterThan(250);
+    expect(result.gameplay?.manager).toBeUndefined();
+    expect(result.gameplay?.albumRevenueProcessedDay).toBe(32);
+  });
+
+
+  it('backfills royalties with the commission from a contract that has since expired', () => {
+    const save = makeSave(2200, 32, 250);
+    const manager = unlockBandManager(save.gameplay!, 1).manager!;
+    const album = { id:'backfill-album', title:'Álbum antigo', trackIds:['a','b','c'], quality:80, released:true, releaseDay:1 };
+    const completedContract = offer({
+      id:'completed-label', type:'record-label', status:'completed',
+      createdDay:1, expiresDay:40, commissionPercent:25
+    });
+    const withContract = {
+      ...save,
+      day:32,
+      gameplay:{
+        ...save.gameplay!,
+        albums:[album],
+        albumRevenueProcessedDay:31,
+        manager:{ ...manager, offers:[completedContract], lastProcessedDay:32 }
+      }
+    };
+    const withoutContract = advanceManagerDay({
+      ...withContract,
+      gameplay:{ ...withContract.gameplay!, manager:{ ...manager, offers:[], lastProcessedDay:32 } }
+    });
+    const backfilled = advanceManagerDay(withContract);
+    expect(backfilled.cash).toBeLessThan(withoutContract.cash);
+  });
+
+  it('does not charge royalties on the day a label contract expires', () => {
+    const save = makeSave(2200, 32, 250);
+    const manager = unlockBandManager(save.gameplay!, 1).manager!;
+    const album = { id:'album-royalty', title:'Disco', trackIds:['a','b','c'], quality:80, released:true, releaseDay:1 };
+    const expiredAtMonthBoundary = offer({
+      id:'label-expiring', type:'record-label', status:'active',
+      createdDay:1, expiresDay:32, commissionPercent:25
+    });
+    const base = {
+      ...save,
+      day:32,
+      gameplay: {
+        ...save.gameplay!,
+        albums:[album],
+        albumRevenueProcessedDay:31,
+        manager:{ ...manager, offers:[expiredAtMonthBoundary], lastProcessedDay:31 }
+      }
+    };
+    const withoutContract = advanceManagerDay({
+      ...base,
+      gameplay:{ ...base.gameplay!, manager:{ ...manager, offers:[], lastProcessedDay:31 } }
+    });
+    const withExpiredContract = advanceManagerDay(base);
+    expect(withExpiredContract.cash).toBe(withoutContract.cash);
+    expect(withExpiredContract.gameplay?.manager?.offers.find((item) => item.id === 'label-expiring')?.status).toBe('completed');
+  });
+
+  it('starts album-release promotion when the tour is accepted, not after returning', () => {
+    const save = makeSave(2200, 10);
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const tour = offer({
+      id:'launch-tour', type:'tour', tourKind:'album-release', tourAlbumId:'album-1',
+      status:'pending', requiredShows:4, cashReward:45000, fameReward:2500,
+      fansReward:15000, reputationReward:20
+    });
+    const withAlbum = {
+      ...save,
+      gameplay:{
+        ...save.gameplay!,
+        albums:[{ id:'album-1', title:'Primeiro Disco', trackIds:['a','b','c'], quality:80, released:true, releaseDay:1 }],
+        manager:{ ...manager, offers:[tour] }
+      }
+    };
+    const result = respondToManagerOffer(withAlbum, tour.id, 'accept');
+    const promoted = result.gameplay?.albums?.find((album) => album.id === 'album-1');
+    expect(promoted?.promotionBoostFromDay).toBe(save.day);
+    expect(promoted?.promotionBoostUntilDay).toBeGreaterThan(result.day);
+    expect(promoted?.promotionBoostMultiplier).toBe(1.45);
+  });
+
+  it('does not pay a weekly sponsorship installment twice when an album triggers same-day offer processing', () => {
+    const save = makeSave(2200, 8, 250);
+    const manager = unlockBandManager(save.gameplay!, 1).manager!;
+    const sponsorship = offer({
+      id:'same-day-sponsor', type:'sponsorship', status:'active',
+      createdDay:1, expiresDay:29, cashReward:0, fameReward:0, weeklyPayout:85,
+      commissionPercent:0, durationDays:28
+    });
+    const album = { id:'new-album', title:'Novo Disco', trackIds:['a','b','c'], quality:80, released:true, releaseDay:1 };
+    const saveWithRelease = {
+      ...save,
+      day:8,
+      gameplay:{
+        ...save.gameplay!,
+        albums:[album],
+        manager:{ ...manager, offers:[sponsorship], lastProcessedDay:8 }
+      }
+    };
+    const processed = advanceManagerDay(saveWithRelease);
+    expect(processed.cash).toBe(250);
+    expect(processed.gameplay?.manager?.offers.some((item) => item.tourKind === 'album-release' && item.tourAlbumId === album.id)).toBe(true);
   });
 });

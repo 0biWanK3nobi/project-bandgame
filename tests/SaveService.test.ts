@@ -125,6 +125,51 @@ describe('SaveService', () => {
     expect(reloaded?.gameplay?.manager?.offers[0].status).toBe('pending');
   });
 
+  it('persists the full queue of offers accumulated during a long tour', () => {
+    const storage = new MemoryStorage();
+    const service = new SaveService(storage);
+    const created = service.createCareer('A', character);
+    const managerState = unlockBandManager({ ...createInitialSimulation(), fame:2200 }, 1);
+    const base = managerState.manager!.offers[0];
+    const offers = Array.from({ length:40 }, (_, index) => ({
+      ...base,
+      id: 'queued-offer-' + index,
+      createdDay: index + 1,
+      expiresDay: index + 5,
+      status: 'pending' as const
+    }));
+    service.updateCareer({ ...created, day:45, gameplay: {
+      ...managerState,
+      manager: { ...managerState.manager!, offers, lastProcessedDay:45 }
+    } });
+    expect(new SaveService(storage).getSlot('A')?.gameplay?.manager?.offers).toHaveLength(40);
+  });
+
+
+  it('persists up to 120 pending offers accumulated from album campaigns and long tours', () => {
+    const storage = new MemoryStorage();
+    const service = new SaveService(storage);
+    const created = service.createCareer('A', character);
+    const managerState = unlockBandManager({ ...createInitialSimulation(), fame:2200 }, 1);
+    const base = managerState.manager!.offers[0];
+    const offers = Array.from({ length:120 }, (_, index) => ({
+      ...base,
+      id:'large-queue-' + index,
+      createdDay:index + 1,
+      expiresDay:index + 5,
+      status:'pending' as const
+    }));
+    service.updateCareer({
+      ...created,
+      day:120,
+      gameplay:{
+        ...managerState,
+        manager:{ ...managerState.manager!, offers, lastProcessedDay:120 }
+      }
+    });
+    expect(new SaveService(storage).getSlot('A')?.gameplay?.manager?.offers).toHaveLength(120);
+  });
+
   it('rejects malformed manager offers at the persistence boundary', () => {
     const service = new SaveService(new MemoryStorage());
     const created = service.createCareer('A', character);

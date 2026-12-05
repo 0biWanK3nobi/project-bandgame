@@ -179,6 +179,11 @@ function maybeQueueEvent(state: BandSimulationState): BandSimulationState {
   return pushLog({ ...state, activityCount, pendingEvent }, `Novo acontecimento: ${pendingEvent.title}.`);
 }
 
+function processPostRewardManager(save: CareerSave, state: BandSimulationState): CareerSave {
+  const ensured = ensureBandManager(state, save.day);
+  return advanceManagerDay({ ...save, gameplay: ensured });
+}
+
 function spendTime(save: CareerSave, state: BandSimulationState, minutes: number): CareerSave {
   const health = { ...INITIAL_HEALTH, ...(state.health ?? {}) };
   const hours = minutes / 60;
@@ -305,7 +310,9 @@ export function playRhythmNote(save: CareerSave, note: string, timingQuality = 1
   const economics = getShowEconomics(fameState, finalScore);
   const audienceFans = Math.max(1, Math.round(economics.expectedAttendance * 0.45 + finalScore * 0.35 + economics.level * 5));
   const audienceState = awardFans(fameState, audienceFans, updated.day, 'novos espectadores no show');
-  const paid = { ...updated, gameplay: pushLog(audienceState, 'Público estimado da apresentação: ' + economics.expectedAttendance.toLocaleString('pt-BR') + '/' + economics.capacity.toLocaleString('pt-BR') + ' pessoas · ' + (economics.soldOut ? 'CASA LOTADA' : economics.occupancyPercent + '% de ocupação') + ' · cachê R$ ' + economics.cache.toLocaleString('pt-BR') + ' + participação de 15% na bilheteria (R$ ' + economics.bandShare.toLocaleString('pt-BR') + ').'), reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + economics.total };
+  const processed = processPostRewardManager(updated, audienceState);
+  const finalState = getSimulation(processed);
+  const paid = { ...processed, gameplay: pushLog(finalState, 'Público estimado da apresentação: ' + economics.expectedAttendance.toLocaleString('pt-BR') + '/' + economics.capacity.toLocaleString('pt-BR') + ' pessoas · ' + (economics.soldOut ? 'CASA LOTADA' : economics.occupancyPercent + '% de ocupação') + ' · cachê R$ ' + economics.cache.toLocaleString('pt-BR') + ' + participação de 15% na bilheteria (R$ ' + economics.bandShare.toLocaleString('pt-BR') + ').'), reputation: Math.min(100, processed.reputation + Math.max(1, Math.round(finalScore / 16))), cash: processed.cash + economics.total };
   return paid;
 }
 
@@ -506,7 +513,8 @@ export function releaseDemo(save: CareerSave, songId: string): CareerSave {
   const advanced=spendTime({...save,cash:save.cash-DEMO_RELEASE_COST},next,30);
   const fameState=awardFame(getSimulation(advanced),10,advanced.day,'lançamento de demo');
   const fanState=awardFans(fameState,5+Math.round(song.quality*.1),advanced.day,'lançamento de demo');
-  return {...advanced,gameplay:fanState,reputation:Math.min(100,advanced.reputation+1)};
+  const processed=processPostRewardManager(advanced,fanState);
+  return {...processed,gameplay:getSimulation(processed),reputation:Math.min(100,processed.reputation+1)};
 }
 
 export function releaseSingle(save: CareerSave, songId: string): CareerSave {
@@ -516,8 +524,10 @@ export function releaseSingle(save: CareerSave, songId: string): CareerSave {
   const advanced=spendTime({...save,cash:save.cash-SINGLE_RELEASE_COST},next,60);
   const fameState=awardFame(getSimulation(advanced),65+Math.round(song.quality*.12),advanced.day,'lançamento de single');
   const fanState=awardFans(fameState,25+Math.round(song.quality*.55),advanced.day,'lançamento de single');
-  const singlePayout=Math.round(80+Math.min(1200,(fanState.fans??0)*.06)+song.quality*1.2);
-  return {...advanced,gameplay:pushLog(fanState,'Repasse inicial de vendas do single: R$ '+singlePayout.toLocaleString('pt-BR')+'.'),reputation:Math.min(100,advanced.reputation+Math.round(song.quality/20)),cash:advanced.cash+singlePayout};
+  const processed=processPostRewardManager(advanced,fanState);
+  const finalState=getSimulation(processed);
+  const singlePayout=Math.round(80+Math.min(1200,(finalState.fans??0)*.06)+song.quality*1.2);
+  return {...processed,gameplay:pushLog(finalState,'Repasse inicial de vendas do single: R$ '+singlePayout.toLocaleString('pt-BR')+'.'),reputation:Math.min(100,processed.reputation+Math.round(song.quality/20)),cash:processed.cash+singlePayout};
 }
 
 export function releaseAlbum(save: CareerSave, title: string): CareerSave {
@@ -544,9 +554,11 @@ export function releaseAlbum(save: CareerSave, title: string): CareerSave {
   const advanced=spendTime({...save,cash:save.cash-cost},next,21*24*60);
   const fameState=awardReleaseFame(getSimulation(advanced),250+Math.round(quality*1.5),advanced.day,'lançamento de álbum');
   const fanState=awardFans(fameState,100+Math.round(quality*1.4),advanced.day,'lançamento de álbum');
-  const royalty=getManagerRoyaltyPercent(fanState);
-  const albumPayout=Math.round((900+Math.min(2500,(fanState.fans??0)*.12))*(1-royalty/100));
-  return {...advanced,gameplay:pushLog(fanState,'Repasse inicial de vendas do álbum: R$ '+albumPayout.toLocaleString('pt-BR')+'.'),reputation:Math.min(100,advanced.reputation+12),cash:advanced.cash+albumPayout};
+  const processed=processPostRewardManager(advanced,fanState);
+  const finalState=processed.gameplay??fanState;
+  const royalty=getManagerRoyaltyPercent(finalState);
+  const albumPayout=Math.round((900+Math.min(2500,(finalState.fans??0)*.12))*(1-royalty/100));
+  return {...processed,gameplay:pushLog(finalState,'Repasse inicial de vendas do álbum: R$ '+albumPayout.toLocaleString('pt-BR')+'.'),reputation:Math.min(100,processed.reputation+12),cash:processed.cash+albumPayout};
 }
 
 export function saveSimulation(save: CareerSave): CareerSave {
