@@ -1,7 +1,47 @@
 import type { BandManagerOffer, BandManagerState, BandSimulationState, CareerSave, ManagerOfferType } from '../data/types';
-import { advanceCareerMonths, getDayNumberAfterMonths } from './ApartmentTime';
+import { advanceCareerMonths, getCalendarDate, getDayNumberAfterMonths } from './ApartmentTime';
+import { getFameTier } from './FameSystem';
 
 const MANAGER_UNLOCK_FAME = 2200;
+
+const TOUR_REWARDS = [
+  { cash:[15000,22000], fame:[1000,1400], fans:[5000,8000], reputation:[10,16] },
+  { cash:[22000,35000], fame:[1400,2000], fans:[8000,15000], reputation:[12,20] },
+  { cash:[35000,55000], fame:[2000,3000], fans:[15000,25000], reputation:[15,24] },
+  { cash:[55000,85000], fame:[3000,4500], fans:[25000,45000], reputation:[18,28] },
+  { cash:[85000,130000], fame:[4500,6500], fans:[45000,70000], reputation:[22,32] },
+  { cash:[130000,200000], fame:[6500,9000], fans:[70000,120000], reputation:[25,35] }
+] as const;
+const ALBUM_MONTHLY_BASE = [
+  { max:39, min:300, maxValue:900 },
+  { max:59, min:900, maxValue:1800 },
+  { max:74, min:1800, maxValue:3500 },
+  { max:89, min:3500, maxValue:6500 },
+  { max:100, min:6500, maxValue:10000 }
+] as const;
+function tourTierIndex(fame: number): number {
+  const level = getFameTier(fame).level;
+  return level <= 2 ? 0 : level === 3 ? 1 : level === 4 ? 2 : level === 5 ? 3 : level <= 8 ? 4 : 5;
+}
+function tierValue(range: readonly [number, number], progress: number): number {
+  return Math.round(range[0] + (range[1] - range[0]) * Math.max(0, Math.min(1, progress)));
+}
+function getAlbumMonthlyRevenue(album: NonNullable<BandSimulationState['albums']>[number], state: BandSimulationState, day: number): number {
+  const quality = Math.max(0, Math.min(100, Number(album.quality) || 0));
+  const band = ALBUM_MONTHLY_BASE.find((item) => quality <= item.max) ?? ALBUM_MONTHLY_BASE[4];
+  const bandIndex = ALBUM_MONTHLY_BASE.indexOf(band);
+  const lowerQuality = bandIndex === 0 ? 0 : ALBUM_MONTHLY_BASE[bandIndex - 1].max + 1;
+  const qualityProgress = (quality - lowerQuality) / Math.max(1, band.max - lowerQuality);
+  const base = band.min + (band.maxValue - band.min) * qualityProgress;
+  const fans = Math.max(0, state.fans ?? 0);
+  const fame = Math.max(0, state.fame ?? 0);
+  const popularity = 0.75 + Math.min(1.25, Math.log10(fans + 1) / 5) + Math.min(0.8, fame / 70000);
+  const trackFactor = 0.85 + Math.min(0.45, (album.trackIds?.length ?? 3) * 0.05);
+  const ageMonths = Math.max(0, Math.floor((day - (album.releaseDay ?? day)) / 30));
+  const lifecycle = ageMonths <= 2 ? 1.35 : ageMonths <= 5 ? 1.15 : ageMonths <= 11 ? 1 : ageMonths <= 17 ? 0.82 : ageMonths <= 23 ? 0.65 : Math.max(0.2, 0.65 - (ageMonths - 23) * 0.018);
+  const promotion = day <= (album.promotionBoostUntilDay ?? 0) ? Math.max(1, album.promotionBoostMultiplier ?? 1) : 1;
+  return Math.max(0, Math.round(base * popularity * trackFactor * lifecycle * promotion));
+}
 
 type OfferTemplate = Omit<BandManagerOffer, 'id' | 'createdDay' | 'expiresDay' | 'status' | 'completedShows'> & { minFame: number };
 
@@ -90,11 +130,30 @@ function trimOffers(offers: BandManagerOffer[]): BandManagerOffer[] {
 
 export function advanceManagerDay(save: CareerSave): CareerSave {
   const original = save.gameplay ? ensureBandManager(save.gameplay, save.day) : undefined;
-  const manager = original?.manager;
-  if (!original || !manager || save.day <= manager.lastProcessedDay) return original ? { ...save, gameplay: original } : save;
+  if (!original) return save;
+  const manager = original.manager;
   let cash = save.cash;
-  let nextManager: BandManagerState = { ...manager, offers: [...manager.offers] };
   let state: BandSimulationState = original;
+  const revenueProcessedDay = Math.max(1, original.albumRevenueProcessedDay ?? manager?.lastProcessedDay ?? save.day);
+  for (let day = revenueProcessedDay + 1; day <= save.day; day += 1) {
+    const previousDate = getCalendarDate(day - 1);
+    const currentDate = getCalendarDate(day);
+    if (currentDate.month !== previousDate.month || currentDate.year !== previousDate.year) {
+      const albums = (state.albums ?? []).filter((album) => album.released);
+      if (albums.length) {
+        const royalty = Math.min(35, (state.manager?.offers ?? []).filter((offer) => offer.status === 'active' && ['record-label','distribution'].includes(offer.type)).reduce((total, offer) => total + offer.commissionPercent, 0));
+        const payouts = albums.map((album) => ({ album, amount: getAlbumMonthlyRevenue(album, state, day) }));
+        const gross = payouts.reduce((sum, payout) => sum + payout.amount, 0);
+        const net = Math.round(gross * (1 - royalty / 100));
+        cash += net;
+        state = appendLog(state, 'Royalties mensais dos álbuns: ' + payouts.map(({ album, amount }) => album.title + ' R$ ' + amount.toLocaleString('pt-BR')).join(' · ') + ' · total líquido R$ ' + net.toLocaleString('pt-BR') + (royalty ? ' após ' + royalty + '% de comissão.' : '.'));
+      }
+    }
+    state = { ...state, albumRevenueProcessedDay: day };
+  }
+  if (!manager) return { ...save, cash, gameplay: state, updatedAt: new Date().toISOString() };
+  if (save.day <= manager.lastProcessedDay) return { ...save, cash, gameplay: state };
+  let nextManager: BandManagerState = { ...manager, offers: [...manager.offers] };
   for (let day = manager.lastProcessedDay + 1; day <= save.day; day += 1) {
     nextManager.offers = nextManager.offers.map((offer) => {
       if (offer.status === 'pending' && day > offer.expiresDay) {
@@ -144,11 +203,23 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
           const albumQuality = Math.max(0, Math.min(100, promotableAlbum.quality));
           const currentFame = Math.max(0, state.fame ?? 0);
           const currentFans = Math.max(0, state.fans ?? 0);
-          const qualityMultiplier = 0.9 + albumQuality / 250;
-          const promotionBonus = Math.round((18000 + currentFame * 0.55 + currentFans * 0.18 + albumQuality * 350) * qualityMultiplier);
-          const fameReward = Math.round(1800 + currentFame * 0.06 + albumQuality * 18);
-          const fansReward = Math.round(8000 + currentFans * 0.12 + albumQuality * 120);
-          const reputationReward = Math.round(10 + albumQuality * 0.15);
+          const tier = getFameTier(currentFame);
+          const progress = tier.next === null ? 1 : (currentFame - tier.min) / Math.max(1, tier.next - tier.min);
+          const launchRanges = [
+            { cash:[45000,60000], fame:[2500,3500], fans:[15000,22000], reputation:[20,28] },
+            { cash:[60000,90000], fame:[3500,5000], fans:[22000,35000], reputation:[24,32] },
+            { cash:[90000,140000], fame:[5000,7000], fans:[35000,55000], reputation:[28,36] },
+            { cash:[140000,210000], fame:[7000,10000], fans:[55000,85000], reputation:[32,42] },
+            { cash:[210000,320000], fame:[10000,14000], fans:[85000,130000], reputation:[36,46] },
+            { cash:[320000,500000], fame:[14000,20000], fans:[130000,200000], reputation:[40,50] }
+          ] as const;
+          const launch = launchRanges[tourTierIndex(currentFame)];
+          const qualityFactor = 0.85 + albumQuality / 100 * 0.3;
+          const popularityFactor = 0.9 + Math.min(0.2, currentFans / 1000000);
+          const promotionBonus = Math.round(tierValue(launch.cash, progress) * qualityFactor * popularityFactor);
+          const fameReward = Math.round(tierValue(launch.fame, progress) * qualityFactor);
+          const fansReward = Math.round(tierValue(launch.fans, progress) * qualityFactor);
+          const reputationReward = tierValue(launch.reputation, progress);
           pool.push({
             type: 'tour', title: 'Turnê de lançamento: ' + promotableAlbum.title,
             source: 'Valença Management',
@@ -162,7 +233,17 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
       }
       if (releasedAlbums.length && !activeTour && !pool.some((offer) => offer.type === 'tour')) {
         const regularTour = OFFER_POOL.find((offer) => offer.type === 'tour');
-        if (regularTour) pool.push(regularTour);
+        if (regularTour) {
+          const tier = getFameTier(fame);
+          const progress = tier.next === null ? 1 : (fame - tier.min) / Math.max(1, tier.next - tier.min);
+          const reward = TOUR_REWARDS[tourTierIndex(fame)];
+          const cashReward = tierValue(reward.cash, progress);
+          const fameReward = tierValue(reward.fame, progress);
+          const fansReward = tierValue(reward.fans, progress);
+          const reputationReward = tierValue(reward.reputation, progress);
+          pool.push({ ...regularTour, cashReward, fameReward, fansReward, reputationReward,
+            terms: 'Ao aceitar, a turnê é simulada integralmente: o calendário avança três meses. Recompensas: R$ ' + cashReward.toLocaleString('pt-BR') + ', +' + fameReward.toLocaleString('pt-BR') + ' fama, +' + fansReward.toLocaleString('pt-BR') + ' fãs e +' + reputationReward + ' reputação. A banda retorna completamente esgotada.' });
+        }
       }
       if (pool.length) {
         const template = pool[(day + nextManager.offers.length + (fame % 7)) % pool.length];
@@ -212,6 +293,10 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
     const gainedFans = Math.max(0, Math.round(offer.fansReward ?? 0));
     const currentFans = Math.max(0, nextState.fans ?? 0);
     const earnedToday = nextState.fansDay === tourDay ? (nextState.fansEarnedToday ?? 0) : 0;
+    if (offer.tourKind === 'album-release' && offer.tourAlbumId) {
+      nextState = { ...nextState, albums: (nextState.albums ?? []).map((album) => album.id === offer.tourAlbumId
+        ? { ...album, promotionBoostUntilDay: tourDay + 90, promotionBoostMultiplier: 1.45 } : album) };
+    }
     nextState = {
       ...nextState,
       fans: Math.min(100000000, currentFans + gainedFans),
