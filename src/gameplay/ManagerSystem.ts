@@ -43,7 +43,7 @@ function createOffer(template: OfferTemplate, day: number, index: number, city: 
 }
 
 function createManager(day: number, city: string): BandManagerState {
-  const initial = OFFER_POOL.filter((offer) => offer.minFame <= 500).slice(0, 2);
+  const initial = OFFER_POOL.filter((offer) => offer.minFame <= MANAGER_UNLOCK_FAME).slice(0, 2);
   return {
     name: 'Caio Valença',
     agency: 'Valença Management',
