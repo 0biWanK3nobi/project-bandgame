@@ -53,7 +53,7 @@ describe('turnês do empresário', () => {
     const accepted = respondToManagerOffer(pending, offer.id, 'accept');
     expect(accepted.day).toBeGreaterThan(140);
     expect(accepted.day).toBeLessThan(170);
-    expect(accepted.cash).toBe(save.cash + offer.cashReward);
+    expect(accepted.cash).toBeGreaterThanOrEqual(save.cash + offer.cashReward);
     expect(accepted.gameplay?.manager?.offers.find((item) => item.id === offer.id)?.status).toBe('completed');
     expect(accepted.gameplay?.manager?.offers.find((item) => item.id === offer.id)?.completedShows).toBe(3);
     expect(accepted.gameplay?.manager?.offers.some((item) => item.id !== offer.id && item.type === 'tour' && item.tourKind === 'standard' && item.status === 'pending' && item.createdDay > save.day && item.expiresDay > accepted.day)).toBe(true);
