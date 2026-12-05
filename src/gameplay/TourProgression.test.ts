@@ -93,4 +93,21 @@ describe('turnês do empresário', () => {
     expect(beginActivity(rested, 'rehearse').gameplay?.challenge?.type).toBe('rhythm');
   });
 
+
+  it('soma royalties mensais de todos os álbuns e mantém a receita depois das turnês', () => {
+    const save = makeSave(1);
+    const albums = [
+      { id: 'album-1', title: 'Primeiro Disco', trackIds: ['a','b','c'], quality: 90, grade: 'A', released: true, releaseDay: 1 },
+      { id: 'album-2', title: 'Segundo Disco', trackIds: ['d','e','f'], quality: 75, grade: 'B', released: true, releaseDay: 1 }
+    ];
+    const withAlbums = { ...save, gameplay: { ...save.gameplay!, albums, albumRevenueProcessedDay: 1 } };
+    const monthPaid = advanceManagerDay({ ...withAlbums, day: 32 });
+    expect(monthPaid.cash).toBeGreaterThan(save.cash);
+    expect(monthPaid.gameplay?.log.some((line) => line.includes('Royalties mensais dos álbuns') && line.includes('Primeiro Disco') && line.includes('Segundo Disco'))).toBe(true);
+    const sameMonth = advanceManagerDay({ ...monthPaid, day: 40 });
+    expect(sameMonth.cash).toBe(monthPaid.cash);
+    const nextMonth = advanceManagerDay({ ...sameMonth, day: 60 });
+    expect(nextMonth.cash).toBeGreaterThan(monthPaid.cash);
+  });
+
 });
