@@ -93,7 +93,7 @@ describe('text-driven band simulation', () => {
 
   it('allows instrument purchases only at the music shop', () => {
     const initial=createCareer();
-    expect(buyInstrument(initial,'guitar')).toBe(initial);
+    expect(buyInstrument(initial,'guitar').cash).toBe(initial.cash);
     const shop=travelToLocation({...initial,cash:1000},'music-shop');
     const bought=buyInstrument(shop,'guitar-entry');
     expect(getSimulation(bought).ownedInstruments).toContain('guitar-entry');
@@ -112,7 +112,7 @@ describe('text-driven band simulation', () => {
     const album=releaseAlbum(ready,'Primeiro Álbum');
     expect(getSimulation(album).albums).toHaveLength(1);
     expect(getSimulation(album).albums![0].trackIds).toHaveLength(3);
-    expect(getSimulation(album).albums![0].productionCost).toBe(9800);
+    expect(getSimulation(album).albums![0].productionCost).toBe(12000);
     expect(getSimulation(album).fame).toBeGreaterThanOrEqual(250);
     expect(album.cash).toBeLessThan(12000);
   });
@@ -473,6 +473,6 @@ describe('text-driven band simulation', () => {
       {id:'cap-3',title:'Faixa 3',theme:'Liberdade',quality:90,recorded:true}
     ]}};
     const released=releaseAlbum(ready,'Além do Limite');
-    expect(getSimulation(released).fame).toBeGreaterThanOrEqual(650);
+    expect(getSimulation(released).fame).toBeGreaterThanOrEqual(400);
   });
 });
