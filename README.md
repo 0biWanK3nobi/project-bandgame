@@ -132,4 +132,14 @@ Os pacotes Kenney UI Pack e Input Prompts e os retratos Open Peeps permanecem in
 
 ## Publicação Cloudflare
 
-A topologia de produção existente não é alterada por esta refatoração. O projeto Cloudflare Pages `bandgame` acompanha a branch `main`; o Worker independente `bandgame` continua sendo o ponto de entrada público. Nenhum deploy ou alteração de infraestrutura faz parte desta branch.
+A topologia de produção existente não é alterada por esta refatoração. O projeto Cloudflare Pages `bandgame` acompanha a branch `main`; o Worker independente `bandgame` continua sendo o ponto de entrada público.
+
+### Procedimento operacional de deploy
+
+- **Não é necessário criar, solicitar, copiar ou configurar manualmente `CLOUDFLARE_API_TOKEN`**, nem adicionar esse segredo ao GitHub Actions para realizar uma publicação.
+- Os deploys de produção devem ser executados pela integração Cloudflare já conectada e autorizada neste ambiente, usando a conta e os recursos existentes. Essa integração já fornece o acesso necessário para publicar; não se deve introduzir uma etapa de configuração manual de token como pré-requisito.
+- O GitHub Actions é responsável pela validação automatizada (testes, TypeScript, auditoria e build). Uma etapa de deploy do workflow que seja ignorada por exigir `CLOUDFLARE_API_TOKEN` **não significa que a publicação via integração Cloudflare esteja bloqueada** e não deve ser usada como motivo para pedir ao responsável pelo projeto que configure um token.
+- Antes de concluir uma publicação, verificar o resultado retornado pela integração Cloudflare e confirmar a nova versão/deployment do recurso de produção. Não declarar deploy concluído apenas porque o merge ou o build passaram.
+- Preservar o Worker público `bandgame` e a topologia atual. Não substituir, excluir ou reconfigurar recursos de produção como parte de uma publicação rotineira sem autorização explícita.
+
+A ausência de um segredo `CLOUDFLARE_API_TOKEN` no repositório é intencional e não deve ser tratada como pendência de configuração.
