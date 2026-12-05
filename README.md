@@ -144,3 +144,5 @@ A topologia de produção existente não é alterada por esta refatoração. O p
 - Preservar o Worker público `bandgame` e a topologia atual. Não substituir, excluir ou reconfigurar recursos de produção como parte de uma publicação rotineira sem autorização explícita.
 
 A ausência de um segredo `CLOUDFLARE_API_TOKEN` no repositório é intencional e não deve ser tratada como pendência de configuração.
+
+- **Elegibilidade para turnês:** o empresário só pode oferecer turnês depois que pelo menos um álbum tiver sido lançado. Propostas antigas de turnê pendentes são removidas de saves existentes sem álbum lançado, e o sistema também bloqueia sua aceitação nesse estado.
