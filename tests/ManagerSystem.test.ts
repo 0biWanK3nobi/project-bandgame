@@ -154,6 +154,34 @@ describe('band manager', () => {
     expect(result.gameplay?.log.some((entry) => entry.includes('concluída automaticamente'))).toBe(true);
   });
 
+
+  it('credits tour rewards after the tour simulation and records completion only once', () => {
+    const save = makeSave(2200, 10, 1000);
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const album = { id:'album-ledger', title:'Álbum', trackIds:['a','b','c'], quality:80, released:true, releaseDay:1 };
+    const buildSave = (id: string, cashReward: number, fameReward: number, fansReward: number, reputationReward: number): CareerSave => {
+      const tour = offer({
+        id, type:'tour', tourKind:'album-release', tourAlbumId:album.id, status:'pending',
+        requiredShows:4, cashReward, fameReward, fansReward, reputationReward
+      });
+      return {
+        ...save,
+        gameplay:{
+          ...save.gameplay!,
+          albums:[album],
+          manager:{ ...manager, offers:[tour] }
+        }
+      };
+    };
+    const noRewards = respondToManagerOffer(buildSave('tour-no-rewards', 0, 0, 0, 0), 'tour-no-rewards', 'accept');
+    const rewarded = respondToManagerOffer(buildSave('tour-with-rewards', 45000, 2500, 15000, 20), 'tour-with-rewards', 'accept');
+    expect(rewarded.cash - noRewards.cash).toBe(45000);
+    expect((rewarded.gameplay?.fans ?? 0) - (noRewards.gameplay?.fans ?? 0)).toBe(15000);
+    expect((rewarded.gameplay?.fame ?? 0) - (noRewards.gameplay?.fame ?? 0)).toBe(2500);
+    expect(rewarded.reputation - noRewards.reputation).toBe(20);
+    expect(rewarded.gameplay?.log.filter((entry) => entry.includes('Turnê de lançamento concluída automaticamente'))).toHaveLength(1);
+  });
+
   it('does not charge royalties on the day a label contract expires', () => {
     const save = makeSave(2200, 32, 250);
     const manager = unlockBandManager(save.gameplay!, 1).manager!;
