@@ -104,6 +104,6 @@ export function awardReleaseFame(state: BandSimulationState, basePoints: number,
     if (nextTier.level === 7) log.push('Novo mercado desbloqueado: Serra Brava.');
   }
   let updated: BandSimulationState = { ...state, fame, fameDay: day, fameEarnedToday: earnedToday, log: log.slice(-8) };
-  if (fame >= 500 && !updated.manager) updated = unlockBandManager(updated, day);
+  if (fame >= 2200 && !updated.manager) updated = unlockBandManager(updated, day);
   return updated;
 }
