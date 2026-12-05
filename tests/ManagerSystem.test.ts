@@ -142,7 +142,7 @@ describe('band manager', () => {
     const save = makeSave();
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
     const tour = offer({ id:'tour', type:'tour', tourKind:'standard', title:'Mini turnê', status:'pending', expiresDay:5, cashReward:620, fameReward:58, commissionPercent:0, durationDays:150, requiredShows:3, completedShows:0 });
-    const withOffer = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[tour] } } };
+    const withOffer = { ...save, gameplay: { ...save.gameplay!, albums: [{ id:'album-1', title:'Primeiro Disco', trackIds:['a','b','c'], quality:80, grade:'A', released:true }], manager: { ...manager, offers:[tour] } } };
     const result = respondToManagerOffer(withOffer, tour.id, 'accept');
     expect(result.day).toBeGreaterThan(140);
     expect(result.day).toBeLessThan(170);
