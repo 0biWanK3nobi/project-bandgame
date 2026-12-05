@@ -6,15 +6,16 @@ const money = (value: number): string => 'R$ ' + value.toLocaleString('pt-BR');
 function offerCard(offer: BandManagerOffer, day: number): string {
   const isPending = offer.status === 'pending';
   const isTour = offer.type === 'tour';
-  const reward = offer.cashReward > 0 ? money(offer.cashReward) : 'Cachê ao concluir';
-  const fame = offer.fameReward > 0 ? ' · +' + offer.fameReward + ' fama' : '';
+  const reward = offer.cashReward > 0 ? money(offer.cashReward) + (isTour ? ' ao aceitar' : '') : 'Cachê ao concluir';
+  const fame = offer.fameReward > 0 ? ' · +' + offer.fameReward.toLocaleString('pt-BR') + ' fama' : '';
+  const fans = offer.fansReward && offer.fansReward > 0 ? ' · +' + offer.fansReward.toLocaleString('pt-BR') + ' fãs' : '';
+  const reputation = offer.reputationReward && offer.reputationReward > 0 ? ' · +' + offer.reputationReward + ' reputação' : '';
   const terms = safe(offer.terms);
   const timing = isPending ? 'Expira no dia ' + offer.expiresDay : 'Contrato até o dia ' + offer.expiresDay;
-  const progress = isTour ? '<div class="manager-tour-progress"><span>' + offer.completedShows + '/' + offer.requiredShows + ' apresentações concluídas</span><i><b style="width:' + Math.round(offer.completedShows / Math.max(1, offer.requiredShows) * 100) + '%"></b></i></div>' : '';
   const controls = isPending
     ? '<div class="manager-offer-actions"><button data-action="manager-offer" data-offer="' + safe(offer.id) + '" data-choice="accept">Aceitar proposta</button><button data-action="manager-offer" data-offer="' + safe(offer.id) + '" data-choice="decline">Recusar</button></div>'
     : '<span class="manager-contract-status">EM ANDAMENTO · ' + Math.max(0, offer.expiresDay - day) + ' DIAS RESTANTES</span>';
-  return '<article class="manager-offer-card ' + (isPending ? 'is-pending' : 'is-active') + '"><div class="manager-offer-heading"><div><small>' + safe(offer.source) + '</small><strong>' + safe(offer.title) + '</strong></div><span>' + (isPending ? 'PROPOSTA' : 'CONTRATO') + '</span></div><p>' + safe(offer.description) + '</p><p class="manager-offer-terms">' + terms + '</p><div class="manager-offer-meta"><b>' + reward + fame + '</b><small>' + timing + '</small></div>' + progress + controls + '</article>';
+  return '<article class="manager-offer-card ' + (isPending ? 'is-pending' : 'is-active') + '"><div class="manager-offer-heading"><div><small>' + safe(offer.source) + '</small><strong>' + safe(offer.title) + '</strong></div><span>' + (isPending ? 'PROPOSTA' : 'CONTRATO') + '</span></div><p>' + safe(offer.description) + '</p><p class="manager-offer-terms">' + terms + '</p><div class="manager-offer-meta"><b>' + reward + fame + fans + reputation + '</b><small>' + timing + '</small></div>' + controls + '</article>';
 }
 
 export function renderManagerPanel(save: CareerSave): string {

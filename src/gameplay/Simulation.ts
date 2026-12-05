@@ -2,7 +2,7 @@ import { DEFAULT_APARTMENT_STATE, type BandMember, type BandSimulationState, typ
 import { advanceApartmentTime } from './ApartmentTime';
 import { awardFame, awardReleaseFame, getFameTier } from './FameSystem';
 import { INSTRUMENT_CATALOG, getAlbumProductionCost, DEMO_RELEASE_COST, SINGLE_RELEASE_COST, getEquipmentQuality, getProductionGrade, getProductionEquipmentBonus, type OwnedInstrument } from './MusicIndustry';
-import { advanceManagerDay, ensureBandManager, getManagerRoyaltyPercent, recordManagerShow } from './ManagerSystem';
+import { advanceManagerDay, ensureBandManager, getManagerRoyaltyPercent } from './ManagerSystem';
 
 export type ChallengeType = 'rhythm' | 'composition' | 'mixing' | 'performance';
 export type Activity = 'rehearse' | 'compose' | 'record' | 'show' | 'rest' | 'socialize' | 'network' | 'discover' | 'soundcheck';
@@ -216,12 +216,13 @@ export function beginActivity(save: CareerSave, activity: Activity): CareerSave 
   if (!permitted[activity].includes(location)) return { ...save, gameplay: pushLog(state, activity === 'record' ? 'Gravações só podem ser feitas em estúdios.' : activity === 'show' ? 'Apresentações só podem acontecer em palcos e bares.' : 'Essa atividade não está disponível neste local.') };
   if (activity === 'show' && ((state.health?.intoxication ?? 0) >= 35 || (state.health?.coordination ?? 100) < 45)) return { ...save, gameplay: pushLog(state, 'Você não está em condições de se apresentar. Espere os efeitos passarem e recupere a coordenação.') };
   if ((activity === 'show' || activity === 'rehearse') && (state.health?.physical ?? 100) < 15) return { ...save, gameplay: pushLog(state, 'Sua saúde física está muito baixa para uma atividade musical intensa. Descanse e se recupere.') };
+  if ((activity === 'show' || activity === 'rehearse') && state.members.some((member) => (member.fatigue ?? 0) >= 80)) return { ...save, gameplay: pushLog(state, 'A banda está exausta demais para ensaiar ou subir ao palco. Descanse para reduzir a fadiga dos integrantes.') };
   if (activity === 'compose' && (state.health?.mental ?? 100) < 15) return { ...save, gameplay: pushLog(state, 'Sua saúde mental está muito baixa para se concentrar na composição. Faça uma pausa.') };
   if (activity === 'record' && !state.songs.some((song) => !song.recorded)) {
     return { ...save, gameplay: pushLog(state, 'Não há uma demo pronta para gravar. Componha uma música primeiro.') };
   }
   if (activity === 'rest') {
-    state = pushLog({ ...state, energy: Math.min(100, state.energy + 28), mood: Math.min(100, state.mood + 5) }, 'Você descansou e recuperou parte da energia.');
+    state = pushLog({ ...state, energy: Math.min(100, state.energy + 28), mood: Math.min(100, state.mood + 5), chemistry: Math.min(100, state.chemistry + 12), health: { ...(state.health ?? INITIAL_HEALTH), physical: Math.min(100, (state.health?.physical ?? 100) + 25), mental: Math.min(100, (state.health?.mental ?? 100) + 25) }, members: state.members.map((member) => ({ ...member, fatigue: Math.max(0, (member.fatigue ?? 0) - 40) })) }, 'Você descansou e recuperou parte da energia. A banda também recuperou parte do desgaste acumulado.');
     const clock = save.apartment?.clockMinutes ?? DEFAULT_APARTMENT_STATE.clockMinutes;
     const minutesUntilMorning = 1440 - clock + 7 * 60;
     return spendTime({ ...save, cash: save.cash }, state, minutesUntilMorning);
@@ -304,7 +305,7 @@ export function playRhythmNote(save: CareerSave, note: string, timingQuality = 1
   const economics = getShowEconomics(fameState, finalScore);
   const audienceFans = Math.max(1, Math.round(economics.expectedAttendance * 0.45 + finalScore * 0.35 + economics.level * 5));
   const audienceState = awardFans(fameState, audienceFans, updated.day, 'novos espectadores no show');
-  const paid = recordManagerShow({ ...updated, gameplay: pushLog(audienceState, 'Público estimado da apresentação: ' + economics.expectedAttendance.toLocaleString('pt-BR') + '/' + economics.capacity.toLocaleString('pt-BR') + ' pessoas · ' + (economics.soldOut ? 'CASA LOTADA' : economics.occupancyPercent + '% de ocupação') + ' · cachê R$ ' + economics.cache.toLocaleString('pt-BR') + ' + participação de 15% na bilheteria (R$ ' + economics.bandShare.toLocaleString('pt-BR') + ').'), reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + economics.total });
+  const paid = { ...updated, gameplay: pushLog(audienceState, 'Público estimado da apresentação: ' + economics.expectedAttendance.toLocaleString('pt-BR') + '/' + economics.capacity.toLocaleString('pt-BR') + ' pessoas · ' + (economics.soldOut ? 'CASA LOTADA' : economics.occupancyPercent + '% de ocupação') + ' · cachê R$ ' + economics.cache.toLocaleString('pt-BR') + ' + participação de 15% na bilheteria (R$ ' + economics.bandShare.toLocaleString('pt-BR') + ').'), reputation: Math.min(100, updated.reputation + Math.max(1, Math.round(finalScore / 16))), cash: updated.cash + economics.total };
   return paid;
 }
 
@@ -404,7 +405,7 @@ export function recruitMember(save: CareerSave, memberId: string): CareerSave {
   const candidate = RECRUITABLE_MUSICIANS.find((member) => member.id === memberId);
   if (state.pendingEvent || state.challenge || !candidate || state.members.some((member) => member.id === memberId) || state.members.length >= 3) return save;
   if (save.cash < 90) return { ...save, gameplay: pushLog(state, 'Você precisa de R$ 90 para cobrir os custos iniciais de entrada do novo integrante.') };
-  const member: BandMember = { ...candidate, bond: 50 };
+  const member: BandMember = { ...candidate, bond: 50, fatigue: 0 };
   const next = pushLog({ ...state, members: [...state.members, member], chemistry: Math.min(100, state.chemistry + 4) }, `${member.name} entrou na banda como ${member.instrument.toLowerCase()}.`);
   return spendTime({ ...save, cash: save.cash - 90 }, next, 45);
 }
