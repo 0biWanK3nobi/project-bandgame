@@ -70,6 +70,19 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(save).log.some(entry => entry.includes('participação de 15% na bilheteria'))).toBe(true);
   });
 
+
+  it('unlocks the manager immediately when a live show crosses 2,200 fame', () => {
+    const initial = createCareer();
+    const nearUnlock = {
+      ...initial,
+      gameplay:{ ...getSimulation(initial), fame:2190, fameDay:initial.day, fameEarnedToday:0 }
+    };
+    let save = beginActivity(travelToLocation(nearUnlock, 'venue'), 'show');
+    for (const note of getSimulation(save).challenge!.pattern!) save = playRhythmNote(save, note, 1);
+    expect(getSimulation(save).fame).toBeGreaterThanOrEqual(2200);
+    expect(getSimulation(save).manager?.name).toBe('Caio Valença');
+  });
+
   it('restricts recording and live shows to their dedicated locations', () => {
     const initial=createCareer();
     expect(getSimulation(beginActivity(initial,'record')).log.at(-1)).toContain('estúdios');
