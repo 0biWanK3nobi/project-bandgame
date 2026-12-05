@@ -129,7 +129,7 @@ function offerInterval(day: number, offerCount: number): number {
 function trimOffers(offers: BandManagerOffer[]): BandManagerOffer[] {
   const active = offers.filter((offer) => offer.status === 'pending' || offer.status === 'active');
   const history = offers.filter((offer) => !['pending', 'active'].includes(offer.status)).slice(-8);
-  return [...active, ...history].slice(-16);
+  return [...active, ...history];
 }
 
 export function advanceManagerDay(save: CareerSave): CareerSave {
