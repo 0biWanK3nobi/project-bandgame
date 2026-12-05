@@ -68,6 +68,8 @@ export interface BandMember {
   trait: BandMemberTrait;
   skill: number;
   bond: number;
+  /** Accumulated fatigue from touring; 0 rested, 100 fully exhausted. */
+  fatigue?: number;
 }
 export interface BandEvent {
   id: string;
@@ -105,6 +107,13 @@ export interface BandManagerOffer {
   durationDays: number;
   requiredShows: number;
   completedShows: number;
+  /** Identifies the album promoted by a release tour; absent for standard tours. */
+  tourKind?: 'standard' | 'album-release';
+  tourAlbumId?: string;
+  /** Additional followers gained when an album-release tour is completed. */
+  fansReward?: number;
+  /** Public reputation gained when an album-release tour is completed. */
+  reputationReward?: number;
 }
 export interface BandManagerState {
   name: string;

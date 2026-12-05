@@ -46,3 +46,32 @@ export function advanceApartmentTime(
     apartment: nextApartment
   };
 }
+
+
+/** Returns the career day reached after advancing an exact number of calendar months. */
+export function getDayNumberAfterMonths(dayNumber: number, months: number): number {
+  if (!Number.isInteger(months) || months < 0) {
+    throw new RangeError('O avanço de meses deve ser um número inteiro não negativo.');
+  }
+  const current = getCalendarDate(dayNumber);
+  const absoluteMonth = (current.year - 1) * 12 + (current.month - 1) + months;
+  const targetYear = Math.floor(absoluteMonth / 12) + 1;
+  const targetMonth = absoluteMonth % 12;
+  const leap = isLeapYear(targetYear);
+  const monthLengths = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const targetDay = Math.min(current.day, monthLengths[targetMonth]);
+  let daysBeforeYear = 0;
+  for (let year = 1; year < targetYear; year += 1) daysBeforeYear += isLeapYear(year) ? 366 : 365;
+  let daysBeforeMonth = 0;
+  for (let month = 0; month < targetMonth; month += 1) daysBeforeMonth += monthLengths[month];
+  return daysBeforeYear + daysBeforeMonth + targetDay;
+}
+
+/** Advances the in-game calendar without counting travel time as active player playtime. */
+export function advanceCareerMonths(save: CareerSave, months: number): CareerSave {
+  return {
+    ...save,
+    day: getDayNumberAfterMonths(save.day, months),
+    updatedAt: new Date().toISOString()
+  };
+}

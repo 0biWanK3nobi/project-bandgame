@@ -96,7 +96,8 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
       && typeof member.name === 'string' && member.name.length <= 40
       && typeof member.instrument === 'string' && member.instrument.length <= 40
       && ['criativo', 'disciplinado', 'ambicioso', 'tranquilo'].includes(member.trait)
-      && bounded(member.skill) && bounded(member.bond)));
+      && bounded(member.skill) && bounded(member.bond)
+      && (member.fatigue === undefined || bounded(member.fatigue))));
   const validEvent = state.pendingEvent === undefined || state.pendingEvent === null || (!!state.pendingEvent
     && typeof state.pendingEvent.id === 'string'
     && ['creative-disagreement', 'schedule-pressure', 'new-idea'].includes(state.pendingEvent.kind)
@@ -134,13 +135,18 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
       && Number.isInteger(offer.createdDay) && offer.createdDay >= 1
       && Number.isInteger(offer.expiresDay) && offer.expiresDay >= offer.createdDay
       && ['pending','active','completed','declined','expired'].includes(offer.status)
-      && Number.isInteger(offer.cashReward) && offer.cashReward >= 0 && offer.cashReward <= 100000
-      && Number.isInteger(offer.fameReward) && offer.fameReward >= 0 && offer.fameReward <= 10000
+      && Number.isInteger(offer.cashReward) && offer.cashReward >= 0 && offer.cashReward <= 100000000
+      && Number.isInteger(offer.fameReward) && offer.fameReward >= 0 && offer.fameReward <= 1000000
       && Number.isInteger(offer.weeklyPayout) && offer.weeklyPayout >= 0 && offer.weeklyPayout <= 100000
       && Number.isInteger(offer.commissionPercent) && offer.commissionPercent >= 0 && offer.commissionPercent <= 40
       && Number.isInteger(offer.durationDays) && offer.durationDays >= 0 && offer.durationDays <= 365
       && Number.isInteger(offer.requiredShows) && offer.requiredShows >= 0 && offer.requiredShows <= 20
-      && Number.isInteger(offer.completedShows) && offer.completedShows >= 0 && offer.completedShows <= offer.requiredShows)
+      && Number.isInteger(offer.completedShows) && offer.completedShows >= 0 && offer.completedShows <= offer.requiredShows
+      && (offer.tourKind === undefined || ['standard', 'album-release'].includes(offer.tourKind))
+      && (offer.tourAlbumId === undefined || (typeof offer.tourAlbumId === 'string' && offer.tourAlbumId.length <= 100))
+      && (offer.tourKind !== 'album-release' || typeof offer.tourAlbumId === 'string')
+      && (offer.fansReward === undefined || (Number.isInteger(offer.fansReward) && offer.fansReward >= 0 && offer.fansReward <= 100000000))
+      && (offer.reputationReward === undefined || (Number.isInteger(offer.reputationReward) && offer.reputationReward >= 0 && offer.reputationReward <= 100)))
     && Number.isInteger(state.manager.nextOfferDay) && state.manager.nextOfferDay >= 1
     && Number.isInteger(state.manager.lastProcessedDay) && state.manager.lastProcessedDay >= 1
     && Number.isInteger(state.manager.lastMaintenanceDay) && state.manager.lastMaintenanceDay >= 1

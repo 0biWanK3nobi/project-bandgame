@@ -124,4 +124,18 @@ describe('band manager', () => {
     expect(result.gameplay?.manager?.offers.find((item) => item.id === pending.id)?.status).toBe('expired');
   });
 
+  it('completes a regular tour immediately when accepted and advances three calendar months', () => {
+    const save = makeSave();
+    const manager = unlockBandManager(save.gameplay!, save.day).manager!;
+    const tour = offer({ id:'tour', type:'tour', tourKind:'standard', title:'Mini turnê', status:'pending', expiresDay:5, cashReward:620, fameReward:58, commissionPercent:0, durationDays:90, requiredShows:3, completedShows:0 });
+    const withOffer = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[tour] } } };
+    const result = respondToManagerOffer(withOffer, tour.id, 'accept');
+    expect(result.day).toBe(91);
+    expect(result.cash).toBe(save.cash + 620);
+    expect(result.gameplay?.manager?.offers.find((item) => item.id === tour.id)?.status).toBe('completed');
+    expect(result.gameplay?.manager?.offers.find((item) => item.id === tour.id)?.completedShows).toBe(3);
+    expect(result.gameplay?.energy).toBe(0);
+    expect(result.gameplay?.members).toEqual([]);
+    expect(result.gameplay?.log.some((entry) => entry.includes('concluída automaticamente'))).toBe(true);
+  });
 });
