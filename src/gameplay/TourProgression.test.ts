@@ -71,7 +71,7 @@ describe('turnês do empresário', () => {
   it('conclui automaticamente a turnê de lançamento, avança nove meses e entrega todas as recompensas', () => {
     const save = makeSave();
     const offer = pendingTour('album-release');
-    const pending = { ...save, gameplay: { ...save.gameplay!, manager: { ...save.gameplay!.manager!, offers: [offer] } } };
+    const pending = { ...save, gameplay: { ...save.gameplay!, albums: [{ id:'album-1', title:'Primeiro Disco', trackIds:['a','b','c'], quality:80, grade:'A', released:true }], manager: { ...save.gameplay!.manager!, offers: [offer] } } };
     const accepted = respondToManagerOffer(pending, offer.id, 'accept');
     expect(accepted.day).toBeGreaterThan(260);
     expect(accepted.day).toBeLessThan(300);
@@ -106,7 +106,7 @@ describe('turnês do empresário', () => {
   it('reduz a fadiga de todos os integrantes ao descansar depois da turnê', () => {
     const save = makeSave();
     const offer = pendingTour('standard');
-    const pending = { ...save, gameplay: { ...save.gameplay!, manager: { ...save.gameplay!.manager!, offers: [offer] } } };
+    const pending = { ...save, gameplay: { ...save.gameplay!, albums: [{ id:'album-1', title:'Primeiro Disco', trackIds:['a','b','c'], quality:80, grade:'A', released:true }], manager: { ...save.gameplay!.manager!, offers: [offer] } } };
     const exhausted = respondToManagerOffer(pending, offer.id, 'accept');
     const rested = beginActivity(exhausted, 'rest');
     expect(rested.gameplay?.members[0].fatigue).toBe(60);
