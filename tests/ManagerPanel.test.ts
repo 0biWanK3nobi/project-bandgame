@@ -67,6 +67,25 @@ describe('manager panel', () => {
     expect(html).toContain('RELATÓRIO DE MANUTENÇÃO');
   });
 
+
+  it('hides legacy pending and active tour offers until an album has been released', () => {
+    const save = makeSave(2200);
+    const gameplay = unlockBandManager(save.gameplay!, save.day);
+    const manager = gameplay.manager!;
+    const legacyOffers = [
+      { ...manager.offers[0], id:'legacy-pending-tour', title:'Turnê antiga pendente', type:'tour' as const, status:'pending' as const },
+      { ...manager.offers[0], id:'legacy-active-tour', title:'Turnê antiga ativa', type:'tour' as const, status:'active' as const }
+    ];
+    const markup = renderManagerPanel({
+      ...save,
+      gameplay:{ ...gameplay, manager:{ ...manager, offers:[...manager.offers, ...legacyOffers] } }
+    });
+    expect(markup).not.toContain('legacy-pending-tour');
+    expect(markup).not.toContain('legacy-active-tour');
+    expect(markup).not.toContain('Turnê antiga pendente');
+    expect(markup).not.toContain('Turnê antiga ativa');
+  });
+
   it('renders every pending offer instead of hiding proposals after the fourth', () => {
     const markup = renderManagerPanel(saveWithOffers(20));
     for (let index = 0; index < 20; index += 1) {
