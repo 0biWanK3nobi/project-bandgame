@@ -158,7 +158,12 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
   }
   if (!manager) return { ...save, cash, gameplay: state, updatedAt: new Date().toISOString() };
   if (save.day <= manager.lastProcessedDay) return { ...save, cash, gameplay: state };
-  let nextManager: BandManagerState = { ...manager, offers: [...manager.offers] };
+  const hasReleasedAlbum = (state.albums ?? []).some((album) => album.released);
+  // Remove legacy pending tour offers from saves created before album-gated tours.
+  let nextManager: BandManagerState = {
+    ...manager,
+    offers: manager.offers.filter((offer) => hasReleasedAlbum || offer.type !== 'tour' || offer.status !== 'pending')
+  };
   for (let day = manager.lastProcessedDay + 1; day <= save.day; day += 1) {
     nextManager.offers = nextManager.offers.map((offer) => {
       if (offer.status === 'pending' && day > offer.expiresDay) {
@@ -278,6 +283,8 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
   const offer = manager.offers.find((item) => item.id === offerId);
   if (!offer || offer.status !== 'pending' || save.day > offer.expiresDay) return save;
   const isTour = offer.type === 'tour';
+  const hasReleasedAlbum = (state.albums ?? []).some((album) => album.released);
+  if (isTour && !hasReleasedAlbum) return save;
   const isLongTerm = ['record-label', 'distribution', 'sponsorship'].includes(offer.type);
   if (decision === 'accept' && isLongTerm && manager.offers.filter((item) => item.status === 'active').length >= 4) {
     return { ...save, gameplay: appendLog(state, 'A banda já possui quatro contratos ativos. Caio recomenda concluir ou encerrar um acordo antes de assumir outra obrigação.') };
