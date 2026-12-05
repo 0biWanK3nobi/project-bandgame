@@ -62,7 +62,7 @@ describe('economia de produção musical', () => {
     const state = getSimulation(result);
     expect(result.day).toBe(22);
     expect(state.albums).toHaveLength(1);
-    expect(state.albums[0].productionCost).toBe(18000);
+    expect(state.albums?.[0]?.productionCost).toBe(18000);
   });
 
   it('não permite lançar um álbum com saldo insuficiente', () => {
