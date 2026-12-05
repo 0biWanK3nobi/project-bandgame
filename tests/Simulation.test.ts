@@ -38,8 +38,8 @@ describe('text-driven band simulation', () => {
     expect(highFame.fame).toBe(500);
     const withFans = { ...initial, fans: 100, fansDay: 1, fansEarnedToday: 240 };
     const gained = awardFans(withFans, 100, 1, 'teste');
-    expect(gained.fans).toBe(200);
-    expect(gained.fansEarnedToday).toBe(340);
+    expect(gained.fans).toBe(224);
+    expect(gained.fansEarnedToday).toBe(364);
   });
 
   it('resets the daily fan-growth counter when the career day changes', () => {
@@ -53,10 +53,10 @@ describe('text-driven band simulation', () => {
     const novice = getShowEconomics(initial, 0);
     expect(novice.cacheMin).toBe(200);
     expect(novice.cacheMax).toBe(350);
-    expect(novice.capacity).toBe(80);
+    expect(novice.capacity).toBe(180);
     const established = getShowEconomics({ ...initial, fame: 900, fans: 500 }, 100);
-    expect(established.level).toBe(5);
-    expect(established.cacheMin).toBe(1200);
+    expect(established.level).toBe(3);
+    expect(established.cacheMin).toBe(550);
     expect(established.expectedAttendance).toBeGreaterThan(novice.expectedAttendance);
     expect(established.total).toBeGreaterThan(established.cache);
   });

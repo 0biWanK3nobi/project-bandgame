@@ -118,7 +118,7 @@ describe('SaveService', () => {
     const storage = new MemoryStorage();
     const service = new SaveService(storage);
     const created = service.createCareer('A', character);
-    const managerState = unlockBandManager({ ...createInitialSimulation(), fame:500 }, 1);
+    const managerState = unlockBandManager({ ...createInitialSimulation(), fame:2200 }, 1);
     service.updateCareer({ ...created, gameplay: managerState });
     const reloaded = new SaveService(storage).getSlot('A');
     expect(reloaded?.gameplay?.manager?.name).toBe('Caio Valença');

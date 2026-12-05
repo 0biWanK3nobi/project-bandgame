@@ -23,12 +23,12 @@ describe('manager panel', () => {
     const html = renderManagerPanel(makeSave(250));
     expect(html).toContain('Empresário da banda');
     expect(html).toContain('NÍVEL 4');
-    expect(html).toContain('250 / 500 FAMA');
+    expect(html).toContain('250 / 2.200 FAMA');
     expect(html).not.toContain('Caio Valença');
   });
 
   it('shows completed, declined and expired deals in recent history', () => {
-    const save = makeSave(500);
+    const save = makeSave(2200);
     const unlocked = unlockBandManager(save.gameplay!, save.day);
     const manager = { ...unlocked.manager!, offers: [...unlocked.manager!.offers, { ...unlocked.manager!.offers[0], id: 'expired-test' }].map((item, index) => ({ ...item, status: (['completed', 'declined', 'expired'] as const)[index] })) };
     const html = renderManagerPanel({ ...save, gameplay: { ...unlocked, manager } });
@@ -39,7 +39,7 @@ describe('manager panel', () => {
   });
 
   it('renders the manager inbox, contract status and maintenance report after unlock', () => {
-    const save = makeSave(500);
+    const save = makeSave(2200);
     const manager = unlockBandManager(save.gameplay!, save.day);
     const html = renderManagerPanel({ ...save, gameplay: manager });
     expect(html).toContain('Caio Valença');
