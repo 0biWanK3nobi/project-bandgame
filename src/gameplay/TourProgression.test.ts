@@ -44,15 +44,17 @@ describe('turnês do empresário', () => {
     expect(found?.cashReward).toBeGreaterThan(620);
   });
 
-  it('conclui automaticamente a turnê regular ao aceitar, avança três meses e esgota a banda', () => {
+  it('conclui automaticamente a turnê regular ao aceitar, avança cinco meses e esgota a banda', () => {
     const save = makeSave();
     const offer = pendingTour('standard');
     const pending = { ...save, gameplay: { ...save.gameplay!, manager: { ...save.gameplay!.manager!, offers: [offer] } } };
     const accepted = respondToManagerOffer(pending, offer.id, 'accept');
-    expect(accepted.day).toBe(91);
+    expect(accepted.day).toBeGreaterThan(140);
+    expect(accepted.day).toBeLessThan(170);
     expect(accepted.cash).toBe(save.cash + offer.cashReward);
-    expect(accepted.gameplay?.manager?.offers[0].status).toBe('completed');
-    expect(accepted.gameplay?.manager?.offers[0].completedShows).toBe(3);
+    expect(accepted.gameplay?.manager?.offers.find((item) => item.id === offer.id)?.status).toBe('completed');
+    expect(accepted.gameplay?.manager?.offers.find((item) => item.id === offer.id)?.completedShows).toBe(3);
+    expect(accepted.gameplay?.manager?.offers.some((item) => item.status === 'pending' && item.createdDay > save.day && item.expiresDay > accepted.day)).toBe(true);
     expect(accepted.gameplay?.energy).toBe(0);
     expect(accepted.gameplay?.mood).toBe(0);
     expect(accepted.gameplay?.chemistry).toBe(0);
@@ -64,21 +66,40 @@ describe('turnês do empresário', () => {
     expect(accepted.gameplay?.log.some((line) => line.includes('concluída automaticamente'))).toBe(true);
   });
 
-  it('conclui automaticamente a turnê de lançamento, avança quatro meses e entrega todas as recompensas', () => {
+  it('conclui automaticamente a turnê de lançamento, avança nove meses e entrega todas as recompensas', () => {
     const save = makeSave();
     const offer = pendingTour('album-release');
     const pending = { ...save, gameplay: { ...save.gameplay!, manager: { ...save.gameplay!.manager!, offers: [offer] } } };
     const accepted = respondToManagerOffer(pending, offer.id, 'accept');
-    expect(accepted.day).toBe(121);
+    expect(accepted.day).toBeGreaterThan(260);
+    expect(accepted.day).toBeLessThan(300);
     expect(accepted.cash).toBe(save.cash + offer.cashReward);
     expect(accepted.gameplay?.fame).toBe((save.gameplay?.fame ?? 0) + offer.fameReward);
     expect(accepted.gameplay?.fans).toBe(offer.fansReward);
     expect(accepted.reputation).toBe(offer.reputationReward);
-    expect(accepted.gameplay?.manager?.offers[0].status).toBe('completed');
-    expect(accepted.gameplay?.manager?.offers[0].completedShows).toBe(4);
+    expect(accepted.gameplay?.manager?.offers.find((item) => item.id === offer.id)?.status).toBe('completed');
+    expect(accepted.gameplay?.manager?.offers.find((item) => item.id === offer.id)?.completedShows).toBe(4);
     expect(accepted.gameplay?.energy).toBe(0);
   });
 
+
+  it('mantém o intervalo entre novas propostas entre sete e quatorze dias', () => {
+    let save = makeSave();
+    const offerDays: number[] = [];
+    let previousIds = new Set(save.gameplay?.manager?.offers.map((offer) => offer.id));
+    for (let day = 2; day <= 100; day += 1) {
+      save = advanceManagerDay({ ...save, day });
+      const current = save.gameplay?.manager?.offers ?? [];
+      const addedOffer = current.find((offer) => !previousIds.has(offer.id));
+      if (addedOffer) offerDays.push(addedOffer.createdDay);
+      previousIds = new Set(current.map((offer) => offer.id));
+    }
+    for (let index = 1; index < offerDays.length; index += 1) {
+      const interval = offerDays[index] - offerDays[index - 1];
+      expect(interval).toBeGreaterThanOrEqual(7);
+      expect(interval).toBeLessThanOrEqual(14);
+    }
+  });
 
   it('reduz a fadiga de todos os integrantes ao descansar depois da turnê', () => {
     const save = makeSave();
