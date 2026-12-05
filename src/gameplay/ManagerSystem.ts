@@ -306,7 +306,7 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
     return { ...save, gameplay: appendLog({ ...state, manager: nextManager }, 'Proposta recusada: ' + offer.title + '. O empresário seguirá buscando alternativas.') };
   }
 
-  let cash = save.cash + offer.cashReward;
+  let cash = isTour ? save.cash : save.cash + offer.cashReward;
   let nextState: BandSimulationState = state;
   if (!isTour) nextState = managerFame(nextState, offer.fameReward, save.day);
   else if (offer.tourKind === 'album-release' && offer.tourAlbumId) {
