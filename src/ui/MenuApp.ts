@@ -363,7 +363,17 @@ export class MenuApp {
       case 'map-place': this.selectedMapPlace = target.dataset.place ?? 'home'; break;
       case 'map-filter': this.mapFilter = target.dataset.filter ?? 'all'; break;
       case 'map-city': { if (this.activeSlot) { const save = this.saves.getSlot(this.activeSlot); if (save) { this.saves.updateCareer(travelToCity(save, target.dataset.city ?? '')); this.selectedMapPlace = 'home'; this.mapFilter = 'all'; } } break; }
-      case 'manager-offer': { if (this.activeSlot) { const save = this.saves.getSlot(this.activeSlot); const offerId = target.dataset.offer ?? ''; const choice = target.dataset.choice; if (save && (choice === 'accept' || choice === 'decline')) this.saves.updateCareer(respondToManagerOffer(save, offerId, choice)); } break; }
+      case 'manager-offer': {
+        event.preventDefault();
+        const offerId = target.dataset.offer?.trim() ?? '';
+        const choice = target.dataset.choice;
+        if (!this.activeSlot || !offerId || (choice !== 'accept' && choice !== 'decline')) break;
+        const save = this.saves.getSlot(this.activeSlot);
+        if (!save) break;
+        const updated = respondToManagerOffer(save, offerId, choice);
+        this.saves.updateCareer(updated);
+        break;
+      }
       case 'settings': this.screen = 'settings'; break;
       case 'credits': this.screen = 'credits'; break;
       case 'continue': {
