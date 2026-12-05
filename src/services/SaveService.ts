@@ -124,7 +124,7 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
     && typeof state.manager.agency === 'string' && state.manager.agency.length <= 80
     && Number.isInteger(state.manager.hiredDay) && state.manager.hiredDay >= 1
     && bounded(state.manager.trust)
-    && Array.isArray(state.manager.offers) && state.manager.offers.length <= 16
+    && Array.isArray(state.manager.offers) && state.manager.offers.length <= 64
     && state.manager.offers.every((offer) => !!offer
       && typeof offer.id === 'string' && offer.id.length <= 100
       && ['interview','radio','showcase','private-event','record-label','distribution','festival','sponsorship','tour','collaboration','advertising'].includes(offer.type)
