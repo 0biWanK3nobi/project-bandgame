@@ -32,9 +32,9 @@ O loop principal não depende de exploração livre nem de movimentação contí
 - **Calendário unificado:** ações domésticas e atividades da carreira avançam o mesmo relógio, dia e tempo total; a virada de dia ao dormir é coberta por testes automatizados.
 - **Integração do apartamento:** ensaio, composição, gravação, mixagem, descanso e socialização encaminham para o mesmo estado e os mesmos desafios da simulação de carreira. Necessidades domésticas complementares são sincronizadas aos atributos de energia, humor e sintonia.
 - **Mapa e locais especializados:** viaje entre apartamento, sala de ensaio, estúdio, bar/palco, loja de instrumentos e loja de discos. Cada local expõe apenas suas atividades pertinentes.
-- **Estúdio:** grava demos e faixas; o lançamento de álbum exige três músicas gravadas.
+- **Estúdio:** grava demos e faixas; o lançamento de álbum exige três músicas gravadas e consome 21 dias do calendário. O custo total de produção e lançamento varia por cidade (Cidade natal: R$ 12.000; Porto Vesper: R$ 18.000; Serra Brava: R$ 27.000 no nível 1) e aumenta 18% por nível global de fama.
 - **Palco / bar:** apresentações ao vivo são exclusivas destes locais.
-- **Loja de instrumentos:** compra equipamentos permanentes com dinheiro da carreira.
+- **Loja de instrumentos:** compra equipamentos permanentes com dinheiro da carreira; o inventário é a fonte de verdade para propriedade, conservação e bônus de qualidade nas gravações.
 - **Saúde do personagem:** saúde física e mental, coordenação, intoxicação e dependência são persistentes. Substâncias ficcionais podem produzir efeitos imediatos positivos e consequências negativas; intoxicação e coordenação também interferem na possibilidade de tocar ao vivo.
 - **Fama global da banda:** dez níveis persistentes de reconhecimento, ganhos por apresentações e lançamentos de álbuns, progressão contínua sem limite diário de ganho. Fama é separada da reputação já existente.
 - **Base de fãs e economia ao vivo:** contador persistente separado da fama, crescimento sem limite diário, público estimado conforme fãs/fama e capacidade da casa, cachê escalonado pelo nível da banda, desempenho do show e participação de 15% na bilheteria. Singles e álbuns também calculam repasses iniciais conforme o tamanho do público.
