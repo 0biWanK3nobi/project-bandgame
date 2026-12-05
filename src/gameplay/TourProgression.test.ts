@@ -47,14 +47,16 @@ describe('turnês do empresário', () => {
   it('conclui automaticamente a turnê regular ao aceitar, avança cinco meses e esgota a banda', () => {
     const save = makeSave();
     const offer = pendingTour('standard');
-    const pending = { ...save, gameplay: { ...save.gameplay!, manager: { ...save.gameplay!.manager!, offers: [offer] } } };
+    const previousLaunch = { ...pendingTour('album-release'), id: 'launch-already-used', tourAlbumId: 'album-1', status: 'completed' as const };
+    const gameplay = { ...save.gameplay!, albums: [{ id: 'album-1', title: 'Disco anterior', trackIds: ['a','b','c'], quality: 80, grade: 'A', released: true }], manager: { ...save.gameplay!.manager!, offers: [offer, previousLaunch] } };
+    const pending = { ...save, gameplay };
     const accepted = respondToManagerOffer(pending, offer.id, 'accept');
     expect(accepted.day).toBeGreaterThan(140);
     expect(accepted.day).toBeLessThan(170);
     expect(accepted.cash).toBe(save.cash + offer.cashReward);
     expect(accepted.gameplay?.manager?.offers.find((item) => item.id === offer.id)?.status).toBe('completed');
     expect(accepted.gameplay?.manager?.offers.find((item) => item.id === offer.id)?.completedShows).toBe(3);
-    expect(accepted.gameplay?.manager?.offers.some((item) => item.status === 'pending' && item.createdDay > save.day && item.expiresDay > accepted.day)).toBe(true);
+    expect(accepted.gameplay?.manager?.offers.some((item) => item.id !== offer.id && item.type === 'tour' && item.tourKind === 'standard' && item.status === 'pending' && item.createdDay > save.day && item.expiresDay > accepted.day)).toBe(true);
     expect(accepted.gameplay?.energy).toBe(0);
     expect(accepted.gameplay?.mood).toBe(0);
     expect(accepted.gameplay?.chemistry).toBe(0);
