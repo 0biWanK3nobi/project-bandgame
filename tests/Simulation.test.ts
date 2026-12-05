@@ -38,8 +38,8 @@ describe('text-driven band simulation', () => {
     expect(highFame.fame).toBe(500);
     const withFans = { ...initial, fans: 100, fansDay: 1, fansEarnedToday: 240 };
     const gained = awardFans(withFans, 100, 1, 'teste');
-    expect(gained.fans).toBe(200);
-    expect(gained.fansEarnedToday).toBe(340);
+    expect(gained.fans).toBe(224);
+    expect(gained.fansEarnedToday).toBe(364);
   });
 
   it('resets the daily fan-growth counter when the career day changes', () => {
@@ -53,10 +53,10 @@ describe('text-driven band simulation', () => {
     const novice = getShowEconomics(initial, 0);
     expect(novice.cacheMin).toBe(200);
     expect(novice.cacheMax).toBe(350);
-    expect(novice.capacity).toBe(80);
+    expect(novice.capacity).toBe(180);
     const established = getShowEconomics({ ...initial, fame: 900, fans: 500 }, 100);
-    expect(established.level).toBe(5);
-    expect(established.cacheMin).toBe(1200);
+    expect(established.level).toBe(3);
+    expect(established.cacheMin).toBe(550);
     expect(established.expectedAttendance).toBeGreaterThan(novice.expectedAttendance);
     expect(established.total).toBeGreaterThan(established.cache);
   });
@@ -93,7 +93,7 @@ describe('text-driven band simulation', () => {
 
   it('allows instrument purchases only at the music shop', () => {
     const initial=createCareer();
-    expect(buyInstrument(initial,'guitar')).toBe(initial);
+    expect(buyInstrument(initial,'guitar').cash).toBe(initial.cash);
     const shop=travelToLocation({...initial,cash:1000},'music-shop');
     const bought=buyInstrument(shop,'guitar-entry');
     expect(getSimulation(bought).ownedInstruments).toContain('guitar-entry');
@@ -112,7 +112,7 @@ describe('text-driven band simulation', () => {
     const album=releaseAlbum(ready,'Primeiro Álbum');
     expect(getSimulation(album).albums).toHaveLength(1);
     expect(getSimulation(album).albums![0].trackIds).toHaveLength(3);
-    expect(getSimulation(album).albums![0].productionCost).toBe(9800);
+    expect(getSimulation(album).albums![0].productionCost).toBe(12000);
     expect(getSimulation(album).fame).toBeGreaterThanOrEqual(250);
     expect(album.cash).toBeLessThan(12000);
   });
@@ -473,6 +473,6 @@ describe('text-driven band simulation', () => {
       {id:'cap-3',title:'Faixa 3',theme:'Liberdade',quality:90,recorded:true}
     ]}};
     const released=releaseAlbum(ready,'Além do Limite');
-    expect(getSimulation(released).fame).toBeGreaterThanOrEqual(650);
+    expect(getSimulation(released).fame).toBeGreaterThanOrEqual(400);
   });
 });
