@@ -103,7 +103,7 @@ describe('turnês do empresário', () => {
     const withAlbums = { ...save, gameplay: { ...save.gameplay!, albums, albumRevenueProcessedDay: 1 } };
     const monthPaid = advanceManagerDay({ ...withAlbums, day: 32 });
     expect(monthPaid.cash).toBeGreaterThan(save.cash);
-    expect(monthPaid.gameplay?.log.some((line) => line.includes('Royalties mensais dos álbuns') && line.includes('Primeiro Disco') && line.includes('Segundo Disco'))).toBe(true);
+    expect(monthPaid.gameplay?.financialHistory?.some((line) => line.includes('Primeiro Disco') && line.includes('Segundo Disco'))).toBe(true);
     const sameMonth = advanceManagerDay({ ...monthPaid, day: 40 });
     expect(sameMonth.cash).toBe(monthPaid.cash);
     const nextMonth = advanceManagerDay({ ...sameMonth, day: 60 });
