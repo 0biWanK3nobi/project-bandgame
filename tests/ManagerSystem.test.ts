@@ -20,7 +20,7 @@ const makeSave = (fame = 2200, day = 1, cash = 250): CareerSave => ({
   reputation: 0,
   careerStage: 'Desconhecido',
   playTimeSeconds: 0,
-  gameplay: { ...createInitialSimulation(), fame, fameDay: day, fameEarnedToday: 0 }
+  gameplay: { ...createInitialSimulation(), fame, fameDay: day, fameEarnedToday: 0, albums: fame >= 2200 ? [{ id:'test-first-album', title:'Primeiro álbum', trackIds:['a','b','c'], quality:75, released:true, releaseDay:1 }] : [] }
 });
 
 const offer = (overrides: Partial<BandManagerOffer> = {}): BandManagerOffer => ({
@@ -125,7 +125,8 @@ describe('band manager', () => {
   });
 
   it('never keeps or accepts tour proposals before the first album is released', () => {
-    const save = makeSave();
+    const baseSave = makeSave();
+    const save = { ...baseSave, gameplay: { ...baseSave.gameplay!, albums: [] } };
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
     const tour = offer({ id:'legacy-tour', type:'tour', tourKind:'standard', status:'pending', requiredShows:3 });
     const activeTour = offer({ id:'legacy-active-tour', type:'tour', tourKind:'standard', status:'active', requiredShows:3 });
