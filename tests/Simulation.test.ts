@@ -71,7 +71,7 @@ describe('text-driven band simulation', () => {
   });
 
 
-  it('unlocks the manager immediately when a live show crosses 2,200 fame', () => {
+  it('does not unlock the manager from fame alone before the first album release', () => {
     const initial = createCareer();
     const nearUnlock = {
       ...initial,
@@ -80,7 +80,7 @@ describe('text-driven band simulation', () => {
     let save = beginActivity(travelToLocation(nearUnlock, 'venue'), 'show');
     for (const note of getSimulation(save).challenge!.pattern!) save = playRhythmNote(save, note, 1);
     expect(getSimulation(save).fame).toBeGreaterThanOrEqual(2200);
-    expect(getSimulation(save).manager?.name).toBe('Caio Valença');
+    expect(getSimulation(save).manager).toBeUndefined();
   });
 
   it('restricts recording and live shows to their dedicated locations', () => {
