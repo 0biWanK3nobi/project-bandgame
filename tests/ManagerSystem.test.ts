@@ -125,12 +125,11 @@ describe('band manager', () => {
   });
 
   it('never keeps or accepts tour proposals before the first album is released', () => {
-    const baseSave = makeSave();
-    const save = { ...baseSave, gameplay: { ...baseSave.gameplay!, albums: [] } };
+    const save = makeSave();
     const manager = unlockBandManager(save.gameplay!, save.day).manager!;
     const tour = offer({ id:'legacy-tour', type:'tour', tourKind:'standard', status:'pending', requiredShows:3 });
     const activeTour = offer({ id:'legacy-active-tour', type:'tour', tourKind:'standard', status:'active', requiredShows:3 });
-    const withLegacyOffer = { ...save, gameplay: { ...save.gameplay!, manager: { ...manager, offers:[...manager.offers, tour, activeTour], lastProcessedDay:1 } } };
+    const withLegacyOffer = { ...save, gameplay: { ...save.gameplay!, albums: [], manager: { ...manager, offers:[...manager.offers, tour, activeTour], lastProcessedDay:1 } } };
 
     const accepted = respondToManagerOffer(withLegacyOffer, tour.id, 'accept');
     expect(accepted).toBe(withLegacyOffer);
