@@ -4,6 +4,9 @@ import { createInitialSimulation } from './Simulation';
 import { advanceManagerDay, ensureBandManager, respondToManagerOffer } from './ManagerSystem';
 
 function makeSave(gameplay: BandSimulationState, day = 40): CareerSave {
+  if ((gameplay.fame ?? 0) >= 2200 && !(gameplay.albums ?? []).some((album) => album.released)) {
+    gameplay = { ...gameplay, albums: [{ id:'fixture-album', title:'Álbum de teste', trackIds:['a','b','c'], quality:75, released:true, releaseDay:1 }] };
+  }
   return {
     schemaVersion: 1,
     slotId: 'A',
