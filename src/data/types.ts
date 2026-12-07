@@ -122,6 +122,8 @@ export interface BandManagerState {
   trust: number;
   offers: BandManagerOffer[];
   nextOfferDay: number;
+  /** Earliest day on which another tour may be accepted after the previous tour and recovery period. */
+  nextTourEligibleDay?: number;
   lastProcessedDay: number;
   lastMaintenanceDay: number;
   maintenanceReport: string;
