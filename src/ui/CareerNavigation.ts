@@ -26,7 +26,6 @@ export function renderCareerNavigation(markup: string, activeTab: CareerTab): st
   const nav = parsed.createElement('nav');
   nav.className = 'career-sidebar';
   nav.setAttribute('aria-label', 'Navegação da carreira');
-  nav.setAttribute('role', 'tablist');
 
   const content = parsed.createElement('div');
   content.className = 'career-content';
@@ -40,7 +39,6 @@ export function renderCareerNavigation(markup: string, activeTab: CareerTab): st
     const panel = parsed.createElement('section');
     panel.className = 'career-tab-panel';
     panel.dataset.careerPanel = tab.id;
-    panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-label', tab.label);
     panel.hidden = tab.id !== activeTab;
     panels.set(tab.id, panel);
@@ -50,8 +48,7 @@ export function renderCareerNavigation(markup: string, activeTab: CareerTab): st
     button.className = 'career-nav-item' + (tab.id === activeTab ? ' is-active' : '');
     button.dataset.action = 'career-tab';
     button.dataset.tab = tab.id;
-    button.setAttribute('role', 'tab');
-    button.setAttribute('aria-selected', String(tab.id === activeTab));
+    if (tab.id === activeTab) button.setAttribute('aria-current', 'page');
     button.setAttribute('aria-controls', 'career-panel-' + tab.id);
     button.id = 'career-tab-' + tab.id;
     button.innerHTML = '<span class="career-nav-icon" aria-hidden="true">' + tab.icon + '</span><span class="career-nav-label">' + tab.label + '</span>';
