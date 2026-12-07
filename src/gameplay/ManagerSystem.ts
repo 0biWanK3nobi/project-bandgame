@@ -213,7 +213,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
       const releasedAlbums = (state.albums ?? []).filter((album) => album.released);
       const activeTour = nextManager.offers.find((offer) => offer.type === 'tour' && offer.status === 'active');
       if (releasedAlbums.length) {
-        const promotableAlbum = [...releasedAlbums].reverse().find((album) => !nextManager.offers.some((offer) => offer.tourAlbumId === album.id));
+        const promotableAlbum = [...releasedAlbums].reverse().find((album) => !nextManager.offers.some((offer) => offer.tourKind === 'album-release' && offer.tourAlbumId === album.id && offer.status !== 'expired'));
         if (promotableAlbum) {
           const albumQuality = Math.max(0, Math.min(100, promotableAlbum.quality));
           const currentFame = Math.max(0, state.fame ?? 0);
