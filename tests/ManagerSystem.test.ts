@@ -44,17 +44,17 @@ const offer = (overrides: Partial<BandManagerOffer> = {}): BandManagerOffer => (
 });
 
 describe('band manager', () => {
-  it('unlocks automatically at 2,200 fame and creates an initial inbox', () => {
+  it('unlocks only after the first album is released and creates an initial inbox', () => {
     const locked = unlockBandManager({ ...createInitialSimulation(), fame: 2199 }, 1);
     expect(locked.manager).toBeUndefined();
 
-    const unlocked = unlockBandManager({ ...createInitialSimulation(), fame: 2200 }, 1);
+    const unlocked = unlockBandManager({ ...createInitialSimulation(), fame: 2200, albums:[{ id:'test-first-album', title:'Primeiro álbum', trackIds:['a','b','c'], quality:75, released:true, releaseDay:1 }] }, 1);
     expect(unlocked.manager?.name).toBe('Caio Valença');
     expect(unlocked.manager?.offers.map((item) => item.type)).toEqual(['interview', 'radio']);
   });
 
-  it('backfills the manager for older saves that already reached level four', () => {
-    const state = ensureBandManager({ ...createInitialSimulation(), fame: 2200 }, 4);
+  it('backfills the manager for older saves that already released an album', () => {
+    const state = ensureBandManager({ ...createInitialSimulation(), fame: 2200, albums:[{ id:'test-first-album', title:'Primeiro álbum', trackIds:['a','b','c'], quality:75, released:true, releaseDay:1 }] }, 4);
     expect(state.manager?.hiredDay).toBe(4);
   });
 
@@ -209,7 +209,7 @@ describe('band manager', () => {
     };
     const result = advanceManagerDay(withoutManager);
     expect(result.cash).toBeGreaterThan(250);
-    expect(result.gameplay?.manager).toBeUndefined();
+    expect(result.gameplay?.manager?.name).toBe('Caio Valença');
     expect(result.gameplay?.albumRevenueProcessedDay).toBe(32);
   });
 
