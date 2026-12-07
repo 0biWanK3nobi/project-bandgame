@@ -150,7 +150,7 @@ describe('SaveService', () => {
     const storage = new MemoryStorage();
     const service = new SaveService(storage);
     const created = service.createCareer('A', character);
-    const managerState = unlockBandManager({ ...createInitialSimulation(), fame:2200 }, 1);
+    const managerState = unlockBandManager({ ...createInitialSimulation(), fame:2200, albums:[{ id:'test-first-album', title:'Primeiro álbum', trackIds:['a','b','c'], quality:75, released:true, releaseDay:1 }] }, 1);
     const base = managerState.manager!.offers[0];
     const offers = Array.from({ length:120 }, (_, index) => ({
       ...base,
