@@ -28,7 +28,7 @@ describe('turnês do empresário', () => {
   it('não oferece turnês antes de existir um álbum lançado', () => {
     let save = makeSave();
     save = { ...save, gameplay: { ...save.gameplay!, albums: [] } };
-    for (let day = 2; day <= 45; day += 1; save = advanceManagerDay({ ...save, day });
+    for (let day = 2; day <= 45; day += 1) save = advanceManagerDay({ ...save, day });
     expect(save.gameplay?.manager?.offers.some((offer) => offer.type === 'tour')).toBe(false);
   });
 
