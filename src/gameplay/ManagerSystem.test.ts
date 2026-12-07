@@ -108,7 +108,7 @@ describe('manager unlock and tour pacing', () => {
     expect(result.day).toBe(40);
     expect(result.cash).toBe(save.cash);
     expect(result.gameplay?.manager?.offers[0].status).toBe('pending');
-    expect(result.gameplay?.log.at(-1)).toContain('recuperação');
+    expect(result.gameplay?.log.slice(-1)[0]).toContain('recuperação');
   });
 
   it('recreates an expired album launch offer instead of silently treating it as promoted', () => {
