@@ -93,7 +93,7 @@ describe('turnês do empresário', () => {
     for (let day = 2; day <= 100; day += 1) {
       save = advanceManagerDay({ ...save, day });
       const current = save.gameplay?.manager?.offers ?? [];
-      const addedOffer = current.find((offer) => !previousIds.has(offer.id));
+      const addedOffer = current.find((offer) => !previousIds.has(offer.id) && offer.type !== 'tour');
       if (addedOffer) offerDays.push(addedOffer.createdDay);
       previousIds = new Set(current.map((offer) => offer.id));
     }
