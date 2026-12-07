@@ -78,7 +78,7 @@ describe('manager panel', () => {
     ];
     const markup = renderManagerPanel({
       ...save,
-      gameplay:{ ...gameplay, manager:{ ...manager, offers:[...manager.offers, ...legacyOffers] } }
+      gameplay:{ ...gameplay, albums:[], manager:{ ...manager, offers:[...manager.offers, ...legacyOffers] } }
     });
     expect(markup).not.toContain('legacy-pending-tour');
     expect(markup).not.toContain('legacy-active-tour');
