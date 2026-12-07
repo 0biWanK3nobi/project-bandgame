@@ -17,6 +17,7 @@ import { KENNEY_ASSET_URLS, renderKenneyPrompt } from './KenneyAssets';
 import { GAME_EVENTS } from '../game/SceneKeys';
 import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, chooseSongTitle, recruitMember, interactWithMember, resolveBandEvent, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, releaseAlbum, releaseDemo, releaseSingle, type Activity } from '../gameplay/Simulation';
 import { renderTextCareer } from './TextCareerScreen';
+import { renderCareerNavigation, type CareerTab } from './CareerNavigation';
 import { travelToCity } from '../gameplay/FameSystem';
 import { respondToManagerOffer } from '../gameplay/ManagerSystem';
 
@@ -42,6 +43,7 @@ export class MenuApp {
   private selectedPortrait = 'peep-84';
   private settings: GameSettings;
   private mounted = false;
+  private careerTab: CareerTab = 'home';
   private readonly clickHandler = (event: Event): void => this.handleClick(event);
   private readonly submitHandler = (event: Event): void => this.handleSubmit(event);
   private readonly changeHandler = (event: Event): void => this.handleChange(event);
@@ -228,7 +230,7 @@ export class MenuApp {
   private renderCareer(): string {
     const save = this.activeSlot ? this.saves.getSlot(this.activeSlot) : null;
     if (!save) { this.screen = 'home'; return this.renderHome(); }
-    return renderTextCareer(save);
+    return renderCareerNavigation(renderTextCareer(save), this.careerTab);
   }
 
   private renderMap(): string {
@@ -257,6 +259,11 @@ export class MenuApp {
     const slot = target.dataset.slot as SlotId | undefined;
     switch (action) {
       case 'home': this.screen = 'home'; this.selectedSlot = null; break;
+      case 'career-tab': {
+        const tab = target.dataset.tab as CareerTab | undefined;
+        if (tab && ['home', 'band', 'music', 'career', 'agenda', 'more'].includes(tab)) this.careerTab = tab;
+        break;
+      }
       case 'new-career': this.screen = 'new-career'; break;
       case 'load': this.screen = 'load'; break;
       case 'enter-apartment':
@@ -415,6 +422,7 @@ export class MenuApp {
   private openCareer(slot: SlotId): void {
     if (!this.saves.getSlot(slot)) return;
     this.activeSlot = slot;
+    this.careerTab = 'home';
     this.screen = 'career';
   }
 
