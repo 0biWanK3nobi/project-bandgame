@@ -62,6 +62,7 @@ export class MenuApp {
     this.root.addEventListener('change', this.changeHandler);
     this.root.addEventListener('input', this.inputHandler);
     this.root.style.setProperty('--kenney-square', `url("${KENNEY_ASSET_URLS.buttonSquare}")`);
+    this.root.style.setProperty('--kenney-rectangle', `url("${KENNEY_ASSET_URLS.buttonRectangle}")`);
     this.applySettings();
     this.render();
   }
