@@ -223,3 +223,18 @@
   .career-tab-panel { animation: none; }
   .career-nav-item { transition: none; }
 }
+
+/* Keyboard and high-contrast focus treatment for the section navigation. */
+.career-nav-item:focus-visible {
+  outline: 3px solid var(--amber-light, #e0aa75);
+  outline-offset: 3px;
+  color: #fff7ec;
+  z-index: 1;
+}
+.career-nav-item[aria-current="page"] .career-nav-label {
+  color: #fff7ec;
+}
+@media (forced-colors: active) {
+  .career-nav-item:focus-visible { outline: 2px solid Highlight; }
+  .career-nav-item[aria-current="page"] { border: 2px solid Highlight; }
+}
