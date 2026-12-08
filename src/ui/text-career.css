@@ -98,6 +98,7 @@
 .sim-inventory-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .sim-inventory-list .sim-shop-item{display:flex;flex-direction:row;align-items:center;min-height:70px;padding:10px}
 .sim-inventory-list .sim-shop-item button{flex:0 0 auto}
+.sim-equipment-actions{display:flex;flex-wrap:wrap;gap:5px}.sim-equipment-actions button{flex:1 1 auto;min-width:76px;padding:7px 8px;font-size:7px}.sim-inventory-list .sim-shop-item{flex-wrap:wrap}.sim-inventory-list .sim-shop-item>div{flex:1 1 100%}
 @media(max-width:760px){.sim-inventory-list{grid-template-columns:1fr}.sim-activity-grid .sim-shop-item{min-height:156px}}
 
 
