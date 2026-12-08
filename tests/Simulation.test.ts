@@ -136,6 +136,16 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(save).instrumentInventory?.find(item => item.id === 'guitar-entry')?.condition).toBe(100);
   });
 
+  it('wears the equipped instrument after a completed rehearsal', () => {
+    let save = travelToLocation({ ...createCareer(), cash: 2000 }, 'music-shop');
+    save = buyInstrument(save, 'guitar-entry');
+    save = travelToLocation(save, 'rehearsal');
+    save = beginActivity(save, 'rehearse');
+    const pattern = getSimulation(save).challenge?.pattern ?? [];
+    for (const note of pattern) save = playRhythmNote(save, note, 1);
+    expect(getSimulation(save).instrumentInventory?.find(item => item.id === 'guitar-entry')?.condition).toBe(98);
+  });
+
   it('releases an album only at a studio after three recorded tracks', () => {
     const initial=createCareer();
     const base=getSimulation(initial);
