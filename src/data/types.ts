@@ -149,6 +149,10 @@ export interface BandSimulationState {
   albums?: BandAlbum[];
   ownedInstruments?: string[];
   instrumentInventory?: OwnedInstrument[];
+  /** Instrument currently equipped by the band leader. */
+  equippedInstrumentId?: string;
+  /** Instrument explicitly selected for the next studio recording. */
+  recordingInstrumentId?: string;
   manager?: BandManagerState;
   energy: number;
   mood: number;
@@ -156,7 +160,7 @@ export interface BandSimulationState {
   musicianship: number;
   songwriting: number;
   production: number;
-  songs: Array<{ id: string; title: string; theme: string; quality: number; recorded: boolean; arrangement?: string; hook?: string; recordingType?: string; mix?: string; grade?: string; releaseStatus?: 'demo' | 'single' | 'album' }>;
+  songs: Array<{ id: string; title: string; theme: string; quality: number; recorded: boolean; arrangement?: string; hook?: string; recordingType?: string; mix?: string; grade?: string; recordingInstrumentId?: string; releaseStatus?: 'demo' | 'single' | 'album' }>;
   members: BandMember[];
   activityCount: number;
   pendingEvent: BandEvent | null;
