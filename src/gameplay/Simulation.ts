@@ -1,7 +1,7 @@
 import { DEFAULT_APARTMENT_STATE, type BandMember, type BandSimulationState, type CareerSave } from '../data/types';
 import { advanceApartmentTime } from './ApartmentTime';
 import { awardFame, awardReleaseFame, getFameTier } from './FameSystem';
-import { INSTRUMENT_CATALOG, getAlbumProductionCost, DEMO_RELEASE_COST, SINGLE_RELEASE_COST, getEquipmentQuality, getProductionGrade, getProductionEquipmentBonus, type OwnedInstrument } from './MusicIndustry';
+import { INSTRUMENT_CATALOG, getAlbumProductionCost, DEMO_RELEASE_COST, SINGLE_RELEASE_COST, getProductionGrade, getProductionEquipmentBonus, type OwnedInstrument } from './MusicIndustry';
 import { advanceManagerDay, ensureBandManager, getManagerRoyaltyPercent } from './ManagerSystem';
 
 export type ChallengeType = 'rhythm' | 'composition' | 'mixing' | 'performance';
