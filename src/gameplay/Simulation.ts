@@ -1,7 +1,7 @@
 import { DEFAULT_APARTMENT_STATE, type BandMember, type BandSimulationState, type CareerSave } from '../data/types';
 import { advanceApartmentTime } from './ApartmentTime';
 import { awardFame, awardReleaseFame, getFameTier } from './FameSystem';
-import { INSTRUMENT_CATALOG, getAlbumProductionCost, DEMO_RELEASE_COST, SINGLE_RELEASE_COST, getEquipmentQuality, getProductionGrade, getProductionEquipmentBonus, type OwnedInstrument } from './MusicIndustry';
+import { INSTRUMENT_CATALOG, getAlbumProductionCost, DEMO_RELEASE_COST, SINGLE_RELEASE_COST, getProductionGrade, getProductionEquipmentBonus, type OwnedInstrument } from './MusicIndustry';
 import { advanceManagerDay, ensureBandManager, getManagerRoyaltyPercent } from './ManagerSystem';
 
 export type ChallengeType = 'rhythm' | 'composition' | 'mixing' | 'performance';
@@ -95,6 +95,40 @@ export function getSimulation(save: CareerSave): BandSimulationState {
 
 function pushLog(state: BandSimulationState, message: string): BandSimulationState {
   return { ...state, log: [...state.log, message].slice(-8) };
+}
+
+function wearInstrument(state: BandSimulationState, instrumentId: string | undefined, amount: number): BandSimulationState {
+  if (!instrumentId) return state;
+  const inventory = state.instrumentInventory ?? [];
+  if (!inventory.some(item => item.id === instrumentId)) return state;
+  return { ...state, instrumentInventory: inventory.map(item => item.id === instrumentId ? { ...item, condition: Math.max(0, item.condition - amount) } : item) };
+}
+
+export function equipInstrument(save: CareerSave, id: string): CareerSave {
+  const state = getSimulation(save);
+  const instrument = (state.instrumentInventory ?? []).find(item => item.id === id);
+  if (!instrument) return { ...save, gameplay: pushLog(state, 'Esse instrumento não está no inventário da banda.') };
+  return { ...save, gameplay: pushLog({ ...state, equippedInstrumentId: id }, instrument.name + ' equipado. Será usado por padrão nos ensaios e apresentações.') };
+}
+
+export function selectRecordingInstrument(save: CareerSave, id: string): CareerSave {
+  const state = getSimulation(save);
+  if (state.currentLocation !== 'studio') return { ...save, gameplay: pushLog(state, 'Selecione o instrumento dentro de um estúdio.') };
+  const instrument = (state.instrumentInventory ?? []).find(item => item.id === id);
+  if (!instrument) return { ...save, gameplay: pushLog(state, 'Esse instrumento não está no inventário da banda.') };
+  return { ...save, gameplay: pushLog({ ...state, recordingInstrumentId: id }, instrument.name + ' selecionado para a próxima gravação.') };
+}
+
+export function repairInstrument(save: CareerSave, id: string): CareerSave {
+  const state = getSimulation(save);
+  if (state.currentLocation !== 'music-shop' || state.challenge || state.pendingEvent) return save;
+  const instrument = (state.instrumentInventory ?? []).find(item => item.id === id);
+  if (!instrument) return { ...save, gameplay: pushLog(state, 'Esse instrumento não está no inventário da banda.') };
+  if (instrument.condition >= 100) return { ...save, gameplay: pushLog(state, instrument.name + ' já está em condição perfeita.') };
+  const cost = Math.max(1, Math.round(instrument.price * (100 - instrument.condition) / 100 * 0.35));
+  if (save.cash < cost) return { ...save, gameplay: pushLog(state, 'Saldo insuficiente para reparar ' + instrument.name + '. Custo: R$ ' + cost.toLocaleString('pt-BR') + '.') };
+  const next = pushLog({ ...state, instrumentInventory: (state.instrumentInventory ?? []).map(item => item.id === id ? { ...item, condition: 100 } : item) }, instrument.name + ' reparado. Conservação restaurada a 100%.');
+  return spendTime({ ...save, cash: save.cash - cost }, next, 20);
 }
 
 const SHOW_CACHES: Array<{ min: number; max: number }> = [
@@ -295,14 +329,16 @@ export function playRhythmNote(save: CareerSave, note: string, timingQuality = 1
   const comboBonus = Math.min(12, bestStreak * 2);
   const finalScore = Math.min(100, accuracy + comboBonus);
   const grade = finalScore >= 95 ? 'S' : finalScore >= 85 ? 'A' : finalScore >= 70 ? 'B' : finalScore >= 50 ? 'C' : 'D';
+  const equipped = (state.instrumentInventory ?? []).find(item => item.id === state.equippedInstrumentId);
+  const wornState = wearInstrument(state, state.equippedInstrumentId, isShow ? 3 : 2);
   const next = pushLog({
-    ...state,
+    ...wornState,
     challenge: null,
     energy: Math.max(0, state.energy - (isShow ? 22 : 14)),
     musicianship: Math.min(100, state.musicianship + (finalScore >= 70 ? 4 : finalScore >= 45 ? 2 : 1)),
     mood: Math.min(100, state.mood + (finalScore >= 70 ? 6 : 2)),
     chemistry: Math.min(100, state.chemistry + (isShow ? Math.max(1, Math.round(finalScore / 25)) : 2))
-  }, `${isShow ? 'Show' : 'Ensaio'} concluído · Nota ${grade} · Precisão ${accuracy}% (notas ${noteAccuracy}% / timing ${timingAccuracy}%) · Melhor combo x${bestStreak}.`);
+  }, `${isShow ? 'Show' : 'Ensaio'} concluído · Nota ${grade} · Precisão ${accuracy}% (notas ${noteAccuracy}% / timing ${timingAccuracy}%) · Melhor combo x${bestStreak}.${equipped ? ' ' + equipped.name + ' sofreu desgaste e está com ' + Math.max(0, equipped.condition - (isShow ? 3 : 2)) + '% de conservação.' : ''}`);
   const updated = spendTime(save, next, isShow ? 45 : 35);
   if (!isShow) return updated;
   const repertoireQuality = state.songs.length ? Math.round(state.songs.reduce((sum, song) => sum + song.quality, 0) / state.songs.length / 20) : 0;
@@ -380,15 +416,18 @@ export function finishRecording(save: CareerSave, choice: string): CareerSave {
   if (index < 0) return { ...save, gameplay: pushLog({ ...state, challenge: null }, 'Não há uma composição pronta para gravar. Componha uma música primeiro.') };
   const [recordingType, balance, effects] = selections;
   const formatBonus = recordingType === 'Single' ? 5 : recordingType === 'Faixa de álbum' ? 3 : 0;
-  const equipmentBonus = getProductionEquipmentBonus(state.instrumentInventory ?? [], state.ownedInstruments ?? []);
+  const recordingInstrumentId = state.recordingInstrumentId ?? state.equippedInstrumentId;
+  const equipmentBonus = getProductionEquipmentBonus(state.instrumentInventory ?? [], state.ownedInstruments ?? [], recordingInstrumentId);
   const studioBonus = Math.round((state.production - 35) * 0.12);
   const bonus = formatBonus + (balance === 'Equilibrada' ? 7 : 5) + (effects === 'Ambiente' ? 4 : effects === 'Saturada' ? 3 : 2) + (choice === 'Dinâmica' ? 5 : choice === 'Quente' ? 4 : 2) + equipmentBonus + studioBonus;
   const songs = state.songs.map((song, i) => {
     if (i !== index) return song;
     const quality = Math.max(0, Math.min(100, song.quality + bonus));
-    return { ...song, quality, grade: getProductionGrade(quality), recorded: true, recordingType, mix: [balance,effects,choice].join(' · ') };
+    return { ...song, quality, grade: getProductionGrade(quality), recorded: true, recordingType, mix: [balance,effects,choice].join(' · '), recordingInstrumentId };
   });
-  const next = pushLog({ ...state, challenge: null, songs, energy: Math.max(0, state.energy - 18), production: Math.min(100, state.production + 6) }, `"${songs[index].title}" foi gravada como ${recordingType.toLowerCase()}. Equipamento: ${getEquipmentQuality(state.instrumentInventory ?? [], state.ownedInstruments ?? [])}%. Mix: ${balance} · ${effects} · ${choice}. Qualidade final: ${songs[index].quality}/100 · nota ${songs[index].grade}.`);
+  const selectedInstrument = (state.instrumentInventory ?? []).find(item => item.id === recordingInstrumentId);
+  const wornState = wearInstrument({ ...state, challenge: null, songs, energy: Math.max(0, state.energy - 18), production: Math.min(100, state.production + 6) }, recordingInstrumentId, 4);
+  const next = pushLog(wornState, `"${songs[index].title}" foi gravada como ${recordingType.toLowerCase()}. Equipamento: ${selectedInstrument ? selectedInstrument.name + ' · qualidade ' + selectedInstrument.quality + '/100' : 'básico'} · conservação ${selectedInstrument ? Math.max(0, selectedInstrument.condition - 4) : '—'}%. Mix: ${balance} · ${effects} · ${choice}. Qualidade final: ${songs[index].quality}/100 · nota ${songs[index].grade}.`);
   return spendTime(save, next, 90);
 }
 
@@ -492,7 +531,7 @@ export function buyInstrument(save: CareerSave, id: string): CareerSave {
   if(inventory.some(owned=>owned.id===id)) return {...save,gameplay:pushLog(state,item.name+' já está no inventário da banda.')};
   if(!Number.isFinite(save.cash)||save.cash<item.price) return {...save,gameplay:pushLog(state,'Saldo insuficiente para comprar '+item.name+'. Preço: R$ '+item.price.toLocaleString('pt-BR')+'.')};
   const owned:OwnedInstrument={...item,condition:100,acquiredDay:save.day};
-  const next=pushLog({...state,ownedInstruments:[...inventory.map(instrument=>instrument.id),id],instrumentInventory:[...inventory,owned]},item.name+' · '+item.brand+' comprado por R$ '+item.price.toLocaleString('pt-BR')+'. Equipamento adicionado ao inventário da banda.');
+  const next=pushLog({...state,ownedInstruments:[...inventory.map(instrument=>instrument.id),id],instrumentInventory:[...inventory,owned],equippedInstrumentId:state.equippedInstrumentId??id,recordingInstrumentId:state.recordingInstrumentId??id},item.name+' · '+item.brand+' comprado por R$ '+item.price.toLocaleString('pt-BR')+'. Equipamento adicionado ao inventário da banda.');
   return spendTime({...save,cash:save.cash-item.price},next,25);
 }
 
@@ -502,7 +541,7 @@ export function sellInstrument(save: CareerSave, id: string): CareerSave {
   const owned=(state.instrumentInventory??[]).find(item=>item.id===id);
   if(!owned)return {...save,gameplay:pushLog(state,'Esse equipamento não está no inventário para venda.')};
   const resale=Math.max(1,Math.round(owned.price*0.55*(owned.condition/100)));
-  const next=pushLog({...state,ownedInstruments:(state.ownedInstruments??[]).filter(item=>item!==id),instrumentInventory:(state.instrumentInventory??[]).filter(item=>item.id!==id)},owned.name+' vendido por R$ '+resale.toLocaleString('pt-BR')+'.');
+  const next=pushLog({...state,ownedInstruments:(state.ownedInstruments??[]).filter(item=>item!==id),instrumentInventory:(state.instrumentInventory??[]).filter(item=>item.id!==id),equippedInstrumentId:state.equippedInstrumentId===id?undefined:state.equippedInstrumentId,recordingInstrumentId:state.recordingInstrumentId===id?undefined:state.recordingInstrumentId},owned.name+' vendido por R$ '+resale.toLocaleString('pt-BR')+'.');
   return spendTime({...save,cash:save.cash+resale},next,20);
 }
 

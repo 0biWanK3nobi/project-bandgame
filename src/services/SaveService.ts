@@ -1,4 +1,5 @@
 import { isOpenPeepsAppearance } from '../data/appearance';
+import { INSTRUMENT_CATALOG } from '../gameplay/MusicIndustry';
 import {
   DEFAULT_SETTINGS,
   DEFAULT_APARTMENT_STATE,
@@ -117,7 +118,12 @@ function isBandSimulationState(value: unknown): value is BandSimulationState {
     &&(state.fansEarnedToday===undefined||(Number.isInteger(state.fansEarnedToday)&&state.fansEarnedToday>=0&&state.fansEarnedToday<=100000000));
   const validHistory=state.substanceHistory===undefined||(Array.isArray(state.substanceHistory)&&state.substanceHistory.length<=20&&state.substanceHistory.every(item=>!!item&&['energy-drink','alcohol','cannabis','stimulant'].includes(item.id)&&Number.isInteger(item.day)&&item.day>=1&&typeof item.label==='string'));
   const validAlbums=state.albums===undefined||(Array.isArray(state.albums)&&state.albums.length<=100&&state.albums.every(album=>!!album&&typeof album.id==='string'&&typeof album.title==='string'&&album.title.length<=40&&Array.isArray(album.trackIds)&&album.trackIds.length===3&&bounded(album.quality)&&typeof album.released==='boolean'));
-  const validEquipment=state.ownedInstruments===undefined||(Array.isArray(state.ownedInstruments)&&state.ownedInstruments.length<=20&&state.ownedInstruments.every(id=>['guitar','bass','drums','keyboard','microphone'].includes(id)));
+  const catalogIds = new Set(INSTRUMENT_CATALOG.map(item => item.id));
+  const legacyEquipmentIds = ['guitar','bass','drums','keyboard','microphone'];
+  const validEquipment = (state.ownedInstruments===undefined||(Array.isArray(state.ownedInstruments)&&state.ownedInstruments.length<=40&&state.ownedInstruments.every(id=>typeof id==='string'&&(catalogIds.has(id)||legacyEquipmentIds.includes(id)))))
+    && (state.instrumentInventory===undefined||(Array.isArray(state.instrumentInventory)&&state.instrumentInventory.length<=40&&state.instrumentInventory.every(item=>!!item&&catalogIds.has(item.id)&&typeof item.name==='string'&&item.name.length<=100&&typeof item.brand==='string'&&item.brand.length<=80&&typeof item.category==='string'&&Number.isInteger(item.quality)&&item.quality>=0&&item.quality<=100&&Number.isInteger(item.price)&&item.price>=0&&Number.isInteger(item.condition)&&item.condition>=0&&item.condition<=100&&Number.isInteger(item.acquiredDay)&&item.acquiredDay>=1)))
+    && (state.equippedInstrumentId===undefined||(typeof state.equippedInstrumentId==='string'&&(state.instrumentInventory??[]).some(item=>item.id===state.equippedInstrumentId)))
+    && (state.recordingInstrumentId===undefined||(typeof state.recordingInstrumentId==='string'&&(state.instrumentInventory??[]).some(item=>item.id===state.recordingInstrumentId)));
   const validManager = state.manager === undefined || (
     !!state.manager
     && typeof state.manager.name === 'string' && state.manager.name.length <= 60

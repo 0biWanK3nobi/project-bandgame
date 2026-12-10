@@ -48,6 +48,8 @@ export function getEquipmentQuality(inventory:Array<{quality:number;condition:nu
  const weighted=inventory.map(item=>Math.max(0,Math.min(100,item.quality))*(0.5+Math.max(0,Math.min(100,item.condition))/200));
  return Math.round(weighted.reduce((a,b)=>a+b,0)/weighted.length);
 }
-export function getProductionEquipmentBonus(inventory:Array<{quality:number;condition:number}>,legacyIds:string[]=[]):number {
- return Math.max(-9,Math.min(13,Math.round((getEquipmentQuality(inventory,legacyIds)-42)*0.22)));
+export function getProductionEquipmentBonus(inventory:Array<{id?:string;quality:number;condition:number}>,legacyIds:string[]=[],preferredId?:string):number {
+ const selected = preferredId ? inventory.find(item=>item.id===preferredId) : undefined;
+ const effective = selected ? [selected] : inventory;
+ return Math.max(-9,Math.min(13,Math.round((getEquipmentQuality(effective,legacyIds)-42)*0.22)));
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SaveService, type StorageLike } from '../src/services/SaveService';
 import type { CharacterProfile } from '../src/data/types';
-import { beginActivity, chooseSongTheme, chooseSongTitle, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, releaseAlbum, releaseDemo, releaseSingle, getShowEconomics, awardFans } from '../src/gameplay/Simulation';
+import { beginActivity, chooseSongTheme, chooseSongTitle, finishRecording, getSimulation, getRecruitableMembers, interactWithMember, recruitMember, resolveBandEvent, playRhythmNote, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, equipInstrument, selectRecordingInstrument, repairInstrument, releaseAlbum, releaseDemo, releaseSingle, getShowEconomics, awardFans } from '../src/gameplay/Simulation';
 import { getEquipmentQuality, getProductionGrade } from '../src/gameplay/MusicIndustry';
 import { awardFame } from '../src/gameplay/FameSystem';
 import { getCalendarDate } from '../src/gameplay/ApartmentTime';
@@ -112,6 +112,38 @@ describe('text-driven band simulation', () => {
     expect(getSimulation(bought).ownedInstruments).toContain('guitar-entry');
     expect(getSimulation(bought).instrumentInventory?.[0]).toMatchObject({quality:28,condition:100});
     expect(bought.cash).toBe(820);
+    expect(getSimulation(bought).equippedInstrumentId).toBe('guitar-entry');
+    const storage = new MemoryStorage();
+    const service = new SaveService(storage);
+    service.createCareer('A', character);
+    service.updateCareer({ ...bought, slotId: 'A' });
+    expect(service.getSlot('A')?.gameplay?.instrumentInventory?.[0].id).toBe('guitar-entry');
+  });
+
+  it('equips, selects for recording and repairs owned instruments', () => {
+    let save = travelToLocation({ ...createCareer(), cash: 3000 }, 'music-shop');
+    save = buyInstrument(save, 'guitar-entry');
+    save = buyInstrument(save, 'mic-entry');
+    save = equipInstrument(save, 'mic-entry');
+    expect(getSimulation(save).equippedInstrumentId).toBe('mic-entry');
+    save = travelToLocation(save, 'studio');
+    save = selectRecordingInstrument(save, 'guitar-entry');
+    expect(getSimulation(save).recordingInstrumentId).toBe('guitar-entry');
+    save = travelToLocation(save, 'music-shop');
+    const worn = { ...getSimulation(save), instrumentInventory: getSimulation(save).instrumentInventory?.map(item => item.id === 'guitar-entry' ? { ...item, condition: 48 } : item) };
+    save = { ...save, gameplay: worn };
+    save = repairInstrument(save, 'guitar-entry');
+    expect(getSimulation(save).instrumentInventory?.find(item => item.id === 'guitar-entry')?.condition).toBe(100);
+  });
+
+  it('wears the equipped instrument after a completed rehearsal', () => {
+    let save = travelToLocation({ ...createCareer(), cash: 2000 }, 'music-shop');
+    save = buyInstrument(save, 'guitar-entry');
+    save = travelToLocation(save, 'rehearsal');
+    save = beginActivity(save, 'rehearse');
+    const pattern = getSimulation(save).challenge?.pattern ?? [];
+    for (const note of pattern) save = playRhythmNote(save, note, 1);
+    expect(getSimulation(save).instrumentInventory?.find(item => item.id === 'guitar-entry')?.condition).toBe(98);
   });
 
   it('releases an album only at a studio after three recorded tracks', () => {

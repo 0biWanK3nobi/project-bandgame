@@ -15,7 +15,7 @@ import { renderCareerMap } from './CareerMap';
 import type { OpenPeepsAppearance } from '../data/types';
 import { KENNEY_ASSET_URLS, renderKenneyPrompt } from './KenneyAssets';
 import { GAME_EVENTS } from '../game/SceneKeys';
-import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, chooseSongTitle, recruitMember, interactWithMember, resolveBandEvent, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, releaseAlbum, releaseDemo, releaseSingle, type Activity } from '../gameplay/Simulation';
+import { beginActivity, finishRecording, playRhythmNote, chooseSongTheme, chooseSongTitle, recruitMember, interactWithMember, resolveBandEvent, travelToLocation, consumeSubstance, buyInstrument, sellInstrument, equipInstrument, selectRecordingInstrument, repairInstrument, releaseAlbum, releaseDemo, releaseSingle, type Activity } from '../gameplay/Simulation';
 import { renderTextCareer } from './TextCareerScreen';
 import { renderCareerNavigation, type CareerTab } from './CareerNavigation';
 import { travelToCity } from '../gameplay/FameSystem';
@@ -362,6 +362,9 @@ export class MenuApp {
       case 'consume': { if (this.activeSlot) { const save=this.saves.getSlot(this.activeSlot); if(save) this.saves.updateCareer(consumeSubstance(save,target.dataset.value??'')); } break; }
       case 'buy-instrument': { if (this.activeSlot) { const save=this.saves.getSlot(this.activeSlot); if(save) this.saves.updateCareer(buyInstrument(save,target.dataset.value??'')); } break; }
       case 'sell-instrument': { if(this.activeSlot){const save=this.saves.getSlot(this.activeSlot);if(save)this.saves.updateCareer(sellInstrument(save,target.dataset.value??''));}break; }
+      case 'equip-instrument': { if(this.activeSlot){const save=this.saves.getSlot(this.activeSlot);if(save)this.saves.updateCareer(equipInstrument(save,target.dataset.value??''));}break; }
+      case 'recording-instrument': { if(this.activeSlot){const save=this.saves.getSlot(this.activeSlot);if(save)this.saves.updateCareer(selectRecordingInstrument(save,target.dataset.value??''));}break; }
+      case 'repair-instrument': { if(this.activeSlot){const save=this.saves.getSlot(this.activeSlot);if(save)this.saves.updateCareer(repairInstrument(save,target.dataset.value??''));}break; }
       case 'release-demo': { if(this.activeSlot){const save=this.saves.getSlot(this.activeSlot);if(save)this.saves.updateCareer(releaseDemo(save,target.dataset.value??''));}break; }
       case 'release-single': { if(this.activeSlot){const save=this.saves.getSlot(this.activeSlot);if(save)this.saves.updateCareer(releaseSingle(save,target.dataset.value??''));}break; }
       case 'release-album': { if (this.activeSlot) { const save=this.saves.getSlot(this.activeSlot); if(save) this.saves.updateCareer(releaseAlbum(save,window.prompt('Nome do álbum:')??'')); } break; }
