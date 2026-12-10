@@ -4,7 +4,7 @@ import { beginActivity, createInitialSimulation } from './Simulation';
 import { advanceManagerDay, ensureBandManager, respondToManagerOffer } from './ManagerSystem';
 
 function makeSave(day = 1): CareerSave {
-  const gameplay = ensureBandManager({ ...createInitialSimulation(), fame: 2200, members: [{ id: 'member-1', name: 'Rafa', instrument: 'Baixo', trait: 'disciplinado', skill: 35, bond: 80, fatigue: 0 }] }, day);
+  const gameplay = ensureBandManager({ ...createInitialSimulation(), fame: 2200, albums: [{ id:'fixture-album', title:'Álbum de teste', trackIds:['a','b','c'], quality:75, released:true, releaseDay:1 }], members: [{ id: 'member-1', name: 'Rafa', instrument: 'Baixo', trait: 'disciplinado', skill: 35, bond: 80, fatigue: 0 }] }, day);
   return {
     schemaVersion: 1, slotId: 'A', character: {} as CareerSave['character'],
     createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
@@ -27,6 +27,7 @@ function pendingTour(kind: 'standard' | 'album-release'): BandManagerOffer {
 describe('turnês do empresário', () => {
   it('não oferece turnês antes de existir um álbum lançado', () => {
     let save = makeSave();
+    save = { ...save, gameplay: { ...save.gameplay!, albums: [] } };
     for (let day = 2; day <= 45; day += 1) save = advanceManagerDay({ ...save, day });
     expect(save.gameplay?.manager?.offers.some((offer) => offer.type === 'tour')).toBe(false);
   });
@@ -92,7 +93,7 @@ describe('turnês do empresário', () => {
     for (let day = 2; day <= 100; day += 1) {
       save = advanceManagerDay({ ...save, day });
       const current = save.gameplay?.manager?.offers ?? [];
-      const addedOffer = current.find((offer) => !previousIds.has(offer.id));
+      const addedOffer = current.find((offer) => !previousIds.has(offer.id) && offer.type !== 'tour');
       if (addedOffer) offerDays.push(addedOffer.createdDay);
       previousIds = new Set(current.map((offer) => offer.id));
     }

@@ -3,6 +3,7 @@ import { advanceCareerMonths, getCalendarDate, getDayNumberAfterMonths } from '.
 import { getFameTier } from './FameSystem';
 
 const MANAGER_UNLOCK_FAME = 2200;
+const TOUR_RECOVERY_DAYS = 60;
 
 const TOUR_REWARDS = [
   { cash:[15000,22000], fame:[1000,1400], fans:[5000,8000], reputation:[10,16] },
@@ -101,7 +102,8 @@ function createManager(day: number, city: string): BandManagerState {
 }
 
 export function unlockBandManager(state: BandSimulationState, day: number): BandSimulationState {
-  if ((state.fame ?? 0) < MANAGER_UNLOCK_FAME || state.manager) return state;
+  const hasReleasedAlbum = (state.albums ?? []).some((album) => album.released);
+  if (!hasReleasedAlbum || state.manager) return state;
   const city = state.currentCity ?? 'hometown';
   const manager = createManager(day, city);
   return appendLog({ ...state, manager }, 'Novo representante contratado: Caio Valença, da Valença Management. A gestão profissional da banda está desbloqueada.');
@@ -157,7 +159,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
     state = { ...state, albumRevenueProcessedDay: day };
   }
   if (!manager) return { ...save, cash, gameplay: state, updatedAt: new Date().toISOString() };
-  const hasUnpromotedAtCurrentDay = (state.albums ?? []).some((album) => album.released && !manager.offers.some((offer) => offer.tourAlbumId === album.id));
+  const hasUnpromotedAtCurrentDay = (state.albums ?? []).some((album) => album.released && !manager.offers.some((offer) => offer.tourKind === 'album-release' && offer.tourAlbumId === album.id && offer.status !== 'expired'));
   if (save.day <= manager.lastProcessedDay && !hasUnpromotedAtCurrentDay) return { ...save, cash, gameplay: state };
   const processingStartDay = save.day <= manager.lastProcessedDay ? save.day : manager.lastProcessedDay + 1;
   const hasReleasedAlbum = (state.albums ?? []).some((album) => album.released);
@@ -202,7 +204,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
       nextManager.lastMaintenanceDay = day;
       state = appendLog(state, 'Caio concluiu a revisão administrativa semanal da banda.');
     }
-    const hasUnpromotedReleasedAlbum = (state.albums ?? []).some((album) => album.released && !nextManager.offers.some((offer) => offer.tourAlbumId === album.id));
+    const hasUnpromotedReleasedAlbum = (state.albums ?? []).some((album) => album.released && !nextManager.offers.some((offer) => offer.tourKind === 'album-release' && offer.tourAlbumId === album.id && offer.status !== 'expired'));
     if (day >= nextManager.nextOfferDay || hasUnpromotedReleasedAlbum) {
       const fame = state.fame ?? 0;
       const available = OFFER_POOL.filter((offer) => offer.minFame <= fame && offer.type !== 'tour');
@@ -211,7 +213,7 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
       const releasedAlbums = (state.albums ?? []).filter((album) => album.released);
       const activeTour = nextManager.offers.find((offer) => offer.type === 'tour' && offer.status === 'active');
       if (releasedAlbums.length) {
-        const promotableAlbum = [...releasedAlbums].reverse().find((album) => !nextManager.offers.some((offer) => offer.tourAlbumId === album.id));
+        const promotableAlbum = [...releasedAlbums].reverse().find((album) => !nextManager.offers.some((offer) => offer.tourKind === 'album-release' && offer.tourAlbumId === album.id && offer.status !== 'expired'));
         if (promotableAlbum) {
           const albumQuality = Math.max(0, Math.min(100, promotableAlbum.quality));
           const currentFame = Math.max(0, state.fame ?? 0);
@@ -263,9 +265,13 @@ export function advanceManagerDay(save: CareerSave): CareerSave {
         const regularTourOffer = pool.find((offer) => offer.type === 'tour' && offer.tourKind === 'standard');
         const template = launchOffer ?? regularTourOffer ?? pool[(day + nextManager.offers.length + (fame % 7)) % pool.length];
         const newOffer = createOffer(template, day, nextManager.offers.length + 1, state.currentCity ?? 'hometown');
+        const queuedOffers = nextManager.offers.filter((offer) => offer.status === 'pending').length;
         if (activeTour) {
-          const queuedOffers = nextManager.offers.filter((offer) => offer.status === 'pending').length;
           newOffer.expiresDay = Math.max(newOffer.expiresDay, activeTour.expiresDay + 4 + queuedOffers * 4);
+        }
+        // Tour offers generated during a tour remain available through the recovery window.
+        if (newOffer.type === 'tour' && (nextManager.nextTourEligibleDay ?? 0) > day) {
+          newOffer.expiresDay = Math.max(newOffer.expiresDay, (nextManager.nextTourEligibleDay ?? day) + 4 + queuedOffers * 4);
         }
         nextManager.offers.push(newOffer);
         state = appendLog(state, 'Nova proposta recebida pelo empresário: ' + newOffer.title + '.');
@@ -287,6 +293,13 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
   const isTour = offer.type === 'tour';
   const hasReleasedAlbum = (state.albums ?? []).some((album) => album.released);
   if (isTour && !hasReleasedAlbum) return save;
+  if (isTour && decision === 'accept') {
+    const anotherTourIsActive = manager.offers.some((item) => item.type === 'tour' && item.status === 'active');
+    if (anotherTourIsActive || save.day < (manager.nextTourEligibleDay ?? 0)) {
+      const availableDay = Math.max(manager.nextTourEligibleDay ?? save.day, ...manager.offers.filter((item) => item.type === 'tour' && item.status === 'active').map((item) => item.expiresDay + 1));
+      return { ...save, gameplay: appendLog(state, 'A próxima turnê só poderá começar após o retorno e o período de recuperação da banda. Disponível a partir do dia ' + availableDay + '.') };
+    }
+  }
   const isLongTerm = ['record-label', 'distribution', 'sponsorship'].includes(offer.type);
   if (decision === 'accept' && isLongTerm && manager.offers.filter((item) => item.status === 'active').length >= 4) {
     return { ...save, gameplay: appendLog(state, 'A banda já possui quatro contratos ativos. Caio recomenda concluir ou encerrar um acordo antes de assumir outra obrigação.') };
@@ -298,6 +311,7 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
     ...item,
     status: decision === 'decline' ? 'declined' as const : isTour ? 'active' as const : isLongTerm ? 'active' as const : 'completed' as const,
     ...(decision === 'accept' && isTour ? { createdDay: save.day, expiresDay: tourDay, completedShows: item.requiredShows } : {}),
+    ...(decision === 'accept' && isTour && item.id !== offerId && item.type === 'tour' && item.status === 'pending' ? { expiresDay: Math.max(item.expiresDay, tourDay + TOUR_RECOVERY_DAYS + 4) } : {}),
     ...(decision === 'accept' && isLongTerm ? { createdDay: save.day, expiresDay: save.day + offer.durationDays } : {})
   });
 
@@ -322,7 +336,7 @@ export function respondToManagerOffer(save: CareerSave, offerId: string, decisio
     trust: Math.min(100, manager.trust + 2),
     completedDeals: manager.completedDeals + 1,
     offers: trimOffers(offers),
-    ...(isTour ? { nextOfferDay: save.day + offerInterval(save.day, manager.offers.length) } : {})
+    ...(isTour ? { nextOfferDay: save.day + offerInterval(save.day, manager.offers.length), nextTourEligibleDay: tourDay + TOUR_RECOVERY_DAYS } : {})
   };
   const message = isTour
     ? (offer.tourKind === 'album-release'

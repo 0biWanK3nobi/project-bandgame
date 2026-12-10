@@ -15,11 +15,11 @@ const makeSave = (fame = 0): CareerSave => ({
   reputation:0,
   careerStage:'Desconhecido',
   playTimeSeconds:0,
-  gameplay:{ ...createInitialSimulation(), fame }
+  gameplay:{ ...createInitialSimulation(), fame, albums: fame >= 2200 ? [{ id:'test-first-album', title:'Primeiro álbum', trackIds:['a','b','c'], quality:75, released:true, releaseDay:1 }] : [] }
 });
 
 const saveWithOffers = (count: number): CareerSave => {
-  const gameplay = unlockBandManager({ ...createInitialSimulation(), fame:2200 }, 1);
+  const gameplay = unlockBandManager({ ...createInitialSimulation(), fame:2200, albums:[{ id:'test-first-album', title:'Primeiro álbum', trackIds:['a','b','c'], quality:75, released:true, releaseDay:1 }] }, 1);
   const manager = gameplay.manager!;
   const offers = Array.from({ length:count }, (_, index) => ({
     ...manager.offers[0],
@@ -36,11 +36,11 @@ const saveWithOffers = (count: number): CareerSave => {
 };
 
 describe('manager panel', () => {
-  it('shows the level four unlock progress before representation is available', () => {
+  it('shows the first-album unlock requirement before representation is available', () => {
     const html = renderManagerPanel(makeSave(250));
     expect(html).toContain('Empresário da banda');
-    expect(html).toContain('NÍVEL 4');
-    expect(html).toContain('250 / 2.200 FAMA');
+    expect(html).toContain('0 / 1 ÁLBUM LANÇADO');
+    expect(html).not.toContain('2.200 FAMA');
     expect(html).not.toContain('Caio Valença');
   });
 
@@ -78,7 +78,7 @@ describe('manager panel', () => {
     ];
     const markup = renderManagerPanel({
       ...save,
-      gameplay:{ ...gameplay, manager:{ ...manager, offers:[...manager.offers, ...legacyOffers] } }
+      gameplay:{ ...gameplay, albums:[], manager:{ ...manager, offers:[...manager.offers, ...legacyOffers] } }
     });
     expect(markup).not.toContain('legacy-pending-tour');
     expect(markup).not.toContain('legacy-active-tour');
